@@ -34,8 +34,8 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import dev.chrisbanes.haze.HazeState
 
-/** Tinggi navbar. Kapsul = tinggi ini - 8dp (inset 4dp). */
-private val NavBarHeight: Dp = 52.dp
+/** Tinggi navbar sedikit diperbesar; kapsul = tinggi ini - 8dp (inset 4dp). */
+private val NavBarHeight: Dp = 60.dp
 
 /** Navigation item model retained for all existing call sites. */
 data class AetherNavItem(
@@ -106,13 +106,13 @@ fun AetherBottomNavBar(
                                     imageVector = item.icon,
                                     contentDescription = item.label,
                                     tint = palette.textSecondary.copy(alpha = 1f),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(21.dp),
                                 )
                                 Text(
                                     text = item.label,
                                     color = palette.textSecondary.copy(alpha = 1f),
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
