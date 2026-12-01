@@ -61,13 +61,14 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
-// Refraction for shared glass surfaces. Keep this gentler than the full-screen
-// UnlockCurtain lens so compact cards remain visually calm and readable.
-private const val GLASS_LENS_HEIGHT_DP = 7f
-private const val GLASS_LENS_AMOUNT_DP = 8f
+// Shared glass surfaces use the same clearly visible optical refraction as LiquidButton.
+// The backdrop remains readable through the surface instead of looking like plain blur.
+private const val GLASS_LENS_HEIGHT_DP = 8f
+private const val GLASS_LENS_AMOUNT_DP = 12f
 
 /**
  * Legacy HazeState background for screens that still use Haze-specific effects.
@@ -141,6 +142,7 @@ fun Modifier.aetherCardSurface(
             backdrop = backdrop,
             shape = { shape },
             effects = {
+                vibrancy()
                 if (blurOn) blur(blurRadiusPx)
                 lens(lensHeightPx, lensAmountPx, chromaticAberration = true)
             },
@@ -186,13 +188,13 @@ fun liquidGlassTintAlpha(level: Float): Float =
 /** Radius blur (dp) dialog/navbar dari slider 0f..1f. 0 berarti blur dimatikan. */
 fun blurRadiusFor(blur: Float): Float = 5f + 20f * blur
 
-/** Radius card lebih kecil agar Liquid Glass tetap berwarna tanpa memaksa blur radius besar. */
-fun cardBlurRadiusFor(blur: Float): Float = 4f + 16f * blur
+/** Blur tipis ala LiquidButton; detail backdrop tetap terbaca di balik efek lens. */
+fun cardBlurRadiusFor(blur: Float): Float = 0.5f + 2.5f * blur
 
 /**
  * Shared glass panel surface (dialogs, drawers and nested panels). The Kyant
- * Backdrop pipeline applies blur and pure lens refraction; Haze parameters remain
- * in the signature so existing call sites stay source-compatible.
+ * Backdrop pipeline applies vibrancy, light blur and clear lens refraction; Haze
+ * parameters remain in the signature so existing call sites stay source-compatible.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -200,7 +202,7 @@ fun Modifier.glassPanel(
     shape: Shape,
     minAlpha: Float = 0.04f,
     hazeState: HazeState? = LocalHazeState.current,
-    /** Pengali radius blur (drawer memakai > 1 supaya isi di belakangnya benar-benar kabur). */
+    /** Pengali blur ringan untuk permukaan bertingkat. */
     blurBoost: Float = 1f,
     /** Pengali kepekatan tint (< 1 = lebih bening, blur lebih terlihat). */
     tintScale: Float = 1f,
@@ -220,7 +222,7 @@ fun Modifier.glassPanel(
         sourceBackdrop
     }
     val blurRadiusPx = with(density) {
-        (blurRadiusFor(blurStrength) * blurBoost).coerceAtMost(38f).dp.toPx()
+        (cardBlurRadiusFor(blurStrength) * blurBoost).coerceAtMost(8f).dp.toPx()
     }
     val lensHeightPx = with(density) { GLASS_LENS_HEIGHT_DP.dp.toPx() }
     val lensAmountPx = with(density) { GLASS_LENS_AMOUNT_DP.dp.toPx() }
@@ -255,6 +257,7 @@ fun Modifier.glassPanel(
             backdrop = backdrop,
             shape = { shape },
             effects = {
+                vibrancy()
                 if (blurOn) blur(blurRadiusPx)
                 lens(lensHeightPx, lensAmountPx, chromaticAberration = true)
             },
