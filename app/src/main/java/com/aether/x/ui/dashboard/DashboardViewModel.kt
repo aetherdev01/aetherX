@@ -50,7 +50,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private var cardOrderDirty = false
 
     init {
-        _state.update { it.copy(deviceInfo = DeviceInfoProvider.read(application)) }
+        // Device/property reads can touch system services and procfs; never do this
+        // synchronously in the ViewModel constructor on the main thread.
+        viewModelScope.launch {
+            val snapshot = withContext(Dispatchers.IO) {
+                DeviceInfoProvider.read(application.applicationContext)
+            }
+            _state.update { it.copy(deviceInfo = snapshot) }
+        }
         GameSessionRepository.initialize(application.applicationContext)
         loadGames()
         // One-time layout migration: bring OS + device hardware to the top while

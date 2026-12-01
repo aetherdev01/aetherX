@@ -19,6 +19,8 @@ import com.aether.x.data.DeviceId
 import com.aether.x.data.TweakRepository
 import com.aether.x.data.TweakHistoryRepository
 import com.aether.x.data.UserIdRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,12 +61,14 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<TweakUiState> = _state.asStateFlow()
 
     init {
-        val displayInfo = DisplayInfoProvider.read(application)
-        _state.update {
-            it.copy(
-                displayInfo = displayInfo,
-                detectedGames = GameLauncher.detectInstalled(application),
-            )
+        // Keep cold-start responsive: package enumeration and device queries run off UI.
+        viewModelScope.launch {
+            val initialData = withContext(Dispatchers.IO) {
+                DisplayInfoProvider.read(application) to GameLauncher.detectInstalled(application)
+            }
+            _state.update { current ->
+                current.copy(displayInfo = initialData.first, detectedGames = initialData.second)
+            }
         }
 
         viewModelScope.launch {
@@ -113,7 +117,10 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshDetectedGames() {
         val app = getApplication<Application>()
-        _state.update { it.copy(detectedGames = GameLauncher.detectInstalled(app)) }
+        viewModelScope.launch {
+            val games = withContext(Dispatchers.IO) { GameLauncher.detectInstalled(app) }
+            _state.update { it.copy(detectedGames = games) }
+        }
     }
 
     fun launchGame(packageName: String) {

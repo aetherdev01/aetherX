@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Modifier.cardEnterAnimation(
     index: Int,
-    baseDelayMillis: Int = 42,
-    durationMillis: Int = 460,
+    baseDelayMillis: Int = 16,
+    durationMillis: Int = 300,
 ): Modifier {
     val reduceMotion = LocalReduceMotionEnabled.current
     var started by remember { mutableStateOf(false) }

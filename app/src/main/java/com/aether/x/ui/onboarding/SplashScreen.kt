@@ -52,7 +52,8 @@ import com.aether.x.ui.components.AetherBackground
 import kotlinx.coroutines.delay
 import com.aether.x.core.locale.str
 
-private const val MIN_SPLASH_MILLIS = 950L
+// Do not hold the user on an artificial minimum-duration splash.
+private const val MIN_SPLASH_MILLIS = 0L
 
 /** Splash status is rendered from actual server/device/token operations reported by SplashViewModel. */
 @Composable

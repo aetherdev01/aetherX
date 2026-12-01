@@ -452,6 +452,7 @@ fun AetherBackground(
     val accentMid = lerp(accent, soft, 0.52f)
     val dark = p.isDark
     val bg = p.bg
+    val reduceMotion = LocalReduceMotionEnabled.current
     val cardHaze = rememberHazeState(blurEnabled = true)
     val backdropHaze = rememberHazeState(blurEnabled = true)
     // One recorded backdrop source is shared by all Backdrop-based liquid controls.
@@ -466,7 +467,7 @@ fun AetherBackground(
         manager?.getMemoryInfo(memoryInfo)
         manager?.isLowRamDevice == true || memoryInfo.totalMem in 1L..3_500_000_000L
     }
-    val motionState: State<Float> = if (lowRamDevice) {
+    val motionState: State<Float> = if (lowRamDevice || reduceMotion) {
         remember { mutableStateOf(0.48f) }
     } else {
         val motionTransition = rememberInfiniteTransition(label = "aether-background-motion")
@@ -474,7 +475,7 @@ fun AetherBackground(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 22000, easing = LinearEasing),
+                animation = tween(durationMillis = 32000, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "aether-background-phase",
