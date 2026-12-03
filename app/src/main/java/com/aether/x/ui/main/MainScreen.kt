@@ -44,8 +44,6 @@ import com.aether.x.ui.settings.SettingsScreen
 import com.aether.x.ui.tweak.TweakScreen
 import com.aether.x.ui.tweak.TweakViewModel
 import com.aether.x.ui.whatsnew.WhatsNewDialog
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
@@ -159,13 +157,10 @@ fun MainScreen(
     // Jangan membuat HazeState/snapshot layar kedua untuk navbar: pada Dashboard,
     // TweakScreen sudah mendaftarkan kontennya ke state ini untuk drawer.
     val navHaze = LocalBackdropHaze.current
-    // Layer konten layar: dibaca kaca navbar agar elemen di belakangnya ikut ter-blur.
-    val contentBackdrop = rememberLayerBackdrop()
+    // Semua konten halaman menjadi satu sumber blur navbar. Tidak ada layerBackdrop/lens.
     val navContentModifier = if (navHaze != null) {
         Modifier.fillMaxSize().hazeSource(navHaze, zIndex = 1f)
-    } else {
-        Modifier
-    }
+    } else Modifier.fillMaxSize()
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -174,7 +169,6 @@ fun MainScreen(
                 items = navBarItems,
                 selectedIndex = navItems.indexOf(selectedTab),
                 hazeState = navHaze,
-                contentBackdrop = contentBackdrop,
                 onSelect = { index ->
                     val tab = navItems[index]
                     val changed = tab != selectedTab
@@ -201,7 +195,7 @@ fun MainScreen(
         // scale — scale memaksa seluruh layar di-raster ulang tiap frame dan
         // terasa berat di perangkat mid-range.
         AnimatedContent(
-            modifier = Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
+            modifier = navContentModifier,
             targetState = selectedTab,
             transitionSpec = {
                 if (reduceMotion) {
@@ -222,15 +216,15 @@ fun MainScreen(
                     onlineUserCount = onlineUserCount,
                 )
                 MainTab.MEMBERSHIP -> MembershipScreen(
-                    modifier = navContentModifier,
+                    modifier = Modifier,
                     contentPadding = padding,
                 )
                 MainTab.ABOUT -> AboutScreen(
-                    modifier = navContentModifier,
+                    modifier = Modifier,
                     contentPadding = padding,
                 )
                 MainTab.SETTINGS -> SettingsScreen(
-                    modifier = navContentModifier,
+                    modifier = Modifier,
                     contentPadding = padding,
                     onManageAccess = onManageAccess,
                 )

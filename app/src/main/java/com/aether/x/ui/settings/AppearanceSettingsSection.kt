@@ -39,7 +39,7 @@ import com.aether.x.core.locale.str
 import com.aether.x.R
 
 /**
- * Pengaturan "Tampilan": mode terang/gelap, aksen biru tetap, intensitas blur, dan level Liquid Glass.
+ * Pengaturan "Tampilan": mode terang/gelap, aksen biru tetap, dan intensitas blur.
  * Tipografi memakai SF Pro Text/Display secara konsisten. Semua perubahan tersimpan di DataStore
  * dan langsung diterapkan lewat AetherXTheme di MainActivity.
  */
@@ -47,10 +47,8 @@ import com.aether.x.R
 fun AppearanceSettingsSection(
     darkModePref: DarkModePref,
     blurStrength: Int,
-    liquidGlassLevel: Int,
     onDarkModeChange: (DarkModePref) -> Unit,
     onBlurChange: (Int) -> Unit,
-    onLiquidGlassLevelChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SectionCard(
@@ -85,15 +83,6 @@ fun AppearanceSettingsSection(
             )
         }
 
-        SettingGroup(label = str(R.string.appearance_liquid_glass_level)) {
-            LevelSlider(
-                label = str(R.string.appearance_settings_intensitas_kaca),
-                description = str(R.string.appearance_settings_mengatur_transparansi_tint_warna_dan),
-                value = liquidGlassLevel,
-                levelNames = listOf(str(R.string.appearance_settings_jernih), str(R.string.appearance_settings_tipis), str(R.string.kernel_preset_balanced), str(R.string.appearance_settings_pekat), "Solid"),
-                onValueChange = onLiquidGlassLevelChange,
-            )
-        }
     }
 }
 

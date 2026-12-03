@@ -3,12 +3,6 @@ package com.aether.x.ui.components
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.WindowManager
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -16,75 +10,43 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
-// Refraction for shared glass surfaces. Keep this gentler than a full-screen
-// page-turn lens so compact cards remain visually calm and readable.
-private const val GLASS_LENS_HEIGHT_DP = 7f
-private const val GLASS_LENS_AMOUNT_DP = 8f
-
-/**
- * Legacy HazeState background for screens that still use Haze-specific effects.
- * Shared cards/panels now use the Kyant Backdrop pipeline so blur and lens refract
- * the same recorded Liquid Glass background.
- */
+/** Haze source khusus kartu statis dan panel. */
 val LocalCardHaze = staticCompositionLocalOf<HazeState?> { null }
 
-/**
- * HazeState tambahan yang juga bersumber dari lapisan latar grid ambient. Layar yang
- * punya panel blur sendiri (mis. drawer Tweak) menambahkan kontennya sebagai
- * sumber kedua (zIndex lebih tinggi) pada state ini, sehingga area kosong pun
- * ikut terblur — bukan hanya area yang ada kontennya.
- */
+/** Haze source untuk navbar, drawer, dan panel overlay. */
 val LocalBackdropHaze = staticCompositionLocalOf<HazeState?> { null }
 
+/** Haze state tingkat Activity, tetap tersedia untuk pemanggil lama. */
+val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+/** Opacity helper lama dipertahankan agar file lama yang belum disentuh tetap kompatibel. */
+fun liquidGlassTintAlpha(level: Float): Float = 0.04f + 0.80f * level.coerceIn(0f, 1f)
+
+fun blurRadiusFor(blur: Float): Float = 5f + 20f * blur.coerceIn(0f, 1f)
+fun cardBlurRadiusFor(blur: Float): Float = 4f + 16f * blur.coerceIn(0f, 1f)
+
 /**
- * Shared Liquid Glass surface for cards and nested panels. The old persisted
- * card-style preference is intentionally ignored so no screen falls back to a
- * solid/soft card while the app is using the Liquid Glass visual system.
- * Blur Intensity controls backdrop blur; Liquid Glass Level controls tint and opacity.
+ * Surface kartu ringan: tidak mengambil snapshot backdrop, tidak memakai lens,
+ * chromatic aberration, atau blur per kartu. Hanya warna permukaan + garis tepi tipis.
  */
 @Composable
 fun Modifier.aetherCardSurface(
@@ -92,387 +54,109 @@ fun Modifier.aetherCardSurface(
     accent: Color = LocalAetherPalette.current.accent,
 ): Modifier {
     val palette = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val backdrop = rememberAetherLiquidBackdrop()
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    // A small, bounded blur keeps the surface visibly translucent without the
-    // cost of a large-radius shader on every card. No animated invalidation.
-    val blurPx = with(density) { (2.5f + 3.5f * style.blur.coerceIn(0f, 1f)).dp.toPx() }
-    val topTint = lerp(palette.surface, accent, 0.035f).copy(alpha = 0.13f + 0.20f * glass)
-    val bottomTint = palette.surfaceAlt.copy(alpha = 0.17f + 0.23f * glass)
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.68f),
-            palette.stroke.copy(alpha = 0.62f),
-        ),
-    )
     return this
         .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (style.blur > 0.02f) blur(blurPx)
-                lens(4.dp.toPx(), 5.dp.toPx(), chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.20f) },
-            onDrawSurface = {
-                drawRect(brush = Brush.verticalGradient(listOf(topTint, bottomTint)))
-            },
-        )
-        .border(1.dp, rim, shape)
+        .background(palette.surface.copy(alpha = if (palette.isDark) 0.92f else 0.96f))
+        .drawWithContent {
+            drawContent()
+            val lineInset = 16.dp.toPx()
+            if (size.width > lineInset * 2f) {
+                drawLine(
+                    color = accent.copy(alpha = if (palette.isDark) 0.11f else 0.08f),
+                    start = Offset(lineInset, 0.75.dp.toPx()),
+                    end = Offset(size.width - lineInset, 0.75.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+        }
+        .border(1.dp, palette.stroke.copy(alpha = 0.72f), shape)
 }
 
-/** Legacy root HazeState retained for source compatibility with older panel callers. */
-val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
-
 /**
- * Opacity tint Liquid Glass. Dikeluarkan sebagai helper bersama supaya kartu,
- * dialog, drawer, dan navbar memiliki rentang visual yang konsisten.
- * 0 = sangat bening, 1 = hampir solid. Radius blur tetap diatur terpisah.
- */
-fun liquidGlassTintAlpha(level: Float): Float =
-    0.04f + 0.80f * level.coerceIn(0f, 1f)
-
-/** Radius blur (dp) dialog/navbar dari slider 0f..1f. 0 berarti blur dimatikan. */
-fun blurRadiusFor(blur: Float): Float = 5f + 20f * blur
-
-/** Radius card lebih kecil agar Liquid Glass tetap berwarna tanpa memaksa blur radius besar. */
-fun cardBlurRadiusFor(blur: Float): Float = 4f + 16f * blur
-
-/**
- * Shared glass panel surface (dialogs, drawers and nested panels). The Kyant
- * Backdrop pipeline applies blur and pure lens refraction; Haze parameters remain
- * in the signature so existing call sites stay source-compatible.
+ * Blur panel biasa, tanpa Liquid Glass optics. Hanya dipakai untuk panel overlay
+ * (drawer/dialog/dropdown), bukan setiap item di dalam LazyColumn.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun Modifier.glassPanel(
     shape: Shape,
     minAlpha: Float = 0.04f,
-    hazeState: HazeState? = LocalHazeState.current,
-    /** Pengali radius blur (drawer memakai > 1 supaya isi di belakangnya benar-benar kabur). */
+    hazeState: HazeState? = LocalBackdropHaze.current ?: LocalCardHaze.current ?: LocalHazeState.current,
     blurBoost: Float = 1f,
-    /** Pengali kepekatan tint (< 1 = lebih bening, blur lebih terlihat). */
     tintScale: Float = 1f,
-    /** Dipertahankan agar pemanggil lama tetap kompatibel. */
     tintAfterBlur: Boolean = true,
 ): Modifier {
-    val p = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    val blurStrength = style.blur.coerceIn(0f, 1f)
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    val blurOn = blurStrength > 0.01f
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val sourceBackdrop = LocalAetherLiquidBackdrop.current
-    val backdrop = if (sourceBackdrop == null || LocalView.current.parent is DialogWindowProvider) {
-        rememberAetherLiquidBackdrop()
-    } else {
-        sourceBackdrop
-    }
-    val blurRadiusPx = with(density) {
-        (blurRadiusFor(blurStrength) * blurBoost).coerceAtMost(38f).dp.toPx()
-    }
-    val lensHeightPx = with(density) { GLASS_LENS_HEIGHT_DP.dp.toPx() }
-    val lensAmountPx = with(density) { GLASS_LENS_AMOUNT_DP.dp.toPx() }
+    val palette = LocalAetherPalette.current
+    val blur = LocalAetherStyle.current.blur.coerceIn(0f, 1f)
+    val separateWindow = LocalView.current.parent is DialogWindowProvider
+    val radius = ((6f + 10f * blur) * blurBoost.coerceIn(0.5f, 1.5f)).coerceIn(5f, 20f)
+    val fillAlpha = ((0.72f + (1f - blur) * 0.14f) * tintScale.coerceIn(0.75f, 1.2f))
+        .coerceIn(0.68f, 0.94f)
+        .coerceAtLeast(minAlpha.coerceIn(0f, 0.94f))
 
-    val levelAlpha = liquidGlassTintAlpha(glass)
-    val floor = minAlpha.coerceIn(0.02f, 0.12f)
-    val top = if (blurOn) {
-        (levelAlpha * tintScale).coerceAtLeast(floor).coerceAtMost(0.94f)
-    } else {
-        0.30f + 0.67f * glass
-    }
-    val bottom = if (blurOn) {
-        (levelAlpha * 0.82f * tintScale).coerceAtLeast(floor * 0.82f).coerceAtMost(0.90f)
-    } else {
-        0.25f + 0.70f * glass
-    }
-    val tint = Brush.verticalGradient(
-        listOf(p.surface.copy(alpha = top), p.surface.copy(alpha = bottom)),
-    )
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (p.isDark) 0.18f else 0.90f),
-            p.stroke.copy(alpha = 0.60f),
-        ),
-    )
-
-    return this
-        // Clip before backdrop rendering to prevent lens/blur texture from bleeding
-        // into the rounded corners of dialogs and nested glass panels.
-        .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (blurOn) blur(blurRadiusPx)
-                lens(lensHeightPx, lensAmountPx, chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.28f) },
-            onDrawSurface = { drawRect(brush = tint) },
-        )
-        .border(1.dp, rim, shape)
-}
-
-/**
- * Ambient grid background (tanpa warna dasar). Dipakai oleh [AetherBackground] dan
- * [AmbientGridBlurLayer], sehingga backdrop yang dibaca elemen Liquid Glass selalu identik.
- */
-fun DrawScope.drawAetherGridLayers(
-    w: Float,
-    h: Float,
-    phase: Float,
-    accent: Color,
-    soft: Color,
-    accentMid: Color,
-    dark: Boolean,
-) {
-    if (w <= 0f || h <= 0f) return
-
-    // Quiet, premium grid: the base itself remains pure theme black/white-ish;
-    // the motion lives in the grid offset and an extremely soft moving glow.
-    val p = phase.coerceIn(0f, 1f)
-    val angle = p.toDouble() * Math.PI * 2.0
-    val cell = 42.dp.toPx()
-    val halfCell = cell / 2f
-    val shiftX = (kotlin.math.sin(angle).toFloat() * cell * 0.12f) + (p - 0.5f) * cell * 0.10f
-    val shiftY = kotlin.math.cos(angle * 0.62).toFloat() * cell * 0.07f
-    val minorColor = (if (dark) Color.White else Color(0xFF343746)).copy(alpha = if (dark) 0.032f else 0.040f)
-    val majorColor = (if (dark) Color.White else Color(0xFF343746)).copy(alpha = if (dark) 0.058f else 0.060f)
-    val minorStroke = 0.65.dp.toPx()
-    val majorStroke = 0.95.dp.toPx()
-
-    // A restrained glow drifts behind the grid, never becoming an opaque blob.
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                accent.copy(alpha = if (dark) 0.075f else 0.060f),
-                soft.copy(alpha = if (dark) 0.025f else 0.018f),
-                Color.Transparent,
-            ),
-            center = Offset(
-                x = w * (0.16f + 0.68f * p),
-                y = h * (0.22f + 0.13f * kotlin.math.sin(angle).toFloat()),
-            ),
-            radius = maxOf(w, h) * 0.72f,
-        ),
-    )
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color.Transparent, accentMid.copy(alpha = if (dark) 0.018f else 0.012f), Color.Transparent),
-            center = Offset(w * (0.82f - 0.50f * p), h * 0.82f),
-            radius = maxOf(w, h) * 0.48f,
-        ),
-    )
-
-    val startXIndex = kotlin.math.floor((-shiftX) / halfCell).toInt()
-    var gx = startXIndex
-    while (true) {
-        val x = gx * halfCell + shiftX
-        if (x > w + halfCell) break
-        val isMajor = gx % 2 == 0
-        drawLine(
-            color = if (isMajor) majorColor else minorColor,
-            start = Offset(x, 0f),
-            end = Offset(x, h),
-            strokeWidth = if (isMajor) majorStroke else minorStroke,
-        )
-        gx++
-    }
-
-    val startYIndex = kotlin.math.floor((-shiftY) / halfCell).toInt()
-    var gy = startYIndex
-    while (true) {
-        val y = gy * halfCell + shiftY
-        if (y > h + halfCell) break
-        val isMajor = gy % 2 == 0
-        drawLine(
-            color = if (isMajor) majorColor else minorColor,
-            start = Offset(0f, y),
-            end = Offset(w, y),
-            strokeWidth = if (isMajor) majorStroke else minorStroke,
-        )
-        gy++
-    }
-
-    // Sparse intersection points create depth without turning the background into a pattern-heavy wallpaper.
-    val dotStep = cell * 2f
-    val firstDotX = kotlin.math.floor((-shiftX) / dotStep).toInt()
-    val firstDotY = kotlin.math.floor((-shiftY) / dotStep).toInt()
-    for (ix in firstDotX..(kotlin.math.ceil((w - shiftX) / dotStep).toInt())) {
-        for (iy in firstDotY..(kotlin.math.ceil((h - shiftY) / dotStep).toInt())) {
-            if ((ix + iy) % 4 != 0) continue
-            val x = ix * dotStep + shiftX
-            val y = iy * dotStep + shiftY
-            val pulse = (kotlin.math.sin(angle + ix * 0.73 + iy * 0.51).toFloat() + 1f) * 0.5f
-            drawCircle(
-                color = accent.copy(alpha = (0.045f + pulse * 0.055f) * (if (dark) 1f else 0.82f)),
-                radius = (0.8f + pulse * 0.65f).dp.toPx(),
-                center = Offset(x, y),
-            )
+    var result = this.clip(shape)
+    // Haze cannot sample another Android window. Dialogs use FLAG_BLUR_BEHIND below.
+    if (!separateWindow && hazeState != null && blur > 0.01f) {
+        result = result.hazeEffect(state = hazeState) {
+            blurRadius = radius.dp
+            noiseFactor = 0f
         }
     }
-
-    // A low-contrast scan line glides slowly across the grid and gives the background life.
-    val scanX = w * (0.12f + 0.76f * p)
-    drawLine(
-        brush = Brush.horizontalGradient(
-            colors = listOf(Color.Transparent, accent.copy(alpha = if (dark) 0.055f else 0.040f), Color.Transparent),
-            startX = scanX - 26.dp.toPx(),
-            endX = scanX + 26.dp.toPx(),
-        ),
-        start = Offset(scanX, 0f),
-        end = Offset(scanX, h),
-        strokeWidth = 1.dp.toPx(),
-    )
+    return result
+        .background(palette.surface.copy(alpha = fillAlpha), shape)
+        .border(1.dp, palette.stroke.copy(alpha = 0.76f), shape)
 }
 
-/** Fase animasi grid ambient (0f..1f, bolak-balik). Dibaca saat menggambar latar. */
-class AmbientGridBackdrop(val motion: State<Float>)
-
-val LocalAmbientGridBackdrop = staticCompositionLocalOf<AmbientGridBackdrop?> { null }
-
-/**
- * Salinan lapisan grid ambient yang di-BLUR sungguhan (RenderEffect bawaan Compose, API 31+),
- * tanpa Haze dan tanpa bergantung pada flag blur OS. Grid ambient digambar ulang persis
- * pada posisi layar yang sama dengan latar asli, lalu di-blur dan dipotong ke [shape].
- * Pakai sebagai latar kaca (mis. navbar); beri tint tipis di atasnya.
- */
-@Composable
-fun AmbientGridBlurLayer(
-    blurRadius: Dp,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    alpha: Float = 1f,
-) {
-    val backdrop = LocalAmbientGridBackdrop.current
-    val p = LocalAetherPalette.current
-    val accent = p.accent
-    val soft = p.accentSoft
-    val accentMid = lerp(accent, soft, 0.52f)
-    val bg = p.bg
-    val dark = p.isDark
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    var rootSize by remember { mutableStateOf(Size.Zero) }
-    Box(
-        modifier = modifier
-            .onGloballyPositioned { c ->
-                origin = c.positionInRoot()
-                rootSize = c.findRootCoordinates().size.toSize()
-            }
-            .clip(shape)
-            .graphicsLayer {
-                this.alpha = alpha
-                val r = blurRadius.toPx()
-                renderEffect = BlurEffect(r, r, TileMode.Clamp)
-            }
-            .drawBehind {
-                drawRect(bg)
-                val rs = rootSize
-                if (rs.width > 0f && rs.height > 0f) {
-                    val o = origin
-                    withTransform({ translate(-o.x, -o.y) }) {
-                        drawAetherGridLayers(
-                            rs.width, rs.height,
-                            backdrop?.motion?.value ?: 0.5f,
-                            accent, soft, accentMid, dark,
-                        )
-                    }
-                }
-            },
-    )
-}
-
-/**
- * Latar app minimal dengan warna dasar dan dua light field statis beraksen biru.
- * Lapisan ini tetap menjadi sumber backdrop Liquid Glass untuk navbar.
- */
+/** Latar statis. Dua HazeState dipisah agar sumber konten tidak merekam efeknya sendiri. */
 @Composable
 fun AetherBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val p = LocalAetherPalette.current
-    val accent = p.accent
-    val bg = p.bg
+    val palette = LocalAetherPalette.current
     val cardHaze = rememberHazeState(blurEnabled = true)
     val backdropHaze = rememberHazeState(blurEnabled = true)
-    // One recorded backdrop source is shared by all Backdrop-based liquid controls.
-    val liquidBackdrop = rememberLayerBackdrop()
-
-    // Fixed ambient phase is retained for compact blurred surfaces; it does not animate.
-    val motionState: State<Float> = remember { mutableStateOf(0.48f) }
-    val ambientGridBackdrop = remember(motionState) { AmbientGridBackdrop(motionState) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(liquidBackdrop)
                 .hazeSource(cardHaze)
                 .hazeSource(backdropHaze, zIndex = 0f)
-                .background(bg)
-                .drawBehind {
-                    // Two static low-contrast light fields replace the full-screen grid,
-                    // scanline and intersection rendering. This keeps the background
-                    // visually dimensional without a continuously invalidated canvas.
+                .background(palette.bg)
+                .drawWithContent {
+                    drawContent()
                     drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.075f), Color.Transparent),
+                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(palette.accent.copy(alpha = 0.055f), Color.Transparent),
                             center = Offset(size.width * 0.08f, size.height * 0.06f),
-                            radius = maxOf(size.width, size.height) * 0.72f,
-                        ),
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.028f), Color.Transparent),
-                            center = Offset(size.width * 0.94f, size.height * 0.88f),
-                            radius = maxOf(size.width, size.height) * 0.48f,
+                            radius = maxOf(size.width, size.height) * 0.68f,
                         ),
                     )
                 },
         )
-        Box(modifier = Modifier.fillMaxSize()) {
-            CompositionLocalProvider(
-                LocalCardHaze provides cardHaze,
-                LocalBackdropHaze provides backdropHaze,
-                LocalAmbientGridBackdrop provides ambientGridBackdrop,
-                LocalAetherLiquidBackdrop provides liquidBackdrop,
-            ) {
-                content()
-            }
-        }
+        CompositionLocalProvider(
+            LocalCardHaze provides cardHaze,
+            LocalBackdropHaze provides backdropHaze,
+            content = { Box(Modifier.fillMaxSize(), content = content) },
+        )
     }
 }
 
-/**
- * Redup (dim) di belakang jendela Dialog. Karena Dialog memakai window terpisah,
- * panel tidak bisa mengambil backdrop Compose dari window utama. Karena itu dialog
- * memakai cross-window blur platform sebagai fallback, sementara isi panel tetap
- * menggunakan Liquid Glass/lens. Dipanggil DI DALAM content Dialog.
- */
+/** Blur latar pada Dialog native menggunakan kemampuan window Android. */
 @Composable
 fun DialogWindowDim() {
     val blur = LocalAetherStyle.current.blur
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     SideEffect {
         if (window == null) return@SideEffect
-
-        // Dialogs live in their own window, so the in-app Backdrop source cannot
-        // sample the screen behind them. Use the platform cross-window blur as a
-        // fallback for dialogs (Accent Color, confirmation popups, pickers, etc.).
-        window.setDimAmount(0.28f - 0.10f * blur)
+        window.setDimAmount(0.30f - 0.08f * blur)
         window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-
+        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             window.attributes = window.attributes.apply {
-                blurBehindRadius = (18f + 42f * blur).toInt().coerceIn(18, 60)
+                blurBehindRadius = (16f + 24f * blur).toInt().coerceIn(16, 40)
             }
-        } else {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
         }
     }
 }

@@ -979,46 +979,4 @@
     <string name="dashboard_overview_root_access_detail">Superuser permission status</string>
     <string name="dashboard_overview_edit_hint">Long-press the empty area below to arrange Dashboard cards.</string>
     <string name="dashboard_overview_edit_active_hint">Drag cards to reorder them. Tap Done to restore their normal sizes.</string>
-
-    <!-- AetherX Liquid Glass dashboard -->
-    <string name="dashboard_title">Dashboard</string>
-    <string name="dashboard_android_device">Android device</string>
-    <string name="dashboard_device_status">DEVICE STATUS</string>
-    <string name="dashboard_memory">Memory</string>
-    <string name="dashboard_storage">Storage</string>
-    <string name="dashboard_quick_controls">Quick controls</string>
-    <string name="dashboard_quick_controls_subtitle">Your most-used AetherX tools</string>
-    <string name="dashboard_performance">Performance</string>
-    <string name="dashboard_performance_desc">System tweaks</string>
-    <string name="dashboard_game_profile">Game profile</string>
-    <string name="dashboard_game_profile_desc">Per-game setup</string>
-    <string name="dashboard_monitor">Monitor</string>
-    <string name="dashboard_live_stats">Live statistics</string>
-    <string name="dashboard_basic_stats">Basic status</string>
-    <string name="dashboard_kernel_manager">Kernel manager</string>
-    <string name="dashboard_cpu_controls">CPU controls</string>
-    <string name="dashboard_root_required">Root required</string>
-    <string name="dashboard_device_information">Device information</string>
-    <string name="dashboard_device_information_subtitle">Hardware and software details</string>
-    <string name="dashboard_android">Android</string>
-    <string name="dashboard_chipset">Chipset</string>
-    <string name="dashboard_cpu_cores">CPU cores</string>
-    <string name="dashboard_refresh_rate">Display refresh rate</string>
-    <string name="dashboard_cpu_abi">CPU ABI</string>
-    <string name="dashboard_battery_temperature">Battery temperature</string>
-    <string name="dashboard_kernel">Kernel</string>
-    <string name="dashboard_power_thermal">Power &amp; thermal</string>
-    <string name="dashboard_power_thermal_subtitle">Battery and temperature sensors</string>
-    <string name="dashboard_battery">Battery</string>
-    <string name="dashboard_battery_level">Current charge level</string>
-    <string name="dashboard_temperature">Temperature</string>
-    <string name="dashboard_battery_sensor">Battery sensor</string>
-    <string name="dashboard_recent_games">Recent games</string>
-    <string name="dashboard_recent_games_subtitle">Quickly return to your games</string>
-    <string name="dashboard_no_recent_games">No recent games</string>
-    <string name="dashboard_games_appear_here">Games launched through AetherX will appear here.</string>
-    <string name="dashboard_launch">Launch</string>
-    <string name="dashboard_root_active">ROOT ACTIVE</string>
-    <string name="dashboard_root_limited">LIMITED</string>
-
 </resources>

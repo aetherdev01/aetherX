@@ -1,0 +1,56 @@
+AetherX performance pass (source-only)
+
+Changes:
+- DashboardViewModel: DeviceInfoProvider.read moved off the main thread to Dispatchers.IO.
+- TweakViewModel: DisplayInfoProvider.read and installed-game package detection moved to Dispatchers.IO; refreshDetectedGames is now asynchronous.
+- CardMotion: reduced card entrance stagger (42ms -> 16ms) and duration (460ms -> 300ms) to make screens feel immediately responsive.
+- Glass/AetherBackground: ambient background animation slowed from 22s to 32s; static on low-RAM devices and when Reduce Motion is enabled.
+- SplashScreen: removed the artificial 950ms minimum display time. The splash still waits for required startup identity/server operations; those checks were not bypassed.
+
+Validation:
+- Source edits reviewed and ZIP structure checked.
+- This archive contains the Java/Kotlin source tree only; no Gradle wrapper/build files were supplied, so APK compilation and runtime profiling could not be performed here.
+
+
+AetherX optimization pass (2026-12-03):
+- Bottom navigation selected capsule now blurs only its sampled backdrop while idle; blur fades to zero with press/slide progress. Existing lens geometry and chromatic-aberration settings were not changed.
+- Default appearance for fresh installs / missing preference keys is dark mode with SKY accent. Explicitly saved user preferences remain respected. Removed the old hard-coded Sage custom accent fallback so the preset controls the accent by default.
+- Reduced card entrance animation to 180ms with 8ms stagger; softened press and drag transforms to reduce unnecessary motion.
+- Removed the splash spinner, animated logo pulse, and all artificial splash delay. Required identity/device/server startup checks and retry/error handling remain intact.
+- Scanned all 970 base string resource names against the supplied source tree: every string has a static source reference, so no string resources were deleted. Removing referenced resources would break localization/runtime lookups.
+- This is still a source-only archive. No Gradle/build configuration or wrapper was included, so APK compilation, Android lint, and Samsung A56 runtime profiling cannot be truthfully certified from this ZIP alone.
+
+
+AetherX redesign/performance pass (2026-12-03):
+- Removed UnlockCurtain.kt and removed its full-screen backdrop/lens stage from onboarding; setup now fades directly into the dashboard.
+- Removed accent preset/custom color selection from Appearance settings. Accent is fixed to AetherX blue; legacy preference fields are retained only for compatibility and ignored by theme rendering.
+- Removed drawer full-height blur/lens pass and live-card blur boost to reduce GPU render cost on mid-range devices.
+- Disabled staggered per-card entrance scale/alpha/offset animations globally; cards render immediately to avoid simultaneous layer animations.
+- This remains source-only and is not build-verified because the supplied archive has no Gradle/build configuration.
+- Replaced per-card backdrop blur/lens sampling with a lightweight static glass gradient and disabled the continuously animated full-screen ambient background. This applies consistently across screens using shared SectionCard surfaces.
+
+AetherX KernelSU-style UI pass (2026-12-03):
+- Replaced the previous Dashboard 2-column draggable card grid with a single LazyColumn based on the information hierarchy of KernelSU HomeMaterial: device overview, root state/status, quick actions, system usage, segmented device information, power/thermal state, and recently played games.
+- Dashboard values come from the existing DeviceInfoSnapshot and installed/recent game state. No CPU/GPU load values are fabricated; only available hardware/system fields are shown.
+- Added a compact Root status surface and functional quick-action destinations for Tweak, Game Profile, Game Monitor, and Kernel Manager. Kernel Manager remains disabled without root access.
+- Rebuilt the drawer as a solid Material surface with AetherX branding, access status, grouped MAIN/GAMING/TOOLS/ROOT TOOLS navigation, and clear selected-item color. Removed the drawer backdrop snapshot, full-height blur/lens render path, and drawer-only Haze source.
+- Changed main-tab transitions to short fade-only transitions; removed horizontal full-screen translation. Removed SectionCard size interpolation to avoid implicit layout animation across multiple screens.
+- Simplified the full-screen background from a grid/scanline/dot canvas to two static radial accent fields. Bottom navigation components and their capsule/lens/chromatic implementation were not edited in this pass.
+- KernelSU reference reviewed: https://github.com/tiann/KernelSU/blob/4fa3fc726a2f21a62c6a13601027ec32bdc2ff57/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/home/HomeMaterial.kt . The status-card/info-list hierarchy was used as design inspiration; AetherX code here is a new implementation, not a copy of KernelSU source.
+- No loading spinner or artificial loading animation is shown on the new Dashboard.
+
+Validation limits:
+- Kotlin files were syntax-scanned with kotlinc; a real Android compile was not possible because this supplied source archive contains no Gradle build files, wrapper, dependency declarations, or Android project configuration.
+- ZIP integrity was checked after packaging. Runtime smoothness and frame timing still require an installable APK and on-device profiling on the Samsung A56.
+
+
+## 2026-12-03 — Blur-first rendering and QWEA0 native widget integration
+
+- Removed Kyant Backdrop rendering from active Compose controls, panels, and bottom navigation.
+- Replaced custom refractive toggle/button/slider with Material 3 controls to avoid repeated drawBackdrop/lens work.
+- Bottom bar now uses a single Haze blur region (radius is tied to the existing blur setting); no per-tab refractive lens or draggable shader.
+- Regular cards are static surfaces with a subtle border; blur remains limited to overlays and the navbar.
+- Removed the old Liquid Glass Level slider; Appearance now exposes Blur Intensity only. The persisted old DataStore field is left untouched for backward compatibility.
+- Added JitPack + `com.github.QWEA0:liquidglass:v2.0.11`, required View-system support dependencies, QWEA0 `LiquidGlassToast` integration with fallback, and a native `LiquidGlassDialogBuilder` helper.
+- QWEA0 widgets (Button/FAB/TabBar/TabLayout/Chip/ListItem groups) remain View/XML components. The QWEA0 README recommends not wrapping them individually in Compose `AndroidView`, so Compose controls were not falsely represented as those widgets. Native screens can use them directly.
+- Added missing Gradle root scaffold from the version catalog. The submitted source archive still lacks `app/src/main/cpp/CMakeLists.txt` and the native C++/JNI sources referenced by the app, so a full APK build is not verified. The Gradle wrapper also could not download Gradle in this network-restricted session.

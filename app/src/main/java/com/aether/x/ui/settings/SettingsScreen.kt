@@ -111,10 +111,8 @@ fun SettingsScreen(
         AppearanceSettingsSection(
             darkModePref = prefs.darkModePref,
             blurStrength = prefs.blurStrength,
-            liquidGlassLevel = prefs.liquidGlassLevel,
             onDarkModeChange = viewModel::setDarkModePref,
             onBlurChange = viewModel::setBlurStrength,
-            onLiquidGlassLevelChange = viewModel::setLiquidGlassLevel,
             modifier = Modifier.cardEnterAnimation(index = 0),
         )
 

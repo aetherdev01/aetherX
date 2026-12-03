@@ -37,12 +37,10 @@ object LocaleManager {
      */
     fun set(context: Context, language: AppLanguage) {
         val app = context.applicationContextOrSelf()
-        // Commit before Activity.recreate(): the new Activity's attachBaseContext
-        // must read the new tag synchronously, even on slower storage.
         app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANGUAGE, language.tag)
-            .commit()
+            .apply()
         Locale.setDefault(language.locale)
         localizedAppContext = buildLocalizedContext(app, language)
     }
@@ -52,8 +50,7 @@ object LocaleManager {
         val language = current(base)
         Locale.setDefault(language.locale)
         val wrapped = buildLocalizedContext(base, language)
-        // Keep the Application-scoped localized context; Activity wrappers are
-        // returned to Android but must not replace this shared non-UI context.
+        // Simpan Application context yang sudah dilokalkan untuk str().
         if (localizedAppContext == null) localizedAppContext = wrapped
         return wrapped
     }
