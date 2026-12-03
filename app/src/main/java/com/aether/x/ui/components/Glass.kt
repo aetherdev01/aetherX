@@ -1,7 +1,5 @@
 package com.aether.x.ui.components
 
-import android.app.ActivityManager
-import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.WindowManager
@@ -48,7 +46,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -64,8 +61,8 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
-// Refraction for shared glass surfaces. Keep this gentler than the full-screen
-// UnlockCurtain lens so compact cards remain visually calm and readable.
+// Refraction for shared glass surfaces. Keep this gentler than a full-screen
+// page-turn lens so compact cards remain visually calm and readable.
 private const val GLASS_LENS_HEIGHT_DP = 7f
 private const val GLASS_LENS_AMOUNT_DP = 8f
 
@@ -96,71 +93,20 @@ fun Modifier.aetherCardSurface(
     accent: Color = LocalAetherPalette.current.accent,
 ): Modifier {
     val p = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    val blurStrength = style.blur.coerceIn(0f, 1f)
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    val blurOn = blurStrength > 0.01f
-    val glassAlpha = liquidGlassTintAlpha(glass)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val sourceBackdrop = LocalAetherLiquidBackdrop.current
-    val backdrop = if (sourceBackdrop == null || LocalView.current.parent is DialogWindowProvider) {
-        rememberAetherLiquidBackdrop()
-    } else {
-        sourceBackdrop
-    }
-    val blurRadiusPx = with(density) { cardBlurRadiusFor(blurStrength).dp.toPx() }
-    val lensHeightPx = with(density) { GLASS_LENS_HEIGHT_DP.dp.toPx() }
-    val lensAmountPx = with(density) { GLASS_LENS_AMOUNT_DP.dp.toPx() }
-
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (p.isDark) 0.16f else 0.90f),
-            p.stroke.copy(alpha = if (p.isDark) 0.55f else 0.70f),
-        ),
-    )
-    val baseSurface = Brush.verticalGradient(
-        listOf(
-            p.surface.copy(alpha = if (blurOn) 0.025f else 0.40f + 0.48f * glass),
-            p.surface.copy(alpha = if (blurOn) 0.02f else 0.34f + 0.42f * glass),
-        ),
-    )
-    val levelTint = Brush.verticalGradient(
-        listOf(
-            p.surface.copy(alpha = (glassAlpha * 0.92f).coerceIn(0f, 0.88f)),
-            p.surface.copy(alpha = (glassAlpha * 0.76f).coerceIn(0f, 0.82f)),
-        ),
-    )
-    val accentSheen = accent.copy(alpha = 0.018f + 0.012f * glass)
-
+    val glass = LocalAetherStyle.current.glassLevel.coerceIn(0f, 1f)
+    // Static translucent cards avoid per-card backdrop sampling and GPU blur shaders.
+    val top = p.surface.copy(alpha = 0.58f + 0.30f * glass)
+    val bottom = p.surfaceAlt.copy(alpha = 0.62f + 0.28f * glass)
+    val rim = p.stroke.copy(alpha = if (p.isDark) 0.78f else 0.92f)
     return this
-        // Clip BEFORE rendering the backdrop/lens so the lens sampler cannot leak
-        // texture through rounded corners. This fixes the noisy/rectangular edge
-        // artifacts visible on cards at the four corners.
         .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (blurOn) blur(blurRadiusPx)
-                lens(lensHeightPx, lensAmountPx, chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.24f) },
-            onDrawSurface = {
-                drawRect(brush = baseSurface)
-                if (blurOn) drawRect(brush = levelTint)
-                drawRect(accentSheen)
-            },
-        )
+        .background(Brush.verticalGradient(listOf(top, bottom)))
         .drawWithContent {
             drawContent()
             val inset = 18.dp.toPx()
             drawLine(
                 brush = Brush.horizontalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.02f),
-                        Color.White.copy(alpha = if (p.isDark) 0.25f else 0.72f),
-                        Color.White.copy(alpha = 0.02f),
-                    ),
+                    listOf(Color.White.copy(alpha = 0.015f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.015f)),
                     startX = inset,
                     endX = size.width - inset,
                 ),
@@ -434,10 +380,8 @@ fun AmbientGridBlurLayer(
 }
 
 /**
- * Latar app minimal dengan grid kotak halus, offset animasi lambat, titik persimpangan
- * yang sangat redup, dan cahaya aksen yang bergerak pelan. Warna dasar tetap mengikuti
- * tema terang/gelap, tanpa pita aurora tebal atau blur tambahan. Lapisan ini tetap menjadi
- * sumber backdrop Haze dan Liquid Glass untuk kartu, drawer, serta navbar.
+ * Latar app minimal dengan warna dasar dan dua light field statis beraksen biru.
+ * Lapisan ini tetap menjadi sumber backdrop Liquid Glass untuk navbar.
  */
 @Composable
 fun AetherBackground(
@@ -446,42 +390,14 @@ fun AetherBackground(
 ) {
     val p = LocalAetherPalette.current
     val accent = p.accent
-    val soft = p.accentSoft
-    // Semua warna latar berasal dari aksen aktif supaya tidak muncul warna asing
-    // ketika user mengganti preset aksen.
-    val accentMid = lerp(accent, soft, 0.52f)
-    val dark = p.isDark
     val bg = p.bg
-    val reduceMotion = LocalReduceMotionEnabled.current
     val cardHaze = rememberHazeState(blurEnabled = true)
     val backdropHaze = rememberHazeState(blurEnabled = true)
     // One recorded backdrop source is shared by all Backdrop-based liquid controls.
     val liquidBackdrop = rememberLayerBackdrop()
 
-    // Low-RAM phones keep the same quiet grid but stop repainting the background
-    // continuously. Regular devices retain slow ambient motion.
-    val context = LocalContext.current.applicationContext
-    val lowRamDevice = remember(context) {
-        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        val memoryInfo = ActivityManager.MemoryInfo()
-        manager?.getMemoryInfo(memoryInfo)
-        manager?.isLowRamDevice == true || memoryInfo.totalMem in 1L..3_500_000_000L
-    }
-    val motionState: State<Float> = if (lowRamDevice || reduceMotion) {
-        remember { mutableStateOf(0.48f) }
-    } else {
-        val motionTransition = rememberInfiniteTransition(label = "aether-background-motion")
-        motionTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 32000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "aether-background-phase",
-        )
-    }
-    val motion by motionState
+    // Fixed ambient phase is retained for compact blurred surfaces; it does not animate.
+    val motionState: State<Float> = remember { mutableStateOf(0.48f) }
     val ambientGridBackdrop = remember(motionState) { AmbientGridBackdrop(motionState) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -492,7 +408,25 @@ fun AetherBackground(
                 .hazeSource(cardHaze)
                 .hazeSource(backdropHaze, zIndex = 0f)
                 .background(bg)
-                .drawBehind { drawAetherGridLayers(size.width, size.height, motion, accent, soft, accentMid, dark) },
+                .drawBehind {
+                    // Two static low-contrast light fields replace the full-screen grid,
+                    // scanline and intersection rendering. This keeps the background
+                    // visually dimensional without a continuously invalidated canvas.
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accent.copy(alpha = 0.075f), Color.Transparent),
+                            center = Offset(size.width * 0.08f, size.height * 0.06f),
+                            radius = maxOf(size.width, size.height) * 0.72f,
+                        ),
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accent.copy(alpha = 0.028f), Color.Transparent),
+                            center = Offset(size.width * 0.94f, size.height * 0.88f),
+                            radius = maxOf(size.width, size.height) * 0.48f,
+                        ),
+                    )
+                },
         )
         Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(

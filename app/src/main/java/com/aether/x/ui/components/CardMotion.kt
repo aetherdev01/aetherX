@@ -23,23 +23,11 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Modifier.cardEnterAnimation(
     index: Int,
-    baseDelayMillis: Int = 8,
-    durationMillis: Int = 180,
+    baseDelayMillis: Int = 0,
+    durationMillis: Int = 0,
 ): Modifier {
-    val reduceMotion = LocalReduceMotionEnabled.current
-    var started by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { started = true }
-    val progress by animateFloatAsState(
-        targetValue = if (started) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = if (reduceMotion) 0 else durationMillis,
-            delayMillis = if (reduceMotion) 0 else index * baseDelayMillis,
-            easing = EaseOutCubic,
-        ),
-        label = "cardEnterAnimation",
-    )
-    return if (reduceMotion) this else this.alpha(progress).scale(0.985f + progress * 0.015f)
-        .offset(y = ((1f - progress) * 14).dp)
+    // Static layout is cheaper on mid-range devices; retain the API so screens need no edits.
+    return this
 }
 
 @Composable

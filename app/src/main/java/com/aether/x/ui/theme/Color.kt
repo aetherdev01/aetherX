@@ -110,8 +110,7 @@ fun aetherPalette(dark: Boolean, preset: AccentPreset, customAccentArgb: Long? =
         return c to container
     }
 
-    val baseAccent = customAccentArgb?.let { Color(it and 0xFFFFFFFFL) }
-        ?: Color(if (dark) preset.darkArgb else preset.lightArgb)
+    val baseAccent = Color(if (dark) 0xFF66B7FF else 0xFF0878D1)
     val (accent, accentContainer) = tone(baseAccent, if (dark) 0.22f else 0.12f)
     val (premium, premiumContainer) = tone(if (dark) Color(0xFFF2B84E) else Color(0xFFB7791F), if (dark) 0.22f else 0.14f)
     val (success, successContainer) = tone(if (dark) Color(0xFF5BE38A) else Color(0xFF2B8A3E), if (dark) 0.20f else 0.12f)
@@ -150,7 +149,7 @@ fun aetherPalette(dark: Boolean, preset: AccentPreset, customAccentArgb: Long? =
     )
 }
 
-val LocalAetherPalette = staticCompositionLocalOf { aetherPalette(dark = false, preset = AccentPreset.SAGE) }
+val LocalAetherPalette = staticCompositionLocalOf { aetherPalette(dark = false, preset = AccentPreset.SKY) }
 
 // --- Token LAMA -> palet aktif (hanya boleh dibaca di konteks @Composable) ---
 

@@ -1,14 +1,8 @@
 package com.aether.x.ui.tweak
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,11 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,7 +47,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideogameAsset
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +57,7 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -86,38 +75,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.withoutBottom
-import com.aether.x.ui.components.LocalBackdropHaze
-import com.aether.x.ui.components.glassPanel
-import com.aether.x.ui.components.liquidGlassTintAlpha
-import com.aether.x.ui.components.rememberAetherLiquidBackdrop
-import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.theme.LocalAetherStyle
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.highlight.Highlight
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,30 +101,16 @@ import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.TweakDropdown
 import com.aether.x.ui.components.TweakSlider
 import com.aether.x.ui.components.TweakSwitch
-import com.aether.x.ui.components.cardEnterAnimation
-import com.aether.x.ui.components.dragPopEffect
-import com.aether.x.ui.dashboard.DashboardGameMonitorSection
-import com.aether.x.ui.dashboard.RecentlyPlayedGamesSection
 import com.aether.x.ui.dashboard.DashboardViewModel
-import com.aether.x.ui.dashboard.DashboardOverviewCardContent
-import com.aether.x.ui.dashboard.rememberDashboardOverviewMotion
+import com.aether.x.ui.dashboard.KernelStyleDashboard
 import com.aether.x.ui.dashboard.RamCleanerCard
 import com.aether.x.ui.monitor.RootMonitorSection
 import com.aether.x.ui.monitor.GameMonitorScreen
 import com.aether.x.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyGridState
 import com.aether.x.core.locale.str
 
-private val DASHBOARD_FULL_SPAN_CARD_IDS = setOf(
-    "temperature",
-    "storage",
-    "system_details",
-    "recent_games",
-    "game_monitor",
-)
 
 @Composable
 fun TweakScreen(
@@ -171,16 +124,6 @@ fun TweakScreen(
     val privilegeStatus by PrivilegeManager.status.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    // Sumber blur drawer = latar aurora (zIndex 0, dari LocalBackdropHaze) + isi
-    // layar Tweak (zIndex 1, SIBLING sheet). Latar ikut jadi sumber supaya area
-    // kosong juga terblur; tanpa itu blur hanya muncul di belakang konten.
-    val backdropHaze = LocalBackdropHaze.current
-    val ownHaze = rememberHazeState(blurEnabled = true)
-    val drawerHaze = backdropHaze ?: ownHaze
-    // The drawer samples both the app background and current content. Its blur and glass tint
-    // are driven independently by the user's Blur Intensity and Liquid Glass Level settings.
-    val drawerContentBackdrop = rememberLayerBackdrop()
-    val drawerBackdrop = rememberCombinedBackdrop(rememberAetherLiquidBackdrop(), drawerContentBackdrop)
     val coroutineScope = rememberCoroutineScope()
 
     val dashboardViewModel: DashboardViewModel = viewModel()
@@ -191,7 +134,6 @@ fun TweakScreen(
     val activity = context as? Activity
 
     var selectedSubTab by remember { mutableStateOf(TweakSubTab.DASHBOARD) }
-    var dashboardEditMode by remember { mutableStateOf(false) }
 
     // Bottom tab Dashboard adalah perintah untuk kembali ke HOME/Dashboard,
     // bukan sekadar memilih MainTab.TWEAK. Saat user sedang berada di
@@ -230,10 +172,6 @@ fun TweakScreen(
     }
 
     LaunchedEffect(selectedSubTab) {
-        if (selectedSubTab != TweakSubTab.DASHBOARD && dashboardEditMode) {
-            dashboardViewModel.saveCardOrder()
-            dashboardEditMode = false
-        }
         if (selectedSubTab == TweakSubTab.DASHBOARD) {
             while (true) {
                 dashboardViewModel.refreshDeviceInfo()
@@ -263,17 +201,8 @@ fun TweakScreen(
         gesturesEnabled = true,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                // Keep the lens panel stretched over the complete drawer height.
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .drawerLensPanel(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                            topEnd = 28.dp,
-                            bottomEnd = 28.dp,
-                        ),
-                        backdrop = drawerBackdrop,
-                    ),
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxHeight(),
             ) {
                 TweakDrawerContent(
                     selected = selectedSubTab,
@@ -290,8 +219,6 @@ fun TweakScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .hazeSource(drawerHaze, zIndex = 1f)
-                .layerBackdrop(drawerContentBackdrop)
                 .padding(contentPadding.withoutBottom())
                 // Terminal Root must resize above the software keyboard so the
                 // command field and run button remain visible while typing.
@@ -339,184 +266,21 @@ fun TweakScreen(
                 )
 
                 if (selectedSubTab == TweakSubTab.DASHBOARD) {
-                    val dashboardMotion = rememberDashboardOverviewMotion()
-                    Column(
-                        // Occupy the remaining viewport below the app header so the
-                        // LazyVerticalGrid has bounded height and can own scrolling.
-                        // Without this weight, grid reordering/drag hit-testing can
-                        // break on some screen sizes because the parent wraps content.
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = "Dashboard",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            if (dashboardEditMode) {
-                                TextButton(
-                                    onClick = {
-                                        dashboardViewModel.saveCardOrder()
-                                        dashboardEditMode = false
-                                    },
-                                ) {
-                                    Text(text = str(R.string.dashboard_order_done))
-                                }
-                            }
-                        }
-                        Text(
-                            text = str(R.string.tweak_ringkasan_perangkat_game_dan_alat),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Clip,
-                        )
-                        Text(
-                            text = str(
-                                if (dashboardEditMode) R.string.dashboard_overview_edit_active_hint
-                                else R.string.dashboard_overview_edit_hint,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
-                            maxLines = 3,
-                            overflow = TextOverflow.Clip,
-                        )
-                        // This intentionally empty touch target lets the user enter layout mode
-                        // without accidentally starting a drag on one of the cards.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(22.dp)
-                                .pointerInput(dashboardEditMode) {
-                                    detectTapGestures(
-                                        onLongPress = {
-                                            if (!dashboardEditMode) dashboardEditMode = true
-                                        },
-                                    )
-                                },
-                        )
-                    }
-
-                    // Cards become draggable only after the user long-presses the empty edit strip.
-                    // While editing, compact spans help the grid occupy otherwise-unused space;
-                    // Done restores the cards' normal spans and sizes.
-                    val gridState = rememberLazyGridState()
-                    LaunchedEffect(selectedSubTab, dashboardRequest) {
-                        if (selectedSubTab == TweakSubTab.DASHBOARD) {
-                            gridState.scrollToItem(0)
-                        }
-                    }
-                    val reorderState = rememberReorderableLazyGridState(
-                        lazyGridState = gridState,
-                    ) { from, to ->
-                        dashboardViewModel.swapCards(from.index, to.index)
-                    }
-
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        state = gridState,
-                        contentPadding = PaddingValues(
-                            bottom = maxOf(contentPadding.calculateBottomPadding() + 16.dp, 88.dp),
-                        ),
+                    KernelStyleDashboard(
+                        info = dashboardState.deviceInfo,
+                        rootGranted = privilegeStatus.rootGranted,
+                        recentGames = dashboardState.recentPlayedGames,
+                        onGameClick = dashboardViewModel::onGameClick,
+                        onOpenTweaks = { selectedSubTab = TweakSubTab.TWEAK },
+                        onOpenProfiles = { selectedSubTab = TweakSubTab.GAME_PROFILE },
+                        onOpenMonitor = { selectedSubTab = TweakSubTab.GAME_MONITOR },
+                        onOpenKernelManager = { selectedSubTab = TweakSubTab.KERNEL_MANAGER },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.section),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.section),
-                    ) {
-                        itemsIndexed(
-                            items = dashboardState.cardOrder,
-                            key = { _, cardId -> cardId },
-                            span = { _, cardId ->
-                                val spanFullWidth = if (dashboardEditMode) {
-                                    cardId in setOf("system_details", "recent_games", "game_monitor")
-                                } else {
-                                    cardId in DASHBOARD_FULL_SPAN_CARD_IDS
-                                }
-                                GridItemSpan(if (spanFullWidth) maxLineSpan else 1)
-                            },
-                        ) { index, cardId ->
-                            ReorderableItem(reorderState, key = cardId) { isDragging ->
-                                val elevation by animateDpAsState(
-                                    targetValue = if (isDragging) 20.dp else 0.dp,
-                                    animationSpec = spring(
-                                        dampingRatio = if (isDragging) Spring.DampingRatioLowBouncy
-                                        else Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
-                                    label = "dashboardCardDragElevation",
-                                )
-                                val editScale by animateFloatAsState(
-                                    targetValue = when {
-                                        isDragging -> 1.055f
-                                        dashboardEditMode -> 1.025f
-                                        else -> 1f
-                                    },
-                                    animationSpec = spring(
-                                        dampingRatio = if (isDragging) Spring.DampingRatioLowBouncy else Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
-                                    label = "dashboardEditCardScale",
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        // animateContentSize clips its content; the battery card animates its own
-                                        // height and "pops" beyond its bounds, so it must not be clipped.
-                                        .then(
-                                            if (cardId == "battery") Modifier
-                                            else Modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
-                                        )
-                                        .cardEnterAnimation(index = index)
-                                        .dragPopEffect(isDragging = isDragging || dashboardEditMode)
-                                        .graphicsLayer {
-                                            scaleX = editScale
-                                            scaleY = editScale
-                                            rotationZ = if (dashboardEditMode && !isDragging && index % 2 == 0) 0.25f else 0f
-                                        }
-                                        .shadow(if (dashboardEditMode) elevation.coerceAtLeast(8.dp) else elevation, MaterialTheme.shapes.medium)
-                                        .then(
-                                            if (dashboardEditMode) {
-                                                Modifier
-                                                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f), MaterialTheme.shapes.medium)
-                                                    .draggableHandle(
-                                                        onDragStopped = { dashboardViewModel.saveCardOrder() },
-                                                    )
-                                            } else Modifier
-                                        ),
-                                ) {
-                                    when (cardId) {
-                                        "temperature", "battery_temperature", "battery", "ram",
-                                        "storage", "system_details", "android", "hardware", "root_access" ->
-                                            DashboardOverviewCardContent(
-                                                cardId = cardId,
-                                                info = dashboardState.deviceInfo,
-                                                rootGranted = privilegeStatus.rootGranted,
-                                                motion = dashboardMotion,
-                                                editMode = dashboardEditMode,
-                                            )
-                                        "recent_games" -> RecentlyPlayedGamesSection(
-                                            games = dashboardState.recentPlayedGames,
-                                            loading = dashboardState.loadingGames,
-                                            lastPlayedPackage = dashboardState.lastPlayedPackage,
-                                            onGameClick = dashboardViewModel::onGameClick,
-                                        )
-                                        "game_monitor" -> DashboardGameMonitorSection(
-                                            onOpenMonitor = { selectedSubTab = TweakSubTab.GAME_MONITOR },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                        bottomPadding = contentPadding.calculateBottomPadding() + 88.dp,
+                        resetKey = dashboardRequest,
+                    )
                     return@Column
                 }
 
@@ -766,42 +530,6 @@ private fun cpuGovernorLabel(governor: CpuGovernor): String = when (governor) {
 
 private enum class TweakSubTab { DASHBOARD, TWEAK, GAME_LIBRARY, GAME_PROFILE, GAME_MONITOR, V310_CENTER, KERNEL_MANAGER, APP_MANAGER, BUILD_PROP, ROOT_MONITOR, POWER, KERNEL_TOOLS, TERMINAL }
 
-/**
- * Drawer panel: no blur. Only edge lens/refraction and chromatic aberration are applied.
- */
-@Composable
-private fun Modifier.drawerLensPanel(
-    shape: androidx.compose.ui.graphics.Shape,
-    backdrop: Backdrop,
-): Modifier {
-    val p = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    // Blur Intensity controls backdrop blur; Liquid Glass Level independently controls tint.
-    val levelAlpha = liquidGlassTintAlpha(style.glassLevel.coerceIn(0f, 1f))
-    val blurStrength = style.blur.coerceIn(0f, 1f)
-    val blurRadiusPx = with(LocalDensity.current) { (blurStrength * 30f).dp.toPx() }
-    val tint = androidx.compose.ui.graphics.Brush.verticalGradient(
-        listOf(
-            p.surface.copy(alpha = (levelAlpha * 0.62f).coerceIn(0.06f, 0.94f)),
-            p.surface.copy(alpha = (levelAlpha * 0.62f * 0.82f).coerceIn(0.05f, 0.90f)),
-        ),
-    )
-    return this.drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            if (blurRadiusPx > 0f) blur(blurRadiusPx)
-            lens(
-                9f.dp.toPx(),
-                12f.dp.toPx(),
-                chromaticAberration = true,
-            )
-        },
-        highlight = { Highlight.Default.copy(alpha = 0.5f) },
-        onDrawSurface = { drawRect(tint) },
-    )
-}
-
 @Composable
 private fun TweakDrawerContent(
     selected: TweakSubTab,
@@ -809,227 +537,149 @@ private fun TweakDrawerContent(
     onlineUserCount: Int,
     onSelect: (TweakSubTab) -> Unit,
 ) {
+    val selectedColors = NavigationDrawerItemDefaults.colors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+    )
+
     Column(
         modifier = Modifier
             .fillMaxHeight()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            // Leave enough scrollable room so the floating bottom navbar never
-            // covers the last drawer actions on short and low-resolution screens.
-            .padding(bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.lg),
-        )
-        // Small live presence indicator in the drawer header; it is informational,
-        // not another navigation option.
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                .glassPanel(
-                    shape = RoundedCornerShape(16.dp),
-                    blurBoost = 1.05f,
-                    tintAfterBlur = true,
-                )
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.People,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = str(R.string.tweak_pengguna_online),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+            Row(
+                modifier = Modifier.padding(horizontal = 17.dp, vertical = 19.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_aetherx_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(42.dp),
                 )
-                Text(
-                    text = if (onlineUserCount >= 0) str(R.string.tweak_sedang_online, onlineUserCount) else str(R.string.tweak_menghubungkan),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "KERNEL PERFORMANCE MANAGER",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (onlineUserCount >= 0) MaterialTheme.colorScheme.tertiary
-                        else MaterialTheme.colorScheme.outline,
-                    ),
-            )
         }
-        Text(
-            text = "NAVIGASI",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
-        )
-        NavigationDrawerItem(
-            label = { Text(stringResource(R.string.nav_dashboard)) },
-            icon = { Icon(imageVector = Icons.Outlined.SpaceDashboard, contentDescription = null) },
-            selected = selected == TweakSubTab.DASHBOARD,
-            onClick = { onSelect(TweakSubTab.DASHBOARD) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
-        NavigationDrawerItem(
-            label = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.nav_tweak), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(str(R.string.tweak_sentuhan_refresh_rate_cpu_gpu), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                }
-            },
-            icon = { Icon(imageVector = Icons.Outlined.Tune, contentDescription = null) },
-            selected = selected == TweakSubTab.TWEAK,
-            onClick = { onSelect(TweakSubTab.TWEAK) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.sm),
-        )
-        Text(
-            text = str(R.string.tweak_game_monitoring),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
-        )
-        NavigationDrawerItem(
-            label = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Game Library", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(str(R.string.tweak_cari_favoritkan_mainkan_dan_buka), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                }
-            },
-            icon = { Icon(imageVector = Icons.Outlined.VideogameAsset, contentDescription = null) },
-            selected = selected == TweakSubTab.GAME_LIBRARY,
-            onClick = { onSelect(TweakSubTab.GAME_LIBRARY) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
 
-        NavigationDrawerItem(
-            label = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.nav_game_profile), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(str(R.string.tweak_atur_preset_performa_untuk_tiap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = 2.dp),
+            shape = RoundedCornerShape(15.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Outlined.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (showRootOnlyItems) "Root access available" else "Basic access",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        if (onlineUserCount >= 0) str(R.string.tweak_sedang_online, onlineUserCount)
+                        else str(R.string.tweak_menghubungkan),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            },
-            icon = { Icon(imageVector = Icons.Outlined.SportsEsports, contentDescription = null) },
-            selected = selected == TweakSubTab.GAME_PROFILE,
-            onClick = { onSelect(TweakSubTab.GAME_PROFILE) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
+                    Box(Modifier.size(9.dp).padding(2.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                }
+            }
+        }
 
-        NavigationDrawerItem(
-            label = { Text(str(R.string.tweak_monitor_game)) },
-            icon = { Icon(imageVector = Icons.Outlined.MonitorHeart, contentDescription = null) },
-            selected = selected == TweakSubTab.GAME_MONITOR,
-            onClick = { onSelect(TweakSubTab.GAME_MONITOR) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
+        DrawerSectionLabel("MAIN")
+        DrawerItem(stringResource(R.string.nav_dashboard), Icons.Outlined.SpaceDashboard,
+            selected == TweakSubTab.DASHBOARD, selectedColors) { onSelect(TweakSubTab.DASHBOARD) }
+        DrawerItem(stringResource(R.string.nav_tweak), Icons.Outlined.Tune,
+            selected == TweakSubTab.TWEAK, selectedColors) { onSelect(TweakSubTab.TWEAK) }
 
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.sm),
-        )
-        Text(
-            text = str(R.string.tweak_alat_tambahan),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
-        )
-        NavigationDrawerItem(
-            label = { Text(str(R.string.tweak_pusat_kontrol)) },
-            icon = { Icon(imageVector = Icons.Outlined.Tune, contentDescription = null) },
-            selected = selected == TweakSubTab.V310_CENTER,
-            onClick = { onSelect(TweakSubTab.V310_CENTER) },
-            colors = NavigationDrawerItemDefaults.colors(),
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-        )
+        DrawerSectionLabel("GAMING")
+        DrawerItem("Game Library", Icons.Outlined.VideogameAsset,
+            selected == TweakSubTab.GAME_LIBRARY, selectedColors) { onSelect(TweakSubTab.GAME_LIBRARY) }
+        DrawerItem(stringResource(R.string.nav_game_profile), Icons.Outlined.SportsEsports,
+            selected == TweakSubTab.GAME_PROFILE, selectedColors) { onSelect(TweakSubTab.GAME_PROFILE) }
+        DrawerItem(str(R.string.tweak_monitor_game), Icons.Outlined.MonitorHeart,
+            selected == TweakSubTab.GAME_MONITOR, selectedColors) { onSelect(TweakSubTab.GAME_MONITOR) }
+
+        DrawerSectionLabel("TOOLS")
+        DrawerItem(str(R.string.tweak_pusat_kontrol), Icons.Outlined.Tune,
+            selected == TweakSubTab.V310_CENTER, selectedColors) { onSelect(TweakSubTab.V310_CENTER) }
 
         if (showRootOnlyItems) {
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.md),
-            )
-            Text(
-                text = stringResource(R.string.drawer_root_only_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.nav_app_manager)) },
-                icon = { Icon(imageVector = Icons.Outlined.Apps, contentDescription = null) },
-                selected = selected == TweakSubTab.APP_MANAGER,
-                onClick = { onSelect(TweakSubTab.APP_MANAGER) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.kernel_manager_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(str(R.string.tweak_frekuensi_dan_governor_sistem_yang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                    }
-                },
-                icon = { Icon(imageVector = Icons.Outlined.DeveloperBoard, contentDescription = null) },
-                selected = selected == TweakSubTab.KERNEL_MANAGER,
-                onClick = { onSelect(TweakSubTab.KERNEL_MANAGER) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.nav_build_prop)) },
-                icon = { Icon(imageVector = Icons.Outlined.Code, contentDescription = null) },
-                selected = selected == TweakSubTab.BUILD_PROP,
-                onClick = { onSelect(TweakSubTab.BUILD_PROP) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.nav_root_monitor)) },
-                icon = { Icon(imageVector = Icons.Outlined.MonitorHeart, contentDescription = null) },
-                selected = selected == TweakSubTab.ROOT_MONITOR,
-                onClick = { onSelect(TweakSubTab.ROOT_MONITOR) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.nav_kernel_tools)) },
-                icon = { Icon(imageVector = Icons.Outlined.Build, contentDescription = null) },
-                selected = selected == TweakSubTab.KERNEL_TOOLS,
-                onClick = { onSelect(TweakSubTab.KERNEL_TOOLS) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.nav_terminal)) },
-                icon = { Icon(imageVector = Icons.Outlined.Terminal, contentDescription = null) },
-                selected = selected == TweakSubTab.TERMINAL,
-                onClick = { onSelect(TweakSubTab.TERMINAL) },
-                colors = NavigationDrawerItemDefaults.colors(),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
+            DrawerSectionLabel("ROOT TOOLS")
+            DrawerItem(stringResource(R.string.nav_app_manager), Icons.Outlined.Apps,
+                selected == TweakSubTab.APP_MANAGER, selectedColors) { onSelect(TweakSubTab.APP_MANAGER) }
+            DrawerItem(stringResource(R.string.kernel_manager_title), Icons.Outlined.DeveloperBoard,
+                selected == TweakSubTab.KERNEL_MANAGER, selectedColors) { onSelect(TweakSubTab.KERNEL_MANAGER) }
+            DrawerItem(stringResource(R.string.nav_build_prop), Icons.Outlined.Code,
+                selected == TweakSubTab.BUILD_PROP, selectedColors) { onSelect(TweakSubTab.BUILD_PROP) }
+            DrawerItem(stringResource(R.string.nav_root_monitor), Icons.Outlined.MonitorHeart,
+                selected == TweakSubTab.ROOT_MONITOR, selectedColors) { onSelect(TweakSubTab.ROOT_MONITOR) }
+            DrawerItem(stringResource(R.string.nav_kernel_tools), Icons.Outlined.Build,
+                selected == TweakSubTab.KERNEL_TOOLS, selectedColors) { onSelect(TweakSubTab.KERNEL_TOOLS) }
+            DrawerItem(stringResource(R.string.nav_terminal), Icons.Outlined.Terminal,
+                selected == TweakSubTab.TERMINAL, selectedColors) { onSelect(TweakSubTab.TERMINAL) }
         }
     }
+}
+
+@Composable
+private fun DrawerSectionLabel(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 25.dp, end = 16.dp, top = 15.dp, bottom = 5.dp),
+    )
+}
+
+@Composable
+private fun DrawerItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    colors: androidx.compose.material3.NavigationDrawerItemColors,
+    onClick: () -> Unit,
+) {
+    NavigationDrawerItem(
+        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        icon = { Icon(icon, contentDescription = null) },
+        selected = selected,
+        onClick = onClick,
+        colors = colors,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+    )
 }
 
 @Composable

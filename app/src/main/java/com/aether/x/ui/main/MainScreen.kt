@@ -2,12 +2,9 @@ package com.aether.x.ui.main
 
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -50,7 +47,6 @@ import com.aether.x.ui.whatsnew.WhatsNewDialog
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.hazeSource
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private enum class MainTab { TWEAK, MEMBERSHIP, ABOUT, SETTINGS }
@@ -209,17 +205,10 @@ fun MainScreen(
             targetState = selectedTab,
             transitionSpec = {
                 if (reduceMotion) {
-                    fadeIn(tween(80)) togetherWith fadeOut(tween(80))
+                    fadeIn(tween(70)) togetherWith fadeOut(tween(60))
                 } else {
-                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                    (slideInHorizontally(
-                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-                        initialOffsetX = { fullWidth -> (fullWidth * 0.025f * dir).roundToInt() },
-                    ) + fadeIn(tween(125))) togetherWith
-                        (slideOutHorizontally(
-                            animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing),
-                            targetOffsetX = { fullWidth -> (-fullWidth * 0.02f * dir).roundToInt() },
-                        ) + fadeOut(tween(90)))
+                    // Fade-only page changes avoid translating and re-rasterizing a full screen.
+                    fadeIn(tween(95)) togetherWith fadeOut(tween(70))
                 }
             },
             label = "mainTabContent",

@@ -100,8 +100,8 @@ class MainActivity : ComponentActivity() {
 
                 AetherXTheme(
                     darkTheme = darkTheme,
-                    accent = prefsValue.accentPreset,
-                    customAccentArgb = prefsValue.customAccentArgb,
+                    accent = com.aether.x.data.AccentPreset.SKY,
+                    customAccentArgb = null,
                     blurStrength = prefsValue.blurStrength,
                     liquidGlassLevel = prefsValue.liquidGlassLevel,
                     hapticsEnabled = prefsValue.hapticsEnabled,
