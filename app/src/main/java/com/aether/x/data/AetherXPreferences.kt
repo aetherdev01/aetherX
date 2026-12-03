@@ -70,11 +70,11 @@ enum class FpsMonitorStyle { ROG, CLASSIC }
 data class AppPreferences(
     val onboardingCompleted: Boolean = false,
 
-    val darkModePref: DarkModePref = DarkModePref.LIGHT,
+    val darkModePref: DarkModePref = DarkModePref.DARK,
 
-    val accentPreset: AccentPreset = AccentPreset.SAGE,
+    val accentPreset: AccentPreset = AccentPreset.SKY,
     /** Optional user-selected ARGB accent; null means use the selected preset. */
-    val customAccentArgb: Long? = 0xFFB4DE9FL,
+    val customAccentArgb: Long? = null,
     val appFont: AppFont = AppFont.SYSTEM,
     val cardStyle: CardStyle = CardStyle.GLASS,
     /** 0..100 — kekuatan blur/kaca (navbar, dialog, transparansi card). */
@@ -227,10 +227,10 @@ class AetherXPreferences(private val context: Context) {
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
 
             darkModePref = runCatching { DarkModePref.valueOf(prefs[Keys.DARK_MODE] ?: "") }
-                .getOrDefault(DarkModePref.LIGHT),
+                .getOrDefault(DarkModePref.DARK),
             accentPreset = runCatching { AccentPreset.valueOf(prefs[Keys.ACCENT_PRESET] ?: "") }
-                .getOrDefault(AccentPreset.SAGE),
-            customAccentArgb = prefs[Keys.CUSTOM_ACCENT_ARGB] ?: if (prefs[Keys.ACCENT_PRESET] == null) 0xFFB4DE9FL else null,
+                .getOrDefault(AccentPreset.SKY),
+            customAccentArgb = prefs[Keys.CUSTOM_ACCENT_ARGB],
             appFont = runCatching { AppFont.valueOf(prefs[Keys.APP_FONT] ?: "") }
                 .getOrDefault(AppFont.SYSTEM),
             cardStyle = runCatching { CardStyle.valueOf(prefs[Keys.CARD_STYLE] ?: "") }

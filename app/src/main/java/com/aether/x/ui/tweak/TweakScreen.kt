@@ -91,6 +91,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +104,7 @@ import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.withoutBottom
 import com.aether.x.ui.components.LocalBackdropHaze
 import com.aether.x.ui.components.glassPanel
+import com.aether.x.ui.components.liquidGlassTintAlpha
 import com.aether.x.ui.components.rememberAetherLiquidBackdrop
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
@@ -112,7 +114,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.highlight.Highlight
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -169,13 +171,14 @@ fun TweakScreen(
     val privilegeStatus by PrivilegeManager.status.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-    // Haze source tetap disediakan untuk komponen lain di layar; panel drawer
-    // sendiri memakai Backdrop Lens agar latar terdistorsi, bukan diburamkan.
+    // Sumber blur drawer = latar aurora (zIndex 0, dari LocalBackdropHaze) + isi
+    // layar Tweak (zIndex 1, SIBLING sheet). Latar ikut jadi sumber supaya area
+    // kosong juga terblur; tanpa itu blur hanya muncul di belakang konten.
     val backdropHaze = LocalBackdropHaze.current
     val ownHaze = rememberHazeState(blurEnabled = true)
     val drawerHaze = backdropHaze ?: ownHaze
-    // Drawer lens samples both the app background and the live Tweak content.
-    // Its readability tint is deliberately stable regardless of global blur settings.
+    // The drawer samples both the app background and current content. Its blur and glass tint
+    // are driven independently by the user's Blur Intensity and Liquid Glass Level settings.
     val drawerContentBackdrop = rememberLayerBackdrop()
     val drawerBackdrop = rememberCombinedBackdrop(rememberAetherLiquidBackdrop(), drawerContentBackdrop)
     val coroutineScope = rememberCoroutineScope()
@@ -764,8 +767,7 @@ private fun cpuGovernorLabel(governor: CpuGovernor): String = when (governor) {
 private enum class TweakSubTab { DASHBOARD, TWEAK, GAME_LIBRARY, GAME_PROFILE, GAME_MONITOR, V310_CENTER, KERNEL_MANAGER, APP_MANAGER, BUILD_PROP, ROOT_MONITOR, POWER, KERNEL_TOOLS, TERMINAL }
 
 /**
- * Readable Liquid Lens drawer. A stable surface tint keeps text legible at every
- * Liquid Glass setting, while the live backdrop remains visible through refraction.
+ * Drawer panel: no blur. Only edge lens/refraction and chromatic aberration are applied.
  */
 @Composable
 private fun Modifier.drawerLensPanel(
@@ -774,36 +776,30 @@ private fun Modifier.drawerLensPanel(
 ): Modifier {
     val p = LocalAetherPalette.current
     val style = LocalAetherStyle.current
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-
-    // Do not tie drawer readability to the global glass slider. Keep part of the
-    // scene visible so the drawer looks like a lens, not a washed-out sheet.
-    val tintAlpha = if (p.isDark) {
-        (0.68f + 0.12f * glass).coerceIn(0.68f, 0.80f)
-    } else {
-        (0.77f + 0.10f * glass).coerceIn(0.77f, 0.87f)
-    }
+    // Blur Intensity controls backdrop blur; Liquid Glass Level independently controls tint.
+    val levelAlpha = liquidGlassTintAlpha(style.glassLevel.coerceIn(0f, 1f))
+    val blurStrength = style.blur.coerceIn(0f, 1f)
+    val blurRadiusPx = with(LocalDensity.current) { (blurStrength * 30f).dp.toPx() }
     val tint = androidx.compose.ui.graphics.Brush.verticalGradient(
         listOf(
-            p.surface.copy(alpha = tintAlpha),
-            p.surface.copy(alpha = (tintAlpha - 0.055f).coerceAtLeast(0.62f)),
+            p.surface.copy(alpha = (levelAlpha * 0.62f).coerceIn(0.06f, 0.94f)),
+            p.surface.copy(alpha = (levelAlpha * 0.62f * 0.82f).coerceIn(0.05f, 0.90f)),
         ),
     )
-    val rim = p.stroke.copy(alpha = if (p.isDark) 0.78f else 0.66f)
-
-    return this
-        .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                vibrancy()
-                lens(16f.dp.toPx(), 24f.dp.toPx(), chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.5f.dp, alpha = 0.38f) },
-            onDrawSurface = { drawRect(tint) },
-        )
-        .border(1.dp, rim, shape)
+    return this.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            if (blurRadiusPx > 0f) blur(blurRadiusPx)
+            lens(
+                9f.dp.toPx(),
+                12f.dp.toPx(),
+                chromaticAberration = true,
+            )
+        },
+        highlight = { Highlight.Default.copy(alpha = 0.5f) },
+        onDrawSurface = { drawRect(tint) },
+    )
 }
 
 @Composable

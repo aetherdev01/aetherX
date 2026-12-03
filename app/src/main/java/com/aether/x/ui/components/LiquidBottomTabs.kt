@@ -60,6 +60,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
@@ -391,6 +392,11 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        // Idle: blur is confined to the selected capsule. While pressed/sliding,
+                        // the blur fades out so the capsule becomes transparent. Lens parameters
+                        // and chromatic aberration remain exactly as before.
+                        val idleBlur = 12.dp.toPx() * (1f - progress)
+                        if (idleBlur > 0.5f) blur(idleBlur)
                         lens(
                             10.dp.toPx() * progress,
                             14.dp.toPx() * progress,

@@ -81,9 +81,9 @@ private val AetherXShapes = Shapes(
 
 @Composable
 fun AetherXTheme(
-    darkTheme: Boolean = false,
-    accent: AccentPreset = AccentPreset.GRAPHITE,
-    customAccentArgb: Long? = 0xFFB4DE9FL,
+    darkTheme: Boolean = true,
+    accent: AccentPreset = AccentPreset.SKY,
+    customAccentArgb: Long? = null,
     font: AppFont = AppFont.SYSTEM,
     cardStyle: CardStyle = CardStyle.GLASS,
     blurStrength: Int = 18,

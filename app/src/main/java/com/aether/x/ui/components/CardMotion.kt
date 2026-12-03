@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Modifier.cardEnterAnimation(
     index: Int,
-    baseDelayMillis: Int = 16,
-    durationMillis: Int = 300,
+    baseDelayMillis: Int = 8,
+    durationMillis: Int = 180,
 ): Modifier {
     val reduceMotion = LocalReduceMotionEnabled.current
     var started by remember { mutableStateOf(false) }
@@ -45,13 +45,13 @@ fun Modifier.cardEnterAnimation(
 @Composable
 fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.975f,
+    pressedScale: Float = 0.985f,
 ): Modifier {
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         ),
         label = "pressScale",
@@ -74,7 +74,7 @@ fun rememberPressScaleInteractionSource(): MutableInteractionSource = remember {
 fun Modifier.dragPopEffect(isDragging: Boolean): Modifier {
     if (LocalReduceMotionEnabled.current) return this
     val popScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.065f else 1f,
+        targetValue = if (isDragging) 1.035f else 1f,
         animationSpec = spring(
             dampingRatio = if (isDragging) Spring.DampingRatioLowBouncy else Spring.DampingRatioMediumBouncy,
             stiffness = if (isDragging) Spring.StiffnessMediumLow else Spring.StiffnessMedium,
@@ -82,7 +82,7 @@ fun Modifier.dragPopEffect(isDragging: Boolean): Modifier {
         label = "dragPopScale",
     )
     val lift by animateFloatAsState(
-        targetValue = if (isDragging) -7f else 0f,
+        targetValue = if (isDragging) -4f else 0f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow,
@@ -90,7 +90,7 @@ fun Modifier.dragPopEffect(isDragging: Boolean): Modifier {
         label = "dragPopLift",
     )
     val tilt by animateFloatAsState(
-        targetValue = if (isDragging) -0.7f else 0f,
+        targetValue = if (isDragging) -0.35f else 0f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow,
