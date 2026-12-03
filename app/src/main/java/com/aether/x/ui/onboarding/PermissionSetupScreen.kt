@@ -211,7 +211,7 @@ fun PermissionSetupScreen(
                                 onCheckedChange = { enabled -> setupScope.launch { appPreferences.setLowEndMode(enabled) } },
                             )
                         }
-                        Text(if (isEnglish) "You can change this later in Settings → Blur & Performance." else "Bisa diubah lagi di Pengaturan → Blur & Performa.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (isEnglish) "You can change this later in Settings → Liquid Glass & Performance." else "Bisa diubah lagi di Pengaturan → Liquid Glass & Performa.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     SetupProgressCard(

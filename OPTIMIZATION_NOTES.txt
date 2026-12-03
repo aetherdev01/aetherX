@@ -43,14 +43,14 @@ Validation limits:
 - Kotlin files were syntax-scanned with kotlinc; a real Android compile was not possible because this supplied source archive contains no Gradle build files, wrapper, dependency declarations, or Android project configuration.
 - ZIP integrity was checked after packaging. Runtime smoothness and frame timing still require an installable APK and on-device profiling on the Samsung A56.
 
+AetherX Liquid Glass + language correction (2026-12-03):
+- Reworked the KernelSU-inspired dashboard hierarchy into an AetherX-specific glass layout: device hero, root status, compact RAM/storage meters, quick controls, hardware details, thermal/battery metrics, and recent games. Dashboard labels now use Android string resources rather than hard-coded English text.
+- Restored translucent backdrop-based card surfaces with a bounded low-radius blur (approximately 2.5–6 dp depending on the blur setting), a restrained chromatic lens, and a thin reflective rim. No continuous animation was added to the cards. The selected bottom-nav capsule's existing idle-only blur and press/drag transparency behavior was retained.
+- Added Indonesian translations for the new dashboard and the main Appearance, Language, Crosshair, FPS Monitor, and selected navigation/settings labels. The English resource file retains English versions. Both locale resource files now contain matching string keys.
+- Locale preference is synchronously committed before Activity recreation so the recreated Activity reads the newly selected language. Application-scoped localized resources remain separate from Activity wrappers.
 
-## 2026-12-03 — Blur-first rendering and QWEA0 native widget integration
-
-- Removed Kyant Backdrop rendering from active Compose controls, panels, and bottom navigation.
-- Replaced custom refractive toggle/button/slider with Material 3 controls to avoid repeated drawBackdrop/lens work.
-- Bottom bar now uses a single Haze blur region (radius is tied to the existing blur setting); no per-tab refractive lens or draggable shader.
-- Regular cards are static surfaces with a subtle border; blur remains limited to overlays and the navbar.
-- Removed the old Liquid Glass Level slider; Appearance now exposes Blur Intensity only. The persisted old DataStore field is left untouched for backward compatibility.
-- Added JitPack + `com.github.QWEA0:liquidglass:v2.0.11`, required View-system support dependencies, QWEA0 `LiquidGlassToast` integration with fallback, and a native `LiquidGlassDialogBuilder` helper.
-- QWEA0 widgets (Button/FAB/TabBar/TabLayout/Chip/ListItem groups) remain View/XML components. The QWEA0 README recommends not wrapping them individually in Compose `AndroidView`, so Compose controls were not falsely represented as those widgets. Native screens can use them directly.
-- Added missing Gradle root scaffold from the version catalog. The submitted source archive still lacks `app/src/main/cpp/CMakeLists.txt` and the native C++/JNI sources referenced by the app, so a full APK build is not verified. The Gradle wrapper also could not download Gradle in this network-restricted session.
+Validation:
+- Both strings.xml files parse as XML and contain the same 1,009 string resource names.
+- Kotlin parser scan found no syntax/parse errors in the rewritten dashboard. This is not a full Android type-check or Gradle build.
+- This uploaded archive still lacks root `settings.gradle(.kts)`, root `build.gradle(.kts)`, `gradlew`, and `gradle.properties`; therefore a real APK build, Android lint, and Samsung A56 runtime/performance validation could not be performed.
+- Translation coverage is not yet complete across all legacy screens: 970 pre-existing resource entries remain identical between Indonesian and English. The language switch now changes the translated sections above, but the remaining legacy strings still need Indonesian translation.

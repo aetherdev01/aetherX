@@ -173,13 +173,8 @@ dependencies {
 
     // ── Reorder kartu dashboard dengan long-press + drag ─────────────────────
     implementation(libs.reorderable)
-    // Blur-only Compose surfaces use the existing Haze 1.6 API.
     implementation(libs.haze)
-
-    // QWEA0 Liquid Glass v2.0.11: native Android View widgets and glass toast/dialog.
-    // View-based widgets are not Compose composables; do not wrap every Compose control in AndroidView.
-    implementation("com.github.QWEA0:liquidglass:v2.0.11")
-    implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.viewpager2:viewpager2:1.1.0")
+    // Kyant0 AndroidLiquidGlass (Backdrop engine) used by LiquidToggle/Button/Slider/BottomTabs.
+    implementation("io.github.kyant0:backdrop:1.0.6")
+    implementation("io.github.kyant0:shapes:1.2.0")
 }

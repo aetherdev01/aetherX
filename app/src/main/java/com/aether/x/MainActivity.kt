@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
                     accent = com.aether.x.data.AccentPreset.SKY,
                     customAccentArgb = null,
                     blurStrength = prefsValue.blurStrength,
+                    liquidGlassLevel = prefsValue.liquidGlassLevel,
                     hapticsEnabled = prefsValue.hapticsEnabled,
                     reduceMotionEnabled = prefsValue.reduceMotionEnabled,
                 ) {

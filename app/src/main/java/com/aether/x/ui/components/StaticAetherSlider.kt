@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Existing AetherX slider API backed by the standard Material 3 slider for predictable, low-cost rendering.
- * Value snapping, semantics, and the finish callback remain available to current screens.
+ * Existing AetherX slider API, now rendered with the Kyant0 LiquidSlider capsule thumb and spring
+ * motion. Value snapping, semantics, and the finish callback remain available to current screens.
  */
 @Composable
 fun StaticAetherSlider(

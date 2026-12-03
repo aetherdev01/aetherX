@@ -38,14 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,8 +53,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.ui.components.LocalHapticEnabled
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.liquidGlassTintAlpha
 import com.aether.x.ui.components.performIfEnabled
 import com.aether.x.ui.theme.LocalAetherPalette
+import com.aether.x.ui.theme.LocalAetherStyle
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
@@ -64,6 +70,9 @@ private const val SHEET_CORNER_DP = 38f
 private const val SHEET_MARGIN_DP = 12f
 /** Jarak tambahan saat menyingkirkan kartu ke bawah layar (inset navigasi + bayangan). */
 private const val SHEET_EXIT_EXTRA_DP = 140f
+/** Lensa: kekuatan TETAP (tidak berubah saat digeser) supaya tepi tidak bergetar. */
+private const val LENS_HEIGHT_DP = 22f
+private const val LENS_AMOUNT_DP = 44f
 private const val RUBBER_BAND = 0.05f
 
 private fun rubberBand(x: Float, limit: Float): Float =
@@ -82,6 +91,7 @@ private fun rubberBand(x: Float, limit: Float): Float =
 @Composable
 fun WelcomeSheet(
     lift: Animatable<Float, AnimationVector1D>,
+    backdrop: Backdrop,
     isEnglish: Boolean,
     onDismissed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,15 +99,20 @@ fun WelcomeSheet(
 ) {
     val palette = LocalAetherPalette.current
     val colors = MaterialTheme.colorScheme
-    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticEnabled.current
     val reduceMotion = LocalReduceMotionEnabled.current
+    val style = LocalAetherStyle.current
     val status by PrivilegeManager.status.collectAsStateWithLifecycle()
 
     val accent = palette.accent
     val accent2 = remember(accent) { accent.shiftHueSheet(42f) }
+    // Tint tipis seperti drawer, tapi dijaga >= 0.30 supaya teks tetap terbaca di atas Dashboard.
+    val glassTint = (liquidGlassTintAlpha(style.glassLevel.coerceIn(0f, 1f)) * 0.62f).coerceIn(0.30f, 0.94f)
+
+    val cornerPx = with(density) { SHEET_CORNER_DP.dp.toPx() }
     val exitExtraPx = with(density) { SHEET_EXIT_EXTRA_DP.dp.toPx() }
 
     var sheetHeightPx by remember { mutableFloatStateOf(0f) }
@@ -145,19 +160,31 @@ fun WelcomeSheet(
                 .padding(SHEET_MARGIN_DP.dp)
                 .fillMaxWidth()
                 .onSizeChanged { sheetHeightPx = it.height.toFloat() }
-                .clip(RoundedCornerShape(SHEET_CORNER_DP.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            palette.surface.copy(alpha = 0.98f),
-                            palette.surface.copy(alpha = 0.94f),
-                        ),
-                    ),
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { RoundedCornerShape(cornerPx) },
+                    effects = {
+                        // Refraksi tepi dengan chromatic aberration ringan — tanpa blur berat.
+                        lens(LENS_HEIGHT_DP.dp.toPx(), LENS_AMOUNT_DP.dp.toPx(), chromaticAberration = true)
+                    },
+                    highlight = { Highlight.Default.copy(width = 1.2.dp, alpha = 0.7f) },
+                    shadow = { Shadow(alpha = 0.35f) },
+                    layerBlock = {
+                        // Naik dari bawah saat muncul (enter), turun saat ditutup / digeser (lift).
+                        val travel = size.height + exitExtraPx
+                        translationY = ((1f - enterProgress()) + lift.value) * travel
+                    },
+                    onDrawSurface = {
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(
+                                    lerp(palette.surface, accent, 0.10f).copy(alpha = glassTint),
+                                    palette.surface.copy(alpha = glassTint * 0.88f),
+                                ),
+                            ),
+                        )
+                    },
                 )
-                .graphicsLayer {
-                    val travel = size.height + exitExtraPx
-                    translationY = ((1f - enterProgress()) + lift.value) * travel
-                }
                 .draggable(
                     state = dragState,
                     orientation = Orientation.Vertical,
