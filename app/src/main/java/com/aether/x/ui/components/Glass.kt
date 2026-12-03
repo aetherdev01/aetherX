@@ -27,7 +27,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
@@ -92,29 +91,36 @@ fun Modifier.aetherCardSurface(
     shape: Shape = RoundedCornerShape(24.dp),
     accent: Color = LocalAetherPalette.current.accent,
 ): Modifier {
-    val p = LocalAetherPalette.current
-    val glass = LocalAetherStyle.current.glassLevel.coerceIn(0f, 1f)
-    // Static translucent cards avoid per-card backdrop sampling and GPU blur shaders.
-    val top = p.surface.copy(alpha = 0.58f + 0.30f * glass)
-    val bottom = p.surfaceAlt.copy(alpha = 0.62f + 0.28f * glass)
-    val rim = p.stroke.copy(alpha = if (p.isDark) 0.78f else 0.92f)
+    val palette = LocalAetherPalette.current
+    val style = LocalAetherStyle.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val backdrop = rememberAetherLiquidBackdrop()
+    val glass = style.glassLevel.coerceIn(0f, 1f)
+    // A small, bounded blur keeps the surface visibly translucent without the
+    // cost of a large-radius shader on every card. No animated invalidation.
+    val blurPx = with(density) { (2.5f + 3.5f * style.blur.coerceIn(0f, 1f)).dp.toPx() }
+    val topTint = lerp(palette.surface, accent, 0.035f).copy(alpha = 0.13f + 0.20f * glass)
+    val bottomTint = palette.surfaceAlt.copy(alpha = 0.17f + 0.23f * glass)
+    val rim = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.68f),
+            palette.stroke.copy(alpha = 0.62f),
+        ),
+    )
     return this
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(top, bottom)))
-        .drawWithContent {
-            drawContent()
-            val inset = 18.dp.toPx()
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    listOf(Color.White.copy(alpha = 0.015f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.015f)),
-                    startX = inset,
-                    endX = size.width - inset,
-                ),
-                start = Offset(inset, 1.dp.toPx()),
-                end = Offset(size.width - inset, 1.dp.toPx()),
-                strokeWidth = 1.dp.toPx(),
-            )
-        }
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                if (style.blur > 0.02f) blur(blurPx)
+                lens(4.dp.toPx(), 5.dp.toPx(), chromaticAberration = true)
+            },
+            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.20f) },
+            onDrawSurface = {
+                drawRect(brush = Brush.verticalGradient(listOf(topTint, bottomTint)))
+            },
+        )
         .border(1.dp, rim, shape)
 }
 
