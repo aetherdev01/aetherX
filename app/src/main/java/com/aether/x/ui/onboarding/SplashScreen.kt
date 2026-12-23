@@ -1,5 +1,13 @@
 package com.aether.x.ui.onboarding
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -56,7 +64,7 @@ fun SplashScreen(
     val entrance by animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = 260f,
         ),
         label = "splashEntrance",
@@ -72,6 +80,11 @@ fun SplashScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(colors.primaryContainer, colors.background, colors.background),
+                    ),
+                )
                 .padding(horizontal = 28.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -90,17 +103,21 @@ fun SplashScreen(
                     // Clean splash: logo and status sit directly on the animated background.
                     .padding(horizontal = 12.dp, vertical = 16.dp),
             ) {
-                Image(
-                    painter = painterResource(R.drawable.logo),
-                    contentDescription = "AetherX",
-                    colorFilter = ColorFilter.tint(colors.onSurface),
+                Box(
                     modifier = Modifier
-                        .size(96.dp)
-                        .graphicsLayer {
-                            scaleX = 1f
-                            scaleY = 1f
-                        },
-                )
+                        .size(120.dp)
+                        .shadow(10.dp, RoundedCornerShape(36.dp))
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(colors.surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo),
+                        contentDescription = "AetherX",
+                        colorFilter = ColorFilter.tint(colors.onSurface),
+                        modifier = Modifier.size(80.dp),
+                    )
+                }
 
                 Spacer(Modifier.height(16.dp))
 
@@ -128,6 +145,14 @@ fun SplashScreen(
                 )
 
                 Spacer(Modifier.height(22.dp))
+
+                if (!uiState.failed && !uiState.finished) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .width(120.dp)
+                            .clip(CircleShape),
+                    )
+                }
 
                 if (uiState.failed) {
                     Spacer(Modifier.height(18.dp))

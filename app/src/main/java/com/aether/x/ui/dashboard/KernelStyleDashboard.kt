@@ -1,5 +1,6 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.components.aetherCardSurface
 import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
@@ -290,4 +291,4 @@ private fun MetricTile(modifier: Modifier, icon: androidx.compose.ui.graphics.ve
 
 @Composable
 private fun Modifier.homeCard(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    clip(shape).background(MaterialTheme.colorScheme.surface)
+    aetherCardSurface(shape)

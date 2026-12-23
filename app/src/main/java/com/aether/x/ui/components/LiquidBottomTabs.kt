@@ -307,7 +307,7 @@ fun LiquidBottomTabs(
                             vibrancy()
                             lens(34.dp.toPx(), 34.dp.toPx())
                         },
-                        highlight = { Highlight.Default.copy(alpha = 0.12f) },
+                        highlight = { Highlight.Default.copy(alpha = 0.7f) },
                         layerBlock = {
                             val progress = dampedDragAnimation.pressProgress
                             val scale = lerp(1f, 1f + 16.dp.toPx() / size.width, progress)
@@ -340,7 +340,10 @@ fun LiquidBottomTabs(
                     .clearAndSetSemantics {}
                     .alpha(0f)
                     .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { translationX = panelOffset }
+                    .graphicsLayer {
+                        translationX = panelOffset
+                        alpha = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                    }
                     .drawBackdrop(
                         backdrop = backdrop,
                         shape = { Capsule() },
@@ -383,11 +386,7 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
-                        // Idle: blur is confined to the selected capsule. While pressed/sliding,
-                        // the blur fades out so the capsule becomes transparent. Lens parameters
-                        // and chromatic aberration remain exactly as before.
-                        val idleBlur = 4.dp.toPx() * (1f - progress)
-                        if (idleBlur > 0.5f) blur(idleBlur)
+                        // Tanpa blur: ikon tetap tajam saat idle.
                         lens(
                             12.dp.toPx() * progress,
                             20.dp.toPx() * progress,

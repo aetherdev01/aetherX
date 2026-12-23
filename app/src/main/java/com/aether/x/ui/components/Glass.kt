@@ -1,5 +1,6 @@
 package com.aether.x.ui.components
 
+import androidx.compose.ui.graphics.compositeOver
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.WindowManager
@@ -91,37 +92,20 @@ fun Modifier.aetherCardSurface(
     shape: Shape = RoundedCornerShape(24.dp),
     accent: Color = LocalAetherPalette.current.accent,
 ): Modifier {
+    // Card solid: tanpa blur/lens per card supaya scroll tetap ringan.
     val palette = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val backdrop = rememberAetherLiquidBackdrop()
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    // A small, bounded blur keeps the surface visibly translucent without the
-    // cost of a large-radius shader on every card. No animated invalidation.
-    val blurPx = with(density) { (2.5f + 3.5f * style.blur.coerceIn(0f, 1f)).dp.toPx() }
-    val topTint = lerp(palette.surface, accent, 0.035f).copy(alpha = 0.13f + 0.20f * glass)
-    val bottomTint = palette.surfaceAlt.copy(alpha = 0.17f + 0.23f * glass)
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (palette.isDark) 0.24f else 0.68f),
-            palette.stroke.copy(alpha = 0.62f),
-        ),
-    )
     return this
         .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (style.blur > 0.02f) blur(blurPx)
-                lens(4.dp.toPx(), 5.dp.toPx(), chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.20f) },
-            onDrawSurface = {
-                drawRect(brush = Brush.verticalGradient(listOf(topTint, bottomTint)))
-            },
+        // Gradient aksen tipis: tetap ringan, tapi memberi warna untuk dibiaskan navbar kaca.
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    accent.copy(alpha = 0.16f).compositeOver(palette.surface),
+                    accent.copy(alpha = 0.04f).compositeOver(palette.surface),
+                ),
+            ),
         )
-        .border(1.dp, rim, shape)
+        .border(1.dp, accent.copy(alpha = 0.22f), shape)
 }
 
 /** Legacy root HazeState retained for source compatibility with older panel callers. */
