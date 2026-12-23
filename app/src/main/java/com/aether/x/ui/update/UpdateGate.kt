@@ -1,5 +1,6 @@
 package com.aether.x.ui.update
 
+import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -12,10 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -62,7 +59,7 @@ fun UpdateGate(viewModel: UpdateViewModel = viewModel()) {
 
     PopupDialog(
         onDismissRequest = { viewModel.dismiss() },
-        icon = Icons.Outlined.RocketLaunch,
+        icon = RemixIcons.RocketLaunch,
         iconTint = AccentBlue,
         title = stringResource(R.string.update_available_title),
         dismissLabel = stringResource(R.string.update_later_button),
@@ -119,7 +116,7 @@ fun UpdateGate(viewModel: UpdateViewModel = viewModel()) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Refresh,
+                        imageVector = RemixIcons.Refresh,
                         contentDescription = null,
                     )
                     Text(
@@ -146,7 +143,7 @@ private fun VersionTransitionRow(currentVersionName: String, newVersionName: Str
                 textAlign = TextAlign.Center,
             )
             Icon(
-                imageVector = Icons.Outlined.ArrowForward,
+                imageVector = RemixIcons.ArrowForward,
                 contentDescription = null,
                 tint = TextMuted,
                 modifier = Modifier.size(16.dp),

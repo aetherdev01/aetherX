@@ -1,13 +1,11 @@
 package com.aether.x.ui.whatsnew
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Celebration
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +37,7 @@ fun WhatsNewDialog(viewModel: WhatsNewViewModel = viewModel()) {
 
     PopupDialog(
         onDismissRequest = viewModel::dismiss,
-        icon = Icons.Outlined.Celebration,
+        icon = RemixIcons.Celebration,
         title = stringResource(R.string.whatsnew_title, BuildConfig.VERSION_NAME),
         confirmLabel = stringResource(R.string.whatsnew_confirm),
         onConfirm = viewModel::dismiss,
@@ -59,7 +57,7 @@ fun WhatsNewDialog(viewModel: WhatsNewViewModel = viewModel()) {
             items.forEach { resId ->
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = RemixIcons.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 2.dp),

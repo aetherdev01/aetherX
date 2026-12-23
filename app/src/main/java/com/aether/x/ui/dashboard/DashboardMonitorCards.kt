@@ -1,5 +1,6 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,12 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.SdStorage
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,11 +45,6 @@ import com.aether.x.ui.theme.AetherMonoFamily
 import com.aether.x.ui.theme.Spacing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.BatteryFull
-import androidx.compose.material.icons.outlined.Monitor
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -82,7 +72,7 @@ fun GameActivitySection(
     SectionCard(
         title = stringResource(R.string.dashboard_section_game_activity),
         modifier = modifier.fillMaxWidth(),
-        watermarkIcon = Icons.Outlined.SportsEsports,
+        watermarkIcon = RemixIcons.SportsEsports,
     ) {
         when {
             loading -> Box(
@@ -180,7 +170,7 @@ fun DeviceStatusSection(
         ?: str(R.string.dashboard_monitor_cards_mendeteksi_perangkat)
     SectionCard(
         title = deviceTitle,
-        watermarkIcon = Icons.Outlined.PhoneAndroid,
+        watermarkIcon = RemixIcons.PhoneAndroid,
         modifier = modifier.fillMaxWidth(),
     ) {
         if (info == null) {
@@ -214,7 +204,7 @@ fun DeviceStatusSection(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.PhoneAndroid,
+                    imageVector = RemixIcons.PhoneAndroid,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(Spacing.md),
@@ -264,13 +254,13 @@ fun DeviceStatusSection(
         // ── Penggunaan: bar berwarna sesuai beban (hijau -> amber -> merah) ──
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
             UsageBar(
-                icon = Icons.Outlined.Memory,
+                icon = RemixIcons.Memory,
                 label = "RAM",
                 detail = "${info.usedRamBytes.toGbLabel()} / ${info.totalRamBytes.toGbLabel()}",
                 fraction = info.ramUsedFraction,
             )
             UsageBar(
-                icon = Icons.Outlined.SdStorage,
+                icon = RemixIcons.SdStorage,
                 label = str(R.string.dashboard_monitor_cards_storage),
                 detail = "${info.usedStorageBytes.toGbLabel()} / ${info.totalStorageBytes.toGbLabel()}",
                 fraction = info.storageUsedFraction,
@@ -278,7 +268,7 @@ fun DeviceStatusSection(
             if (info.batteryPercent >= 0) {
                 val tempText = info.batteryTempC?.let { " • ${String.format(Locale.US, "%.1f", it)}°C" }.orEmpty()
                 UsageBar(
-                    icon = if (info.isCharging) Icons.Outlined.BatteryChargingFull else Icons.Outlined.BatteryFull,
+                    icon = if (info.isCharging) RemixIcons.BatteryChargingFull else RemixIcons.BatteryFull,
                     label = str(R.string.dashboard_monitor_cards_baterai),
                     detail = "${info.batteryPercent}%${if (info.isCharging) " • ${str(R.string.dashboard_monitor_cards_charging)}" else ""}$tempText",
                     fraction = info.batteryPercent / 100f,
@@ -297,13 +287,13 @@ fun DeviceStatusSection(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
                 DeviceStatusTile(
-                    icon = Icons.Outlined.Memory,
+                    icon = RemixIcons.Memory,
                     label = "CPU",
                     value = str(R.string.dashboard_monitor_cards_core, info.cpuCores, info.cpuAbi.substringBefore('-').ifBlank { "-" }),
                     modifier = Modifier.weight(1f),
                 )
                 DeviceStatusTile(
-                    icon = Icons.Outlined.Monitor,
+                    icon = RemixIcons.Monitor,
                     label = str(R.string.dashboard_monitor_cards_refresh_rate),
                     value = if (info.refreshRateHz > 0f) "${info.refreshRateHz.roundToInt()} Hz" else "—",
                     modifier = Modifier.weight(1f),
@@ -311,13 +301,13 @@ fun DeviceStatusSection(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
                 DeviceStatusTile(
-                    icon = Icons.Outlined.DeveloperBoard,
+                    icon = RemixIcons.DeveloperBoard,
                     label = str(R.string.dashboard_monitor_cards_chipset),
                     value = info.socModel.ifBlank { info.hardware.ifBlank { info.board } }.ifBlank { str(R.string.dashboard_monitor_cards_tidak_diketahui) },
                     modifier = Modifier.weight(1f),
                 )
                 DeviceStatusTile(
-                    icon = Icons.Outlined.Security,
+                    icon = RemixIcons.Security,
                     label = str(R.string.dashboard_monitor_cards_akses),
                     value = if (rootGranted) str(R.string.dashboard_monitor_cards_root_aktif) else str(R.string.dashboard_monitor_cards_no_root),
                     valueColor = if (rootGranted) AetherGreen else AetherRed,

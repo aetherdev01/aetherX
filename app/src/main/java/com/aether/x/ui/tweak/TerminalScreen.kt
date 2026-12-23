@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.ui.draw.clip
 
 import androidx.compose.foundation.background
@@ -17,9 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -124,7 +122,7 @@ fun TerminalScreen(modifier: Modifier = Modifier) {
             }
             IconButton(onClick = { history.clear() }, enabled = history.isNotEmpty()) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteSweep,
+                    imageVector = RemixIcons.DeleteSweep,
                     contentDescription = str(R.string.app_manager_clear_cache_confirm_action),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -201,7 +199,7 @@ fun TerminalScreen(modifier: Modifier = Modifier) {
                 } else {
                     IconButton(onClick = { run(input) }, enabled = input.isNotBlank()) {
                         Icon(
-                            imageVector = Icons.Outlined.PlayArrow,
+                            imageVector = RemixIcons.PlayArrow,
                             contentDescription = str(R.string.terminal_jalankan),
                             tint = MaterialTheme.colorScheme.primary,
                         )

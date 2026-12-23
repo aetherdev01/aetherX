@@ -1,5 +1,6 @@
 package com.aether.x.ui.components
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -92,7 +90,7 @@ fun <T> TweakDropdown(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = Icons.Outlined.ExpandMore,
+                    imageVector = RemixIcons.ExpandMore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = contentAlpha),
                     modifier = Modifier.size(18.dp),
@@ -122,7 +120,7 @@ fun <T> TweakDropdown(
                         trailingIcon = if (isSelected) {
                             {
                                 Icon(
-                                    imageVector = Icons.Outlined.Check,
+                                    imageVector = RemixIcons.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )

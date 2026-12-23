@@ -1,5 +1,6 @@
 package com.aether.x.ui.membership
 
+import com.aether.x.ui.icons.RemixIcons
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -37,21 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -523,7 +509,7 @@ private fun CrownBadge(active: Boolean, tint: Color) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Outlined.WorkspacePremium,
+                imageVector = RemixIcons.WorkspacePremium,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(24.dp),
@@ -732,7 +718,7 @@ internal fun DeviceFingerprintCard(
 
     SectionCard(
         title = tr(isEnglish, "Device fingerprint", "Sidik jari perangkat"),
-        watermarkIcon = Icons.Outlined.Fingerprint,
+        watermarkIcon = RemixIcons.Fingerprint,
         accent = AetherViolet,
         modifier = modifier,
     ) {
@@ -752,7 +738,7 @@ internal fun DeviceFingerprintCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = RemixIcons.CheckCircle,
                         contentDescription = null,
                         tint = AccentGreen,
                         modifier = Modifier.size(14.dp),
@@ -810,7 +796,7 @@ internal fun DeviceFingerprintCard(
             ) {
                 TextButton(onClick = { expanded = !expanded }) {
                     Icon(
-                        imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        imageVector = if (expanded) RemixIcons.ExpandLess else RemixIcons.ExpandMore,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -831,7 +817,7 @@ internal fun DeviceFingerprintCard(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = RemixIcons.ContentCopy,
                         contentDescription = stringResource(R.string.membership_device_id_copy_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -842,7 +828,7 @@ internal fun DeviceFingerprintCard(
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             DetailRow(
-                icon = Icons.Outlined.Memory,
+                icon = RemixIcons.Memory,
                 label = tr(isEnglish, "Fingerprint source", "Sumber fingerprint"),
                 value = if (isFallback) {
                     tr(isEnglish, "ANDROID_ID (fallback \u2022 native failed)", "ANDROID_ID (fallback \u2022 native gagal)")
@@ -853,20 +839,20 @@ internal fun DeviceFingerprintCard(
             )
             DetailDivider()
             DetailRow(
-                icon = Icons.Outlined.Memory,
+                icon = RemixIcons.Memory,
                 label = "Build",
                 value = buildLabel,
                 mono = true,
             )
             DetailDivider()
             DetailRow(
-                icon = Icons.Outlined.Fingerprint,
+                icon = RemixIcons.Fingerprint,
                 label = tr(isEnglish, "Code length", "Panjang kode"),
                 value = tr(isEnglish, "${raw.length} characters", "${raw.length} karakter"),
             )
             DetailDivider()
             DetailRow(
-                icon = Icons.Outlined.PhoneAndroid,
+                icon = RemixIcons.PhoneAndroid,
                 label = tr(isEnglish, "System", "Sistem"),
                 value = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             )
@@ -903,7 +889,7 @@ internal fun DeviceFingerprintCard(
     if (showLogoutConfirm) {
         PopupDialog(
             onDismissRequest = { showLogoutConfirm = false },
-            icon = Icons.Outlined.Logout,
+            icon = RemixIcons.Logout,
             iconTint = AccentRed,
             title = stringResource(R.string.membership_logout_confirm_title),
             message = stringResource(R.string.membership_logout_confirm_message),

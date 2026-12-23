@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 
@@ -12,15 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,7 +57,7 @@ private enum class PowerAction(
     REBOOT(
         title = R.string.power_reboot_title,
         description = R.string.power_reboot_desc,
-        icon = Icons.Outlined.RestartAlt,
+        icon = RemixIcons.RestartAlt,
         command = "sync; svc power reboot || reboot",
         confirmTitle = R.string.power_reboot_confirm_title,
         confirmMessage = R.string.power_reboot_confirm_msg,
@@ -73,7 +65,7 @@ private enum class PowerAction(
     SOFT_REBOOT(
         title = R.string.power_soft_reboot_title,
         description = R.string.power_soft_reboot_desc,
-        icon = Icons.Outlined.Refresh,
+        icon = RemixIcons.Refresh,
         command = "setprop ctl.restart zygote",
         confirmTitle = R.string.power_soft_reboot_confirm_title,
         confirmMessage = R.string.power_soft_reboot_confirm_msg,
@@ -81,7 +73,7 @@ private enum class PowerAction(
     SYSTEMUI(
         title = R.string.power_systemui_title,
         description = R.string.power_systemui_desc,
-        icon = Icons.Outlined.PhoneAndroid,
+        icon = RemixIcons.PhoneAndroid,
         command = "killall com.android.systemui || pkill -f com.android.systemui",
         confirmTitle = R.string.power_systemui_confirm_title,
         confirmMessage = R.string.power_systemui_confirm_msg,
@@ -89,7 +81,7 @@ private enum class PowerAction(
     RECOVERY(
         title = R.string.power_recovery_title,
         description = R.string.power_recovery_desc,
-        icon = Icons.Outlined.SettingsBackupRestore,
+        icon = RemixIcons.SettingsBackupRestore,
         command = "sync; reboot recovery",
         confirmTitle = R.string.power_recovery_confirm_title,
         confirmMessage = R.string.power_recovery_confirm_msg,
@@ -97,7 +89,7 @@ private enum class PowerAction(
     BOOTLOADER(
         title = R.string.power_bootloader_title,
         description = R.string.power_bootloader_desc,
-        icon = Icons.Outlined.DeveloperBoard,
+        icon = RemixIcons.DeveloperBoard,
         command = "sync; reboot bootloader",
         confirmTitle = R.string.power_bootloader_confirm_title,
         confirmMessage = R.string.power_bootloader_confirm_msg,
@@ -105,7 +97,7 @@ private enum class PowerAction(
     DOWNLOAD(
         title = R.string.power_download_title,
         description = R.string.power_download_desc,
-        icon = Icons.Outlined.Download,
+        icon = RemixIcons.Download,
         command = "sync; reboot download",
         confirmTitle = R.string.power_download_confirm_title,
         confirmMessage = R.string.power_download_confirm_msg,
@@ -113,7 +105,7 @@ private enum class PowerAction(
     POWER_OFF(
         title = R.string.power_off_title,
         description = R.string.power_off_desc,
-        icon = Icons.Outlined.PowerSettingsNew,
+        icon = RemixIcons.PowerSettingsNew,
         command = "sync; reboot -p || svc power shutdown",
         confirmTitle = R.string.power_off_confirm_title,
         confirmMessage = R.string.power_off_confirm_msg,
@@ -161,19 +153,19 @@ fun PowerMenuScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        SectionCard(title = str(R.string.power_menu_restart), watermarkIcon = Icons.Outlined.RestartAlt) {
+        SectionCard(title = str(R.string.power_menu_restart), watermarkIcon = RemixIcons.RestartAlt) {
             PowerRow(PowerAction.REBOOT) { pending = it }
             PowerRow(PowerAction.SOFT_REBOOT) { pending = it }
             PowerRow(PowerAction.SYSTEMUI) { pending = it }
         }
-        SectionCard(title = str(R.string.power_menu_mode_boot), watermarkIcon = Icons.Outlined.SettingsBackupRestore) {
+        SectionCard(title = str(R.string.power_menu_mode_boot), watermarkIcon = RemixIcons.SettingsBackupRestore) {
             PowerRow(PowerAction.RECOVERY) { pending = it }
             PowerRow(PowerAction.BOOTLOADER) { pending = it }
             PowerRow(PowerAction.DOWNLOAD) { pending = it }
         }
         SectionCard(
             title = str(R.string.overlay_notification_action_stop),
-            watermarkIcon = Icons.Outlined.PowerSettingsNew,
+            watermarkIcon = RemixIcons.PowerSettingsNew,
             accent = com.aether.x.ui.theme.AccentRed,
         ) {
             PowerRow(PowerAction.POWER_OFF) { pending = it }
@@ -220,7 +212,7 @@ private fun PowerRow(action: PowerAction, onClick: (PowerAction) -> Unit) {
             )
         }
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = RemixIcons.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,32 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.SdStorage
-import androidx.compose.material.icons.outlined.SpaceDashboard
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.Thermostat
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VideogameAsset
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -379,7 +354,7 @@ fun TweakScreen(
                 // agar alur layar dimulai dari status lalu tindakan yang umum.
                 RamCleanerCard()
 
-                SectionCard(title = stringResource(R.string.tweak_section_touch), watermarkIcon = Icons.Outlined.TouchApp) {
+                SectionCard(title = stringResource(R.string.tweak_section_touch), watermarkIcon = RemixIcons.TouchApp) {
 
                     TweakSlider(
                         label = stringResource(R.string.tweak_pointer_speed),
@@ -396,36 +371,36 @@ fun TweakScreen(
                         description = stringResource(R.string.tweak_touch_boost_desc),
                         checked = state.touchBoost,
                         onCheckedChange = { checked -> viewModel.onTouchBoostChange(checked, activity) },
-                        icon = Icons.Outlined.TouchApp,
+                        icon = RemixIcons.TouchApp,
                     )
                 }
 
-                SectionCard(title = stringResource(R.string.tweak_section_display_game), watermarkIcon = Icons.Outlined.RestartAlt) {
+                SectionCard(title = stringResource(R.string.tweak_section_display_game), watermarkIcon = RemixIcons.RestartAlt) {
                     TweakSwitch(
                         label = stringResource(R.string.tweak_force_refresh),
                         description = stringResource(R.string.tweak_force_refresh_desc) + " (${state.displayInfo.maxRefreshRate.toInt()}Hz)",
                         checked = state.forceMaxRefreshRate,
                         onCheckedChange = { checked -> viewModel.onForceRefreshChange(checked, activity) },
-                        icon = Icons.Outlined.Bolt,
+                        icon = RemixIcons.Bolt,
                     )
                     TweakSwitch(
                         label = stringResource(R.string.tweak_rotation_lock),
                         description = stringResource(R.string.tweak_rotation_lock_desc),
                         checked = state.rotationLockEnabled,
                         onCheckedChange = { checked -> viewModel.onRotationLockChange(checked, activity) },
-                        icon = Icons.Outlined.PhoneAndroid,
+                        icon = RemixIcons.PhoneAndroid,
                     )
                     TweakSwitch(
                         label = stringResource(R.string.tweak_game_mode),
                         description = stringResource(R.string.tweak_game_mode_desc),
                         checked = state.gameModeEnabled,
                         onCheckedChange = { checked -> viewModel.onGameModeChange(checked, activity) },
-                        icon = Icons.Outlined.NotificationsOff,
+                        icon = RemixIcons.NotificationsOff,
                     )
                 }
 
                 if (privilegeStatus.rootGranted) {
-                    SectionCard(title = stringResource(R.string.tweak_section_root_cpu), watermarkIcon = Icons.Outlined.Memory) {
+                    SectionCard(title = stringResource(R.string.tweak_section_root_cpu), watermarkIcon = RemixIcons.Memory) {
                         TweakDropdown(
                             label = stringResource(R.string.tweak_cpu_governor),
                             description = stringResource(R.string.tweak_cpu_governor_desc),
@@ -439,45 +414,45 @@ fun TweakScreen(
                             selected = state.cpuGovernor,
                             optionLabel = { governor -> cpuGovernorLabel(governor) },
                             onOptionSelected = { governor -> viewModel.onCpuGovernorChange(governor, activity) },
-                            icon = Icons.Outlined.Speed,
+                            icon = RemixIcons.Speed,
                         )
                         TweakSwitch(
                             label = stringResource(R.string.tweak_ram_priority),
                             description = stringResource(R.string.tweak_ram_priority_desc),
                             checked = state.ramPriorityMode,
                             onCheckedChange = { checked -> viewModel.onRamPriorityModeChange(checked, activity) },
-                            icon = Icons.Outlined.Memory,
+                            icon = RemixIcons.Memory,
                         )
                         TweakSwitch(
                             label = stringResource(R.string.tweak_gpu_performance),
                             description = stringResource(R.string.tweak_gpu_performance_desc),
                             checked = state.gpuPerformanceMode,
                             onCheckedChange = { checked -> viewModel.onGpuPerformanceModeChange(checked, activity) },
-                            icon = Icons.Outlined.DeveloperBoard,
+                            icon = RemixIcons.DeveloperBoard,
                         )
                         TweakSwitch(
                             label = stringResource(R.string.tweak_thermal_throttle),
                             description = stringResource(R.string.tweak_thermal_throttle_desc),
                             checked = state.thermalThrottleOverride,
                             onCheckedChange = { checked -> viewModel.onThermalThrottleOverrideChange(checked, activity) },
-                            icon = Icons.Outlined.Thermostat,
+                            icon = RemixIcons.Thermostat,
                         )
                     }
 
-                    SectionCard(title = stringResource(R.string.tweak_section_root_system), watermarkIcon = Icons.Outlined.Terminal) {
+                    SectionCard(title = stringResource(R.string.tweak_section_root_system), watermarkIcon = RemixIcons.Terminal) {
                         TweakSwitch(
                             label = stringResource(R.string.tweak_io_scheduler_boost),
                             description = stringResource(R.string.tweak_io_scheduler_boost_desc),
                             checked = state.ioSchedulerBoost,
                             onCheckedChange = { checked -> viewModel.onIoSchedulerBoostChange(checked, activity) },
-                            icon = Icons.Outlined.SdStorage,
+                            icon = RemixIcons.SdStorage,
                         )
                         TweakSwitch(
                             label = stringResource(R.string.tweak_vm_heap_boost),
                             description = stringResource(R.string.tweak_vm_heap_boost_desc),
                             checked = state.vmHeapBoost,
                             onCheckedChange = { checked -> viewModel.onVmHeapBoostChange(checked, activity) },
-                            icon = Icons.Outlined.Memory,
+                            icon = RemixIcons.Memory,
                         )
 
                         TweakSwitch(
@@ -485,14 +460,14 @@ fun TweakScreen(
                             description = stringResource(R.string.tweak_doze_disabled_desc),
                             checked = state.dozeDisabled,
                             onCheckedChange = { checked -> viewModel.onDozeDisabledChange(checked, activity) },
-                            icon = Icons.Outlined.BatteryChargingFull,
+                            icon = RemixIcons.BatteryChargingFull,
                         )
                         TweakSwitch(
                             label = stringResource(R.string.tweak_kill_background_apps),
                             description = stringResource(R.string.tweak_kill_background_apps_desc),
                             checked = state.killBackgroundApps,
                             onCheckedChange = { checked -> viewModel.onKillBackgroundAppsChange(checked, activity) },
-                            icon = Icons.Outlined.CleaningServices,
+                            icon = RemixIcons.CleaningServices,
                         )
                     }
                 }
@@ -598,7 +573,7 @@ private fun TweakDrawerContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Outlined.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(RemixIcons.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         if (showRootOnlyItems) "Root access available" else "Basic access",
@@ -619,36 +594,36 @@ private fun TweakDrawerContent(
         }
 
         DrawerSectionLabel("MAIN")
-        DrawerItem(stringResource(R.string.nav_dashboard), Icons.Outlined.SpaceDashboard,
+        DrawerItem(stringResource(R.string.nav_dashboard), RemixIcons.SpaceDashboard,
             selected == TweakSubTab.DASHBOARD, selectedColors) { onSelect(TweakSubTab.DASHBOARD) }
-        DrawerItem(stringResource(R.string.nav_tweak), Icons.Outlined.Tune,
+        DrawerItem(stringResource(R.string.nav_tweak), RemixIcons.Tune,
             selected == TweakSubTab.TWEAK, selectedColors) { onSelect(TweakSubTab.TWEAK) }
 
         DrawerSectionLabel("GAMING")
-        DrawerItem("Game Library", Icons.Outlined.VideogameAsset,
+        DrawerItem("Game Library", RemixIcons.VideogameAsset,
             selected == TweakSubTab.GAME_LIBRARY, selectedColors) { onSelect(TweakSubTab.GAME_LIBRARY) }
-        DrawerItem(stringResource(R.string.nav_game_profile), Icons.Outlined.SportsEsports,
+        DrawerItem(stringResource(R.string.nav_game_profile), RemixIcons.SportsEsports,
             selected == TweakSubTab.GAME_PROFILE, selectedColors) { onSelect(TweakSubTab.GAME_PROFILE) }
-        DrawerItem(str(R.string.tweak_monitor_game), Icons.Outlined.MonitorHeart,
+        DrawerItem(str(R.string.tweak_monitor_game), RemixIcons.MonitorHeart,
             selected == TweakSubTab.GAME_MONITOR, selectedColors) { onSelect(TweakSubTab.GAME_MONITOR) }
 
         DrawerSectionLabel("TOOLS")
-        DrawerItem(str(R.string.tweak_pusat_kontrol), Icons.Outlined.Tune,
+        DrawerItem(str(R.string.tweak_pusat_kontrol), RemixIcons.Tune,
             selected == TweakSubTab.V310_CENTER, selectedColors) { onSelect(TweakSubTab.V310_CENTER) }
 
         if (showRootOnlyItems) {
             DrawerSectionLabel("ROOT TOOLS")
-            DrawerItem(stringResource(R.string.nav_app_manager), Icons.Outlined.Apps,
+            DrawerItem(stringResource(R.string.nav_app_manager), RemixIcons.Apps,
                 selected == TweakSubTab.APP_MANAGER, selectedColors) { onSelect(TweakSubTab.APP_MANAGER) }
-            DrawerItem(stringResource(R.string.kernel_manager_title), Icons.Outlined.DeveloperBoard,
+            DrawerItem(stringResource(R.string.kernel_manager_title), RemixIcons.DeveloperBoard,
                 selected == TweakSubTab.KERNEL_MANAGER, selectedColors) { onSelect(TweakSubTab.KERNEL_MANAGER) }
-            DrawerItem(stringResource(R.string.nav_build_prop), Icons.Outlined.Code,
+            DrawerItem(stringResource(R.string.nav_build_prop), RemixIcons.Code,
                 selected == TweakSubTab.BUILD_PROP, selectedColors) { onSelect(TweakSubTab.BUILD_PROP) }
-            DrawerItem(stringResource(R.string.nav_root_monitor), Icons.Outlined.MonitorHeart,
+            DrawerItem(stringResource(R.string.nav_root_monitor), RemixIcons.MonitorHeart,
                 selected == TweakSubTab.ROOT_MONITOR, selectedColors) { onSelect(TweakSubTab.ROOT_MONITOR) }
-            DrawerItem(stringResource(R.string.nav_kernel_tools), Icons.Outlined.Build,
+            DrawerItem(stringResource(R.string.nav_kernel_tools), RemixIcons.Build,
                 selected == TweakSubTab.KERNEL_TOOLS, selectedColors) { onSelect(TweakSubTab.KERNEL_TOOLS) }
-            DrawerItem(stringResource(R.string.nav_terminal), Icons.Outlined.Terminal,
+            DrawerItem(stringResource(R.string.nav_terminal), RemixIcons.Terminal,
                 selected == TweakSubTab.TERMINAL, selectedColors) { onSelect(TweakSubTab.TERMINAL) }
         }
     }
@@ -705,7 +680,7 @@ private fun TweakOverviewCard(rootGranted: Boolean) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Tune,
+                    imageVector = RemixIcons.Tune,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(26.dp),
@@ -768,7 +743,7 @@ private fun TweakHeader(
         ) {
             IconButton(onClick = onMenuClick) {
                 Icon(
-                    imageVector = Icons.Outlined.Menu,
+                    imageVector = RemixIcons.Menu,
                     contentDescription = stringResource(R.string.tweak_menu_open_cd),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
@@ -803,7 +778,7 @@ private fun TweakHeader(
         if (showPowerButton) {
             IconButton(onClick = onPowerClick) {
                 Icon(
-                    imageVector = Icons.Outlined.PowerSettingsNew,
+                    imageVector = RemixIcons.PowerSettingsNew,
                     contentDescription = stringResource(R.string.nav_power_menu),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -815,7 +790,7 @@ private fun TweakHeader(
                 text = stringResource(R.string.tweak_user_id_format, userId),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary,
-                leadingIcon = if (isMembershipActive) Icons.Outlined.WorkspacePremium else null,
+                leadingIcon = if (isMembershipActive) RemixIcons.WorkspacePremium else null,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
             )
         } else {

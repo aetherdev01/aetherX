@@ -1,5 +1,6 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +62,7 @@ fun DailyBonusCard(
     SectionCard(
         title = str(R.string.daily_bonus_card_bonus_harian),
         modifier = modifier,
-        watermarkIcon = Icons.Outlined.CardGiftcard,
+        watermarkIcon = RemixIcons.CardGiftcard,
         accent = AetherOrange,
     ) {
         // Layout horizontal ringkas supaya bonus tidak mendominasi dashboard.
@@ -81,7 +79,7 @@ fun DailyBonusCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (state.claimedToday) Icons.Filled.Check else Icons.Outlined.CardGiftcard,
+                    imageVector = if (state.claimedToday) RemixIcons.Check else RemixIcons.CardGiftcard,
                     contentDescription = null,
                     tint = if (state.claimedToday) AetherGreen else AetherOrange,
                     modifier = Modifier.size(23.dp),
@@ -166,7 +164,7 @@ private fun StreakRow(streak: Int, claimedToday: Boolean) {
                 ) {
                     if (done) {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = RemixIcons.Check,
                             contentDescription = null,
                             tint = dotColor,
                             modifier = Modifier.size(16.dp),

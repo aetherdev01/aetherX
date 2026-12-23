@@ -1,5 +1,6 @@
 package com.aether.x.ui.maintenance
 
+import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +63,7 @@ fun MaintenanceGate(viewModel: MaintenanceViewModel = viewModel()) {
         onDismissRequest = {},
         dismissOnBackPress = false,
         dismissOnClickOutside = false,
-        icon = Icons.Outlined.Build,
+        icon = RemixIcons.Build,
         iconTint = AccentAmber,
         title = status.title.ifBlank { stringResource(R.string.maintenance_default_title) },
         message = status.message.ifBlank { stringResource(R.string.maintenance_default_message) },

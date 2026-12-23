@@ -1,5 +1,6 @@
 package com.aether.x.ui.monitor
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,7 +62,7 @@ fun RootMonitorSection(
         AdvancedHardwareMetricsCard()
 
         if (!state.nativeAvailable) {
-            SectionCard(title = null, watermarkIcon = Icons.Outlined.Memory) {
+            SectionCard(title = null, watermarkIcon = RemixIcons.Memory) {
                 Text(
                     text = stringResource(R.string.root_monitor_native_unavailable),
                     style = MaterialTheme.typography.bodyMedium,
@@ -76,7 +74,7 @@ fun RootMonitorSection(
 
         SectionCard(
             title = stringResource(R.string.root_monitor_section_cpu),
-            watermarkIcon = Icons.Outlined.Memory,
+            watermarkIcon = RemixIcons.Memory,
         ) {
             if (!state.hasSamples) {
                 Text(
@@ -116,7 +114,7 @@ fun RootMonitorSection(
 
         SectionCard(
             title = stringResource(R.string.root_monitor_section_gpu),
-            watermarkIcon = Icons.Outlined.DeveloperBoard,
+            watermarkIcon = RemixIcons.DeveloperBoard,
         ) {
             if (state.gpuLoadHistory.isEmpty()) {
                 Text(

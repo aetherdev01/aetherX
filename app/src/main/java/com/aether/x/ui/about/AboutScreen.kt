@@ -1,5 +1,6 @@
 package com.aether.x.ui.about
 
+import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -25,8 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -349,7 +348,7 @@ private fun CommunityTile(
                 )
             }
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                imageVector = RemixIcons.OpenInNew,
                 contentDescription = str(R.string.about_buka, title),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(17.dp),

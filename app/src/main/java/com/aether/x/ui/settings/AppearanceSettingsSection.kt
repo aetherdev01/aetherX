@@ -1,5 +1,6 @@
 package com.aether.x.ui.settings
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +54,7 @@ fun AppearanceSettingsSection(
 ) {
     SectionCard(
         title = str(R.string.settings_section_appearance),
-        watermarkIcon = Icons.Outlined.Palette,
+        watermarkIcon = RemixIcons.Palette,
         modifier = modifier,
     ) {
         SettingGroup(label = str(R.string.appearance_settings_mode)) {

@@ -1,10 +1,9 @@
 package com.aether.x.ui.settings
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +37,7 @@ fun LanguageSettingsSection(modifier: Modifier = Modifier) {
 
     SectionCard(
         title = stringResource(R.string.settings_language_title),
-        watermarkIcon = Icons.Outlined.Translate,
+        watermarkIcon = RemixIcons.Translate,
         modifier = modifier,
     ) {
         SettingGroup(label = stringResource(R.string.settings_language_label)) {

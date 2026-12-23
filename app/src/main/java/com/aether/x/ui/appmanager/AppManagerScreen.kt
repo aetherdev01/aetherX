@@ -1,5 +1,6 @@
 package com.aether.x.ui.appmanager
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,14 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -95,7 +88,7 @@ fun AppManagerScreen(
             onValueChange = viewModel::onSearchQueryChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.app_manager_search_hint)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = MaterialTheme.shapes.large,
@@ -185,7 +178,7 @@ private fun ClearCacheConfirmDialog(
 ) {
     PopupDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.DeleteSweep,
+        icon = RemixIcons.DeleteSweep,
         iconTint = AccentBlue,
         title = stringResource(R.string.app_manager_clear_cache_confirm_title),
         message = stringResource(R.string.app_manager_clear_cache_confirm_desc, appLabel),
@@ -223,7 +216,7 @@ private fun AppManagerOverviewCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Apps,
+                    imageVector = RemixIcons.Apps,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(26.dp),
@@ -244,7 +237,7 @@ private fun AppManagerOverviewCard(
             }
             IconButton(onClick = onRefresh, enabled = !state.loading) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = RemixIcons.Refresh,
                     contentDescription = str(R.string.app_manager_muat_ulang_daftar_aplikasi),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -384,7 +377,7 @@ private fun AppManagerRow(
         Box {
             IconButton(onClick = { menuExpanded = true }, enabled = !isPending) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreVert,
+                    imageVector = RemixIcons.MoreVert,
                     contentDescription = stringResource(R.string.app_manager_more_options_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -392,7 +385,7 @@ private fun AppManagerRow(
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.app_manager_action_force_stop)) },
-                    leadingIcon = { Icon(Icons.Outlined.PowerSettingsNew, contentDescription = null) },
+                    leadingIcon = { Icon(RemixIcons.PowerSettingsNew, contentDescription = null) },
                     onClick = {
                         menuExpanded = false
                         onForceStop()
@@ -400,7 +393,7 @@ private fun AppManagerRow(
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.app_manager_action_clear_cache)) },
-                    leadingIcon = { Icon(Icons.Outlined.CleaningServices, contentDescription = null) },
+                    leadingIcon = { Icon(RemixIcons.CleaningServices, contentDescription = null) },
                     onClick = {
                         menuExpanded = false
                         onRequestClearCache()

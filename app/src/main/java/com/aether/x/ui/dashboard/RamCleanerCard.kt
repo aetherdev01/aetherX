@@ -1,5 +1,6 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,7 +47,7 @@ fun RamCleanerCard(modifier: Modifier = Modifier, viewModel: RamCleanerViewModel
     SectionCard(
         title = stringResource(R.string.ram_cleaner_title),
         modifier = modifier,
-        watermarkIcon = Icons.Outlined.Memory,
+        watermarkIcon = RemixIcons.Memory,
     ) {
         val snapshot = state.snapshot
         val usedPercent = snapshot?.usedPercent
@@ -136,7 +134,7 @@ fun RamCleanerCard(modifier: Modifier = Modifier, viewModel: RamCleanerViewModel
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Outlined.CleaningServices,
+                    imageVector = RemixIcons.CleaningServices,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

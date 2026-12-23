@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -88,7 +85,7 @@ fun BuildPropScreen(
             )
             IconButton(onClick = { showBackupSheet = true }) {
                 Icon(
-                    imageVector = Icons.Outlined.History,
+                    imageVector = RemixIcons.History,
                     contentDescription = stringResource(R.string.buildprop_backups_cd),
                     tint = AccentBlue,
                 )
@@ -121,7 +118,7 @@ fun BuildPropScreen(
             onValueChange = viewModel::updateSearchQuery,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.buildprop_search_hint)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = MaterialTheme.shapes.large,
@@ -279,7 +276,7 @@ private fun EditConfirmDialog(
 ) {
     PopupDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.WarningAmber,
+        icon = RemixIcons.WarningAmber,
         iconTint = MaterialTheme.colorScheme.error,
         title = stringResource(R.string.buildprop_confirm_edit_title),
         message = stringResource(R.string.buildprop_confirm_edit_warning),
@@ -306,7 +303,7 @@ private fun RestoreConfirmDialog(
 ) {
     PopupDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.History,
+        icon = RemixIcons.History,
         iconTint = AccentBlue,
         title = stringResource(R.string.buildprop_confirm_restore_title),
         message = if (backup.isSystemless) {
@@ -328,7 +325,7 @@ private fun BackupListDialog(
 ) {
     PopupDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.History,
+        icon = RemixIcons.History,
         iconTint = AccentBlue,
         title = stringResource(R.string.buildprop_backups_title),
         dismissLabel = stringResource(R.string.buildprop_action_close),

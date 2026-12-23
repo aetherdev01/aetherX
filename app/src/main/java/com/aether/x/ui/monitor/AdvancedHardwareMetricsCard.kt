@@ -1,5 +1,6 @@
 package com.aether.x.ui.monitor
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Environment
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +54,7 @@ fun AdvancedHardwareMetricsCard() {
         }
     }
 
-    SectionCard(title = str(R.string.advanced_hardware_metrics_title), watermarkIcon = Icons.Outlined.Memory) {
+    SectionCard(title = str(R.string.advanced_hardware_metrics_title), watermarkIcon = RemixIcons.Memory) {
         val ramTotal = snapshot.totalRamMb
         val ramUsed = snapshot.usedRamMb
         if (ramTotal != null && ramUsed != null && ramTotal > 0) {

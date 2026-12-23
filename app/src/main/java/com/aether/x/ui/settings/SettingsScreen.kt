@@ -1,12 +1,10 @@
 package com.aether.x.ui.settings
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -145,7 +142,7 @@ fun SettingsScreen(
         SettingsGroupLabel("Performa")
         SectionCard(
             title = "Adaptive Performance",
-            watermarkIcon = Icons.Outlined.Speed,
+            watermarkIcon = RemixIcons.Speed,
             modifier = Modifier.cardEnterAnimation(index = 2),
         ) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -173,7 +170,7 @@ fun SettingsScreen(
         SettingsGroupLabel(str(R.string.settings_group_interaction))
         SectionCard(
             title = str(R.string.settings_gerakan_ui_haptik),
-            watermarkIcon = Icons.Outlined.Vibration,
+            watermarkIcon = RemixIcons.Vibration,
             modifier = Modifier.cardEnterAnimation(index = 2),
         ) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -203,7 +200,7 @@ fun SettingsScreen(
         SettingsGroupLabel(str(R.string.settings_group_system))
         SectionCard(
             title = str(R.string.settings_pusat_pembaruan),
-            watermarkIcon = Icons.Outlined.Refresh,
+            watermarkIcon = RemixIcons.Refresh,
             modifier = Modifier.cardEnterAnimation(index = 3),
         ) {
             SettingsInfoRow(str(R.string.settings_versi_terpasang), BuildConfig.VERSION_NAME)

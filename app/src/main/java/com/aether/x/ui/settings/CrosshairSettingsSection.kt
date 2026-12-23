@@ -1,5 +1,6 @@
 package com.aether.x.ui.settings
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,9 +28,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -138,7 +136,7 @@ fun CrosshairSettingsSection(
     ) {
         // Latar Ikon Samark
         Icon(
-            imageVector = Icons.Outlined.CenterFocusStrong,
+            imageVector = RemixIcons.CenterFocusStrong,
             contentDescription = null,
             tint = AccentBlue.copy(alpha = 0.08f),
             modifier = Modifier
@@ -787,7 +785,7 @@ private fun ColorSwatchLarge(
     ) {
         if (selected) {
             Icon(
-                imageVector = Icons.Outlined.Check,
+                imageVector = RemixIcons.Check,
                 contentDescription = null,
                 tint = contrastingCheckTint(Color(color.toInt())),
                 modifier = Modifier.size(20.dp),
@@ -842,7 +840,7 @@ private fun CustomColorSwatch(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Outlined.Check,
+                    imageVector = RemixIcons.Check,
                     contentDescription = null,
                     tint = contrastingCheckTint(Color(currentColorArgb.toInt())),
                     modifier = Modifier.size(14.dp),

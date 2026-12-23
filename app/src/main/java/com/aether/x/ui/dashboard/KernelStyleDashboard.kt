@@ -1,11 +1,10 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Warning
 import com.aether.x.core.permission.PrivilegeManager
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
@@ -30,19 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.DeviceThermostat
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.SdStorage
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -121,12 +107,12 @@ fun KernelStyleDashboard(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_quick_controls), stringResource(R.string.dashboard_quick_controls_subtitle))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_performance), stringResource(R.string.dashboard_performance_desc), Icons.Outlined.Tune, onOpenTweaks)
-                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_game_profile), stringResource(R.string.dashboard_game_profile_desc), Icons.Outlined.SportsEsports, onOpenProfiles)
+                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_performance), stringResource(R.string.dashboard_performance_desc), RemixIcons.Tune, onOpenTweaks)
+                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_game_profile), stringResource(R.string.dashboard_game_profile_desc), RemixIcons.SportsEsports, onOpenProfiles)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_monitor), stringResource(if (rootGranted) R.string.dashboard_live_stats else R.string.dashboard_basic_stats), Icons.Outlined.MonitorHeart, onOpenMonitor)
-                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_kernel_manager), stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required), Icons.Outlined.DeveloperBoard, onOpenKernelManager, enabled = rootGranted)
+                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_monitor), stringResource(if (rootGranted) R.string.dashboard_live_stats else R.string.dashboard_basic_stats), RemixIcons.MonitorHeart, onOpenMonitor)
+                    ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_kernel_manager), stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required), RemixIcons.DeveloperBoard, onOpenKernelManager, enabled = rootGranted)
                 }
             }
         }
@@ -135,13 +121,13 @@ fun KernelStyleDashboard(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_device_information), stringResource(R.string.dashboard_device_information_subtitle))
                 GlassPanel {
-                    InfoLine(Icons.Outlined.PhoneAndroid, stringResource(R.string.dashboard_android), info?.let { "${it.androidVersion} (API ${it.sdkInt})" } ?: "—")
-                    InfoLine(Icons.Outlined.DeveloperBoard, stringResource(R.string.dashboard_chipset), info?.socModel?.takeIf(String::isNotBlank) ?: info?.hardware?.takeIf(String::isNotBlank) ?: "—")
-                    InfoLine(Icons.Outlined.Memory, stringResource(R.string.dashboard_cpu_cores), info?.cpuCores?.takeIf { it > 0 }?.toString() ?: "—")
-                    InfoLine(Icons.Outlined.Speed, stringResource(R.string.dashboard_refresh_rate), info?.refreshRateHz?.takeIf { it > 0f }?.let { "${it.toInt()} Hz" } ?: "—")
-                    InfoLine(Icons.Outlined.PhoneAndroid, stringResource(R.string.dashboard_cpu_abi), info?.cpuAbi?.takeIf(String::isNotBlank) ?: "—")
-                    InfoLine(Icons.Outlined.BatteryChargingFull, stringResource(R.string.dashboard_battery_temperature), info?.batteryTempC?.let { String.format(java.util.Locale.US, "%.1f°C", it) } ?: "—")
-                    InfoLine(Icons.Outlined.Security, stringResource(R.string.dashboard_kernel), info?.kernelVersion?.takeIf(String::isNotBlank) ?: "—", last = true)
+                    InfoLine(RemixIcons.PhoneAndroid, stringResource(R.string.dashboard_android), info?.let { "${it.androidVersion} (API ${it.sdkInt})" } ?: "—")
+                    InfoLine(RemixIcons.DeveloperBoard, stringResource(R.string.dashboard_chipset), info?.socModel?.takeIf(String::isNotBlank) ?: info?.hardware?.takeIf(String::isNotBlank) ?: "—")
+                    InfoLine(RemixIcons.Memory, stringResource(R.string.dashboard_cpu_cores), info?.cpuCores?.takeIf { it > 0 }?.toString() ?: "—")
+                    InfoLine(RemixIcons.Speed, stringResource(R.string.dashboard_refresh_rate), info?.refreshRateHz?.takeIf { it > 0f }?.let { "${it.toInt()} Hz" } ?: "—")
+                    InfoLine(RemixIcons.PhoneAndroid, stringResource(R.string.dashboard_cpu_abi), info?.cpuAbi?.takeIf(String::isNotBlank) ?: "—")
+                    InfoLine(RemixIcons.BatteryChargingFull, stringResource(R.string.dashboard_battery_temperature), info?.batteryTempC?.let { String.format(java.util.Locale.US, "%.1f°C", it) } ?: "—")
+                    InfoLine(RemixIcons.Security, stringResource(R.string.dashboard_kernel), info?.kernelVersion?.takeIf(String::isNotBlank) ?: "—", last = true)
                 }
             }
         }
@@ -150,8 +136,8 @@ fun KernelStyleDashboard(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_power_thermal), stringResource(R.string.dashboard_power_thermal_subtitle))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricTile(Modifier.weight(1f), Icons.Outlined.BatteryChargingFull, stringResource(R.string.dashboard_battery), info?.batteryPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "—", stringResource(R.string.dashboard_battery_level))
-                    MetricTile(Modifier.weight(1f), Icons.Outlined.DeviceThermostat, stringResource(R.string.dashboard_temperature), info?.batteryTempC?.let { String.format(java.util.Locale.US, "%.1f°C", it) } ?: "—", stringResource(R.string.dashboard_battery_sensor))
+                    MetricTile(Modifier.weight(1f), RemixIcons.BatteryChargingFull, stringResource(R.string.dashboard_battery), info?.batteryPercent?.takeIf { it >= 0 }?.let { "$it%" } ?: "—", stringResource(R.string.dashboard_battery_level))
+                    MetricTile(Modifier.weight(1f), RemixIcons.DeviceThermostat, stringResource(R.string.dashboard_temperature), info?.batteryTempC?.let { String.format(java.util.Locale.US, "%.1f°C", it) } ?: "—", stringResource(R.string.dashboard_battery_sensor))
                 }
             }
         }
@@ -162,7 +148,7 @@ fun KernelStyleDashboard(
                 GlassPanel {
                     if (recentGames.isEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Outlined.SportsEsports, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                            Icon(RemixIcons.SportsEsports, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(stringResource(R.string.dashboard_no_recent_games), fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.dashboard_games_appear_here), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -178,7 +164,7 @@ fun KernelStyleDashboard(
                                     Image(game.icon, game.label, Modifier.size(58.dp).clip(RoundedCornerShape(15.dp)))
                                     Text(game.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Icon(Icons.Outlined.PlayArrow, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                                        Icon(RemixIcons.PlayArrow, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
                                         Text(stringResource(R.string.dashboard_launch), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
@@ -231,7 +217,7 @@ private fun RootStatusCard(rootGranted: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(if (rootGranted) Icons.Outlined.CheckCircle else Icons.Outlined.Warning, null, tint = tint, modifier = Modifier.size(36.dp))
+        Icon(if (rootGranted) RemixIcons.CheckCircle else RemixIcons.Warning, null, tint = tint, modifier = Modifier.size(36.dp))
         Column {
             Text(
                 stringResource(if (rootGranted) R.string.dashboard_root_active else R.string.dashboard_root_limited),

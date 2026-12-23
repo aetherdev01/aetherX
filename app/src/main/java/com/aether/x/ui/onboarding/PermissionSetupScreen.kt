@@ -1,5 +1,6 @@
 package com.aether.x.ui.onboarding
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -18,18 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryAlert
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -201,7 +190,7 @@ fun PermissionSetupScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(RemixIcons.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(if (isEnglish) "Low-end phone mode" else "Mode ponsel low-end", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                 Text(if (isEnglish) "Use lighter glass, less blur and reduced motion to help keep the UI responsive." else "Gunakan glass lebih ringan, blur rendah, dan animasi minimal agar UI lebih responsif.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -285,7 +274,7 @@ private fun SetupIntro(isEnglish: Boolean, rootGranted: Boolean) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Bolt,
+                    imageVector = RemixIcons.Bolt,
                     contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.size(28.dp),
@@ -346,7 +335,7 @@ private fun SetupIntro(isEnglish: Boolean, rootGranted: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Icon(
-                imageVector = if (rootGranted) Icons.Outlined.CheckCircle else Icons.Outlined.Shield,
+                imageVector = if (rootGranted) RemixIcons.CheckCircle else RemixIcons.Shield,
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(18.dp),
@@ -461,7 +450,7 @@ private fun SetupProgressMetric(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (complete) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
+                imageVector = if (complete) RemixIcons.CheckCircle else RemixIcons.Lock,
                 contentDescription = null,
                 tint = if (complete) colors.primary else colors.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
@@ -506,7 +495,7 @@ private fun RootAccessCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SetupIcon(
-                imageVector = Icons.Outlined.Shield,
+                imageVector = RemixIcons.Shield,
                 tint = if (rootGranted) colors.primary else colors.onSurfaceVariant,
                 size = 48.dp,
             )
@@ -532,7 +521,7 @@ private fun RootAccessCard(
             }
             if (rootGranted) {
                 Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
+                    imageVector = RemixIcons.CheckCircle,
                     contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.size(24.dp),
@@ -592,7 +581,7 @@ private fun RootAccessCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
+                        imageVector = RemixIcons.ChevronRight,
                         contentDescription = null,
                         modifier = Modifier.padding(start = 4.dp).size(19.dp),
                     )
@@ -601,7 +590,7 @@ private fun RootAccessCard(
         } else {
             TextButton(onClick = onRefreshRoot, modifier = Modifier.align(Alignment.End)) {
                 Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
+                    imageVector = RemixIcons.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
                 )
@@ -629,7 +618,7 @@ private fun RestrictedModeCard(isEnglish: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SetupIcon(Icons.Outlined.Lock, colors.error, size = 42.dp)
+            SetupIcon(RemixIcons.Lock, colors.error, size = 42.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = if (isEnglish) "Limited mode" else "Mode terbatas",
@@ -672,7 +661,7 @@ private fun RestrictedModeCard(isEnglish: Boolean) {
 private fun LockedFeatureLine(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Icon(
-            imageVector = Icons.Outlined.Lock,
+            imageVector = RemixIcons.Lock,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(15.dp),
@@ -721,7 +710,7 @@ private fun SupportingPermissionsSection(
         }
 
         SupportingPermissionCard(
-            icon = Icons.Outlined.Tune,
+            icon = RemixIcons.Tune,
             title = stringResource(R.string.setup_method_write_settings),
             description = stringResource(R.string.setup_method_write_settings_desc),
             granted = writeSettingsGranted,
@@ -729,7 +718,7 @@ private fun SupportingPermissionsSection(
             onRequest = onRequestWriteSettings,
         )
         SupportingPermissionCard(
-            icon = Icons.Outlined.Layers,
+            icon = RemixIcons.Layers,
             title = stringResource(R.string.setup_method_overlay),
             description = stringResource(R.string.setup_method_overlay_desc),
             granted = overlayGranted,
@@ -737,7 +726,7 @@ private fun SupportingPermissionsSection(
             onRequest = onRequestOverlay,
         )
         SupportingPermissionCard(
-            icon = Icons.Outlined.NotificationsActive,
+            icon = RemixIcons.NotificationsActive,
             title = stringResource(R.string.setup_method_notifications),
             description = stringResource(R.string.setup_method_notifications_desc),
             granted = notificationsGranted,
@@ -790,7 +779,7 @@ private fun SupportingPermissionCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Icon(
-                        imageVector = if (granted) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
+                        imageVector = if (granted) RemixIcons.CheckCircle else RemixIcons.Lock,
                         contentDescription = null,
                         tint = if (granted) colors.primary else colors.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
@@ -818,7 +807,7 @@ private fun SupportingPermissionCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
+                    imageVector = RemixIcons.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.padding(start = 3.dp).size(18.dp),
                 )
@@ -838,7 +827,7 @@ private fun BatteryOptimizationNote(isEnglish: Boolean, onRequestExemption: () -
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        SetupIcon(Icons.Outlined.BatteryAlert, colors.onSurfaceVariant, size = 42.dp)
+        SetupIcon(RemixIcons.BatteryAlert, colors.onSurfaceVariant, size = 42.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
                 text = stringResource(R.string.setup_battery_optimization_title),
@@ -869,7 +858,7 @@ private fun SafetyNote(isEnglish: Boolean) {
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SetupIcon(Icons.Outlined.WarningAmber, colors.onSurfaceVariant, size = 38.dp)
+        SetupIcon(RemixIcons.WarningAmber, colors.onSurfaceVariant, size = 38.dp)
         Text(
             text = if (isEnglish) {
                 "Change CPU, GPU, or kernel settings carefully. Unsupported values can affect stability, temperature, and battery life."
@@ -962,7 +951,7 @@ private fun SetupBottomBar(
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = RemixIcons.ChevronRight,
                 contentDescription = null,
                 modifier = Modifier.padding(start = 5.dp).size(19.dp),
             )

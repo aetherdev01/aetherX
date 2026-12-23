@@ -1,17 +1,12 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NetworkCheck
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SdStorage
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,7 +65,7 @@ fun KernelToolsSection(
             }
             IconButton(onClick = viewModel::refresh) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = RemixIcons.Refresh,
                     contentDescription = str(R.string.kernel_manager_refresh_cd),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -96,7 +91,7 @@ fun KernelToolsSection(
             return@Column
         }
 
-        SectionCard(title = str(R.string.kernel_tools_io_scheduler_title), watermarkIcon = Icons.Outlined.SdStorage) {
+        SectionCard(title = str(R.string.kernel_tools_io_scheduler_title), watermarkIcon = RemixIcons.SdStorage) {
             if (state.blockDevices.isEmpty()) {
                 EmptyHint(str(R.string.kernel_tools_perangkat_blok_tidak_terdeteksi))
             }
@@ -110,7 +105,7 @@ fun KernelToolsSection(
                         selected = current,
                         optionLabel = { it },
                         onOptionSelected = { viewModel.setScheduler(dev.name, it, activity) },
-                        icon = Icons.Outlined.SdStorage,
+                        icon = RemixIcons.SdStorage,
                     )
                 }
                 dev.readAheadKb?.let { ra ->
@@ -133,7 +128,7 @@ fun KernelToolsSection(
             }
         }
 
-        SectionCard(title = str(R.string.kernel_tools_jaringan_tcp), watermarkIcon = Icons.Outlined.NetworkCheck) {
+        SectionCard(title = str(R.string.kernel_tools_jaringan_tcp), watermarkIcon = RemixIcons.NetworkCheck) {
             val current = state.tcpCurrent
             if (current != null && state.tcpAvailable.isNotEmpty()) {
                 TweakDropdown(
@@ -143,14 +138,14 @@ fun KernelToolsSection(
                     selected = current,
                     optionLabel = { it },
                     onOptionSelected = { viewModel.setTcp(it, activity) },
-                    icon = Icons.Outlined.NetworkCheck,
+                    icon = RemixIcons.NetworkCheck,
                 )
             } else {
                 EmptyHint(str(R.string.kernel_tools_kernel_ini_tidak_menyediakan_pilihan))
             }
         }
 
-        SectionCard(title = str(R.string.kernel_tools_memori_virtual), watermarkIcon = Icons.Outlined.Memory) {
+        SectionCard(title = str(R.string.kernel_tools_memori_virtual), watermarkIcon = RemixIcons.Memory) {
             state.swappiness?.let { value ->
                 var slider by remember(value) { mutableFloatStateOf(value.toFloat()) }
                 TweakSlider(
@@ -182,7 +177,7 @@ fun KernelToolsSection(
             }
         }
 
-        SectionCard(title = "ZRAM", watermarkIcon = Icons.Outlined.Tune) {
+        SectionCard(title = "ZRAM", watermarkIcon = RemixIcons.Tune) {
             val size = state.zramSizeBytes
             if (size == null) {
                 EmptyHint(str(R.string.kernel_tools_zram_tidak_aktif_di_perangkat))

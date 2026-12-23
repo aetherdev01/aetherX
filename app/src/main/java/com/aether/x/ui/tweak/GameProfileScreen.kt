@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.ui.draw.clip
 
 import androidx.compose.foundation.background
@@ -22,21 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.SdStorage
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,7 +119,7 @@ private fun GameProfileRootRequiredNotice(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Lock,
+                    imageVector = RemixIcons.Lock,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(30.dp),
@@ -154,7 +140,7 @@ private fun GameProfileRootRequiredNotice(
                 text = str(R.string.game_profile_akses_root_dibutuhkan),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                leadingIcon = Icons.Outlined.Lock,
+                leadingIcon = RemixIcons.Lock,
             )
         }
     }
@@ -204,7 +190,7 @@ private fun GameProfileListPane(
             verticalAlignment = Alignment.Top,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Info,
+                imageVector = RemixIcons.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 1.dp).size(18.dp),
@@ -239,7 +225,7 @@ private fun GameProfileListPane(
             onValueChange = onSearchQueryChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.game_profile_search_hint)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = MaterialTheme.shapes.large,
@@ -266,7 +252,7 @@ private fun GameProfileListPane(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.SportsEsports,
+                                imageVector = RemixIcons.SportsEsports,
                                 contentDescription = null,
                                 tint = TextMuted,
                                 modifier = Modifier.size(32.dp),
@@ -319,7 +305,7 @@ private fun GameProfileHeaderCard(isActive: Boolean) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.SportsEsports,
+                    imageVector = RemixIcons.SportsEsports,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(26.dp),
@@ -343,7 +329,7 @@ private fun GameProfileHeaderCard(isActive: Boolean) {
             text = if (isActive) str(R.string.game_profile_profil_game_aktif) else str(R.string.game_profile_menunggu_game),
             containerColor = if (isActive) AccentGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
             contentColor = if (isActive) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-            leadingIcon = if (isActive) Icons.Outlined.Bolt else Icons.Outlined.Info,
+            leadingIcon = if (isActive) RemixIcons.Bolt else RemixIcons.Info,
             leadingIconTint = if (isActive) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -412,7 +398,7 @@ private fun GameListRow(
             }
         }
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = RemixIcons.ChevronRight,
             contentDescription = null,
             tint = TextMuted,
             modifier = Modifier.size(16.dp),
@@ -461,7 +447,7 @@ private fun GameProfileDetailPane(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    imageVector = RemixIcons.ArrowBack,
                     contentDescription = str(R.string.game_profile_kembali_ke_daftar_game),
                     tint = TextPrimary,
                 )
@@ -489,7 +475,7 @@ private fun GameProfileDetailPane(
                 totalTweakCount = totalTweakCount,
             )
 
-            SectionCard(title = stringResource(R.string.game_profile_app_info_title), watermarkIcon = Icons.Outlined.Info) {
+            SectionCard(title = stringResource(R.string.game_profile_app_info_title), watermarkIcon = RemixIcons.Info) {
                 GameInfoRow(
                     label = stringResource(R.string.game_profile_app_info_package),
                     value = selectedEntry.packageName,
@@ -497,44 +483,44 @@ private fun GameProfileDetailPane(
             }
         }
 
-        SectionCard(title = stringResource(R.string.game_profile_mode_label), watermarkIcon = Icons.Outlined.SportsEsports) {
+        SectionCard(title = stringResource(R.string.game_profile_mode_label), watermarkIcon = RemixIcons.SportsEsports) {
             GameModeSelector(
                 selected = profile.gameMode,
                 onSelect = { mode -> viewModel.onGameModeChange(mode, activity) },
             )
         }
 
-        SectionCard(title = stringResource(R.string.game_profile_category_cpu), watermarkIcon = Icons.Outlined.Memory) {
+        SectionCard(title = stringResource(R.string.game_profile_category_cpu), watermarkIcon = RemixIcons.Memory) {
             TweakSwitch(
                 label = stringResource(R.string.tweak_cpu_performance),
                 description = stringResource(R.string.tweak_cpu_performance_desc),
                 checked = profile.cpuPerformanceMode,
                 onCheckedChange = { checked -> viewModel.onCpuPerformanceModeChange(checked, activity) },
-                icon = Icons.Outlined.Speed,
+                icon = RemixIcons.Speed,
             )
             TweakSwitch(
                 label = stringResource(R.string.tweak_ram_priority),
                 description = stringResource(R.string.tweak_ram_priority_desc),
                 checked = profile.ramPriorityMode,
                 onCheckedChange = { checked -> viewModel.onRamPriorityModeChange(checked, activity) },
-                icon = Icons.Outlined.Memory,
+                icon = RemixIcons.Memory,
             )
         }
 
-        SectionCard(title = stringResource(R.string.game_profile_category_gpu), watermarkIcon = Icons.Outlined.DeveloperBoard) {
+        SectionCard(title = stringResource(R.string.game_profile_category_gpu), watermarkIcon = RemixIcons.DeveloperBoard) {
             TweakSwitch(
                 label = stringResource(R.string.tweak_gpu_performance),
                 description = stringResource(R.string.tweak_gpu_performance_desc),
                 checked = profile.gpuPerformanceMode,
                 onCheckedChange = { checked -> viewModel.onGpuPerformanceModeChange(checked, activity) },
-                icon = Icons.Outlined.DeveloperBoard,
+                icon = RemixIcons.DeveloperBoard,
             )
             TweakSwitch(
                 label = stringResource(R.string.tweak_thermal_throttle),
                 description = stringResource(R.string.tweak_thermal_throttle_desc),
                 checked = profile.thermalThrottleOverride,
                 onCheckedChange = { checked -> viewModel.onThermalThrottleOverrideChange(checked, activity) },
-                icon = Icons.Outlined.Thermostat,
+                icon = RemixIcons.Thermostat,
             )
 
             TweakSwitch(
@@ -542,24 +528,24 @@ private fun GameProfileDetailPane(
                 description = stringResource(R.string.tweak_gpu_rendering_priority_desc),
                 checked = profile.gpuRenderingPriority,
                 onCheckedChange = { checked -> viewModel.onGpuRenderingPriorityChange(checked, activity) },
-                icon = Icons.Outlined.Bolt,
+                icon = RemixIcons.Bolt,
             )
         }
 
-        SectionCard(title = stringResource(R.string.game_profile_category_system), watermarkIcon = Icons.Outlined.Build) {
+        SectionCard(title = stringResource(R.string.game_profile_category_system), watermarkIcon = RemixIcons.Build) {
             TweakSwitch(
                 label = stringResource(R.string.tweak_io_scheduler_boost),
                 description = stringResource(R.string.tweak_io_scheduler_boost_desc),
                 checked = profile.ioSchedulerBoost,
                 onCheckedChange = { checked -> viewModel.onIoSchedulerBoostChange(checked, activity) },
-                icon = Icons.Outlined.SdStorage,
+                icon = RemixIcons.SdStorage,
             )
             TweakSwitch(
                 label = stringResource(R.string.tweak_vm_heap_boost),
                 description = stringResource(R.string.tweak_vm_heap_boost_desc),
                 checked = profile.vmHeapBoost,
                 onCheckedChange = { checked -> viewModel.onVmHeapBoostChange(checked, activity) },
-                icon = Icons.Outlined.Memory,
+                icon = RemixIcons.Memory,
             )
         }
 
@@ -587,7 +573,7 @@ private fun GameIdentityCard(
     activeTweakCount: Int,
     totalTweakCount: Int,
 ) {
-    SectionCard(title = null, watermarkIcon = Icons.Outlined.Apps) {
+    SectionCard(title = null, watermarkIcon = RemixIcons.Apps) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 bitmap = entry.icon,

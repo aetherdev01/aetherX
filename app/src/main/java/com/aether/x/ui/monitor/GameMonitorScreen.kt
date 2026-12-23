@@ -1,5 +1,6 @@
 package com.aether.x.ui.monitor
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,7 +69,7 @@ fun GameMonitorScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SectionCard(title = str(R.string.game_monitor_game_monitor_otomatis), watermarkIcon = Icons.Outlined.MonitorHeart) {
+        SectionCard(title = str(R.string.game_monitor_game_monitor_otomatis), watermarkIcon = RemixIcons.MonitorHeart) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -115,7 +110,7 @@ fun GameMonitorScreen(
         }
 
         if (active != null) {
-            SectionCard(title = str(R.string.game_monitor_fps_sesi_aktif), watermarkIcon = Icons.Outlined.Speed) {
+            SectionCard(title = str(R.string.game_monitor_fps_sesi_aktif), watermarkIcon = RemixIcons.Speed) {
                 val fpsPoints = active.samples.mapNotNull { it.fps?.toFloat() }
                 RealtimeLineChart(
                     values = fpsPoints,
@@ -150,7 +145,7 @@ fun GameMonitorScreen(
             }
         }
 
-        SectionCard(title = str(R.string.game_monitor_riwayat_game), watermarkIcon = Icons.Outlined.History) {
+        SectionCard(title = str(R.string.game_monitor_riwayat_game), watermarkIcon = RemixIcons.History) {
             if (groupedSessions.isEmpty()) {
                 Text(
                     text = if (rootGranted) str(R.string.game_monitor_history_empty_root) else str(R.string.game_monitor_riwayat_masih_kosong_setelah_akses),
@@ -244,7 +239,7 @@ fun GameMonitorScreen(
                                             if (session.endedAtMs != null) {
                                                 IconButton(onClick = { sessionToDelete = session }) {
                                                     Icon(
-                                                        imageVector = Icons.Outlined.Delete,
+                                                        imageVector = RemixIcons.Delete,
                                                         contentDescription = str(R.string.game_monitor_hapus_rekaman, session.gameName),
                                                         tint = MaterialTheme.colorScheme.error,
                                                     )
@@ -334,7 +329,7 @@ private fun GameAppIcon(packageName: String, gameName: String) {
             )
         } else {
             Icon(
-                imageVector = Icons.Outlined.SportsEsports,
+                imageVector = RemixIcons.SportsEsports,
                 contentDescription = str(R.string.game_monitor_ikon, gameName),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(10.dp),

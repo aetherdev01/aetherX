@@ -1,5 +1,6 @@
 package com.aether.x.ui.membership
 
+import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -23,17 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.outlined.CardGiftcard
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -172,7 +162,7 @@ fun MembershipScreen(
         if (shown != MembershipUiStatus.ACTIVE) {
             SectionCard(
                 title = stringResource(R.string.membership_key_label),
-                watermarkIcon = Icons.Outlined.VpnKey,
+                watermarkIcon = RemixIcons.VpnKey,
                 modifier = Modifier.cardEnterAnimation(index = 1),
             ) {
 
@@ -201,9 +191,9 @@ fun MembershipScreen(
                         IconButton(onClick = { isKeyVisible = !isKeyVisible }) {
                             Icon(
                                 imageVector = if (isKeyVisible) {
-                                    Icons.Outlined.VisibilityOff
+                                    RemixIcons.VisibilityOff
                                 } else {
-                                    Icons.Outlined.Visibility
+                                    RemixIcons.Visibility
                                 },
                                 contentDescription = stringResource(
                                     if (isKeyVisible) {
@@ -283,7 +273,7 @@ fun MembershipScreen(
 
         SectionCard(
             title = stringResource(R.string.membership_benefits_title),
-            watermarkIcon = Icons.Outlined.CardGiftcard,
+            watermarkIcon = RemixIcons.CardGiftcard,
             modifier = Modifier.cardEnterAnimation(index = 2),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -311,7 +301,7 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
 
     SectionCard(
         title = stringResource(R.string.membership_pro_title),
-        watermarkIcon = Icons.Outlined.WorkspacePremium,
+        watermarkIcon = RemixIcons.WorkspacePremium,
         modifier = modifier,
     ) {
         MembershipPlanCard()
@@ -349,7 +339,7 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    imageVector = RemixIcons.OpenInNew,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
@@ -415,7 +405,7 @@ private fun MembershipPlanCard(modifier: Modifier = Modifier) {
 private fun BenefitRow(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Icon(
-            imageVector = Icons.Outlined.CheckCircle,
+            imageVector = RemixIcons.CheckCircle,
             contentDescription = null,
             tint = AccentGreen,
             modifier = Modifier.size(18.dp),

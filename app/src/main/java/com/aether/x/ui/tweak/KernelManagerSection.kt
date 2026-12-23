@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.ui.draw.clip
 
 import android.app.Activity
@@ -14,14 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryStd
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -85,7 +78,7 @@ fun KernelManagerSection(
             return@Column
         }
 
-        SectionCard(title = stringResource(R.string.kernel_manager_preset_section_title), watermarkIcon = Icons.Outlined.Tune) {
+        SectionCard(title = stringResource(R.string.kernel_manager_preset_section_title), watermarkIcon = RemixIcons.Tune) {
             Text(
                 text = stringResource(R.string.kernel_manager_preset_section_desc),
                 style = MaterialTheme.typography.bodySmall,
@@ -110,7 +103,7 @@ fun KernelManagerSection(
             ) {
                 PresetChip(
                     label = stringResource(R.string.kernel_preset_battery_saver),
-                    icon = Icons.Outlined.BatteryStd,
+                    icon = RemixIcons.BatteryStd,
                     loading = state.applyingPreset == KernelPreset.BATTERY_SAVER,
                     enabled = state.applyingPreset == null,
                     modifier = Modifier.weight(1f),
@@ -118,7 +111,7 @@ fun KernelManagerSection(
                 )
                 PresetChip(
                     label = stringResource(R.string.kernel_preset_balanced),
-                    icon = Icons.Outlined.Speed,
+                    icon = RemixIcons.Speed,
                     loading = state.applyingPreset == KernelPreset.BALANCED,
                     enabled = state.applyingPreset == null,
                     modifier = Modifier.weight(1f),
@@ -126,7 +119,7 @@ fun KernelManagerSection(
                 )
                 PresetChip(
                     label = stringResource(R.string.kernel_preset_performance),
-                    icon = Icons.Outlined.Bolt,
+                    icon = RemixIcons.Bolt,
                     loading = state.applyingPreset == KernelPreset.PERFORMANCE,
                     enabled = state.applyingPreset == null,
                     modifier = Modifier.weight(1f),
@@ -135,7 +128,7 @@ fun KernelManagerSection(
             }
         }
 
-        SectionCard(title = stringResource(R.string.kernel_manager_section_cpu), watermarkIcon = Icons.Outlined.Memory) {
+        SectionCard(title = stringResource(R.string.kernel_manager_section_cpu), watermarkIcon = RemixIcons.Memory) {
             Text(
                 text = str(R.string.kernel_manager_atur_governor_serta_batas_frekuensi),
                 style = MaterialTheme.typography.bodySmall,
@@ -164,7 +157,7 @@ fun KernelManagerSection(
         }
 
         state.gpu?.let { gpu ->
-            SectionCard(title = stringResource(R.string.kernel_manager_section_gpu), watermarkIcon = Icons.Outlined.DeveloperBoard) {
+            SectionCard(title = stringResource(R.string.kernel_manager_section_gpu), watermarkIcon = RemixIcons.DeveloperBoard) {
                 Text(
                     text = str(R.string.kernel_manager_kontrol_gpu_hanya_ditampilkan_saat),
                     style = MaterialTheme.typography.bodySmall,
@@ -219,7 +212,7 @@ private fun KernelManagerOverviewCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Memory,
+                    imageVector = RemixIcons.Memory,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(26.dp),
@@ -243,7 +236,7 @@ private fun KernelManagerOverviewCard(
             }
             IconButton(onClick = onRefresh, enabled = !state.loading) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = RemixIcons.Refresh,
                     contentDescription = stringResource(R.string.kernel_manager_refresh_cd),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -410,7 +403,7 @@ private fun GpuRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.DeveloperBoard,
+                imageVector = RemixIcons.DeveloperBoard,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -553,7 +546,7 @@ private fun PresetAdPromptDialog(
 ) {
     com.aether.x.ui.components.PopupDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Outlined.Bolt,
+        icon = RemixIcons.Bolt,
         title = stringResource(R.string.kernel_preset_quota_exhausted_title),
         message = stringResource(R.string.kernel_preset_quota_exhausted_desc, freeUsesPerDay),
         confirmLabel = stringResource(R.string.kernel_preset_watch_ad),

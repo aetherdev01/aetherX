@@ -1,7 +1,6 @@
 package com.aether.x.ui.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +85,7 @@ fun AdBlockGate(
 
     PopupDialog(
         onDismissRequest = onOpenMembership,
-        icon = Icons.Outlined.Block,
+        icon = RemixIcons.Block,
         iconTint = AccentAmber,
         title = str(R.string.ad_block_gate_pemblokir_iklan_terdeteksi),
         message = str(R.string.ad_block_gate_aetherx_versi_gratis_didukung_iklan) +

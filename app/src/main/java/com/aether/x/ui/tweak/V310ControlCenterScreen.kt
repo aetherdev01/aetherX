@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,16 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -174,7 +165,7 @@ fun V310ControlCenterScreen(
             )
         }
 
-        SectionCard(title = str(R.string.v310_control_center_kompatibilitas_perangkat), watermarkIcon = Icons.Outlined.Devices) {
+        SectionCard(title = str(R.string.v310_control_center_kompatibilitas_perangkat), watermarkIcon = RemixIcons.Devices) {
             CompatibilityRow(str(R.string.v310_control_center_perangkat), "${Build.MANUFACTURER} ${Build.MODEL}")
             CompatibilityRow("SoC", "$socManufacturer · $socModel")
             CompatibilityRow("Android", str(R.string.v310_control_center_api, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
@@ -188,7 +179,7 @@ fun V310ControlCenterScreen(
             }
         }
 
-        SectionCard(title = str(R.string.v310_control_center_riwayat_tweak), watermarkIcon = Icons.Outlined.History) {
+        SectionCard(title = str(R.string.v310_control_center_riwayat_tweak), watermarkIcon = RemixIcons.History) {
             Text(str(R.string.v310_control_center_riwayat_lokal_menyimpan_perubahan_yang), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             if (history.isEmpty()) {
                 Text(str(R.string.v310_control_center_belum_ada_riwayat_perubahan), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -205,14 +196,14 @@ fun V310ControlCenterScreen(
             ) { Text(str(R.string.v310_control_center_hapus_riwayat)) }
         }
 
-        SectionCard(title = str(R.string.v310_control_center_cadangan_profil_game), watermarkIcon = Icons.Outlined.Backup) {
+        SectionCard(title = str(R.string.v310_control_center_cadangan_profil_game), watermarkIcon = RemixIcons.Backup) {
             Text(str(R.string.v310_control_center_cadangkan_atau_pindahkan_profil_game), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LiquidOutlinedButton(
                     onClick = { exportProfiles.launch("AetherX_game_profiles.json") },
                     modifier = Modifier.weight(1f),
                 ) {
-                    androidx.compose.material3.Icon(Icons.Outlined.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    androidx.compose.material3.Icon(RemixIcons.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(str(R.string.v310_control_center_ekspor))
                 }
@@ -220,7 +211,7 @@ fun V310ControlCenterScreen(
                     onClick = { importProfiles.launch(arrayOf("application/json", "text/plain")) },
                     modifier = Modifier.weight(1f),
                 ) {
-                    androidx.compose.material3.Icon(Icons.Outlined.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    androidx.compose.material3.Icon(RemixIcons.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(str(R.string.v310_control_center_impor))
                 }
@@ -248,7 +239,7 @@ private fun HistoryRow(item: TweakHistoryEntry) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             androidx.compose.material3.Icon(
-                imageVector = if (item.success) Icons.Outlined.CheckCircle else Icons.Outlined.RestartAlt,
+                imageVector = if (item.success) RemixIcons.CheckCircle else RemixIcons.RestartAlt,
                 contentDescription = null,
                 tint = if (item.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(16.dp),

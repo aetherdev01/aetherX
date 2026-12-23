@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.icons.RemixIcons
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -19,13 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -149,13 +143,13 @@ fun GameLibraryScreen(
             )
         }
 
-        SectionCard(title = str(R.string.game_library_temukan_game), watermarkIcon = Icons.Outlined.Search) {
+        SectionCard(title = str(R.string.game_library_temukan_game), watermarkIcon = RemixIcons.Search) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
                 placeholder = { Text(str(R.string.game_library_cari_nama_atau_package_game)) },
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -198,7 +192,7 @@ fun GameLibraryScreen(
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
-            shownGames.isEmpty() -> SectionCard(title = null, watermarkIcon = Icons.Outlined.Apps) {
+            shownGames.isEmpty() -> SectionCard(title = null, watermarkIcon = RemixIcons.Apps) {
                 Text(
                     text = when {
                         filter == LibraryFilter.FAVORITES -> str(R.string.game_library_belum_ada_favorit_tekan_ikon)
@@ -283,20 +277,20 @@ fun GameLibraryScreen(
                                     },
                                     modifier = Modifier.size(38.dp),
                                 ) {
-                                    Icon(Icons.Outlined.PlayArrow, contentDescription = str(R.string.game_library_mainkan, game.label), tint = MaterialTheme.colorScheme.primary)
+                                    Icon(RemixIcons.PlayArrow, contentDescription = str(R.string.game_library_mainkan, game.label), tint = MaterialTheme.colorScheme.primary)
                                 }
                                 IconButton(
                                     onClick = { onConfigureGame(game.packageName) },
                                     modifier = Modifier.size(38.dp),
                                 ) {
-                                    Icon(Icons.Outlined.Tune, contentDescription = str(R.string.game_library_atur_profil, game.label), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(RemixIcons.Tune, contentDescription = str(R.string.game_library_atur_profil, game.label), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 IconButton(
                                     onClick = { toggleFavorite(game.packageName) },
                                     modifier = Modifier.size(38.dp),
                                 ) {
                                     Icon(
-                                        imageVector = if (game.packageName in favorites) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                                        imageVector = if (game.packageName in favorites) RemixIcons.FavoriteFill else RemixIcons.FavoriteBorder,
                                         contentDescription = if (game.packageName in favorites) str(R.string.game_library_hapus_dari_favorit) else str(R.string.game_library_tambahkan_ke_favorit),
                                         tint = if (game.packageName in favorites) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

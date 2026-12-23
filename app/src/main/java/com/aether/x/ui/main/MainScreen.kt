@@ -1,11 +1,9 @@
 package com.aether.x.ui.main
 
+import com.aether.x.ui.icons.RemixIcons
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -20,11 +18,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SpaceDashboard
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -152,10 +145,10 @@ fun MainScreen(
     val tabAccent = MaterialTheme.colorScheme.primary
     val navBarItems = remember(dashboardLabel, tweakLabel, gameLabel, settingsLabel, tabAccent) {
         listOf(
-            AetherNavItem(Icons.Outlined.SpaceDashboard, dashboardLabel, tabAccent),
-            AetherNavItem(Icons.Outlined.Tune, tweakLabel, tabAccent),
-            AetherNavItem(Icons.Outlined.SportsEsports, gameLabel, tabAccent),
-            AetherNavItem(Icons.Outlined.Settings, settingsLabel, tabAccent),
+            AetherNavItem(RemixIcons.SpaceDashboard, dashboardLabel, tabAccent, RemixIcons.SpaceDashboardFill),
+            AetherNavItem(RemixIcons.Tune, tweakLabel, tabAccent, RemixIcons.TuneFill),
+            AetherNavItem(RemixIcons.SportsEsports, gameLabel, tabAccent, RemixIcons.SportsEsportsFill),
+            AetherNavItem(RemixIcons.Settings, settingsLabel, tabAccent, RemixIcons.SettingsFill),
         )
     }
 
@@ -218,10 +211,10 @@ fun MainScreen(
                         contentPadding = padding,
                         onManageAccess = onManageAccess,
                         header = {
-                            SettingsLink(Icons.Outlined.WorkspacePremium, membershipLabel) {
+                            SettingsLink(RemixIcons.WorkspacePremium, membershipLabel) {
                                 settingsPage = SettingsPage.MEMBERSHIP
                             }
-                            SettingsLink(Icons.Outlined.Info, aboutLabel) { settingsPage = SettingsPage.ABOUT }
+                            SettingsLink(RemixIcons.Info, aboutLabel) { settingsPage = SettingsPage.ABOUT }
                         },
                     )
                 }
@@ -237,7 +230,7 @@ private fun SettingsLink(icon: ImageVector, title: String, onClick: () -> Unit) 
         ListItem(
             headlineContent = { Text(title) },
             leadingContent = { Icon(icon, contentDescription = null) },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, contentDescription = null) },
+            trailingContent = { Icon(RemixIcons.ChevronRight, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
