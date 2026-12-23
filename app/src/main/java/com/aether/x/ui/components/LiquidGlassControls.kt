@@ -547,7 +547,7 @@ fun LiquidSlider(
                             if (!movedHorizontally) {
                                 val dx = change.position.x - down.position.x
                                 val dy = change.position.y - down.position.y
-                                val slop = viewConfiguration.touchSlop
+                                val slop = viewConfiguration.touchSlop / 2f
                                 if (kotlin.math.abs(dy) > slop && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
                                     cancelledForVerticalScroll = true
                                     break
@@ -574,7 +574,6 @@ fun LiquidSlider(
                     translationX = (-size.width / 2f + trackWidth * dampedDragAnimation.progress)
                         .fastCoerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) * if (isLtr) 1f else -1f
                 }
-                .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(
                         backdrop,
