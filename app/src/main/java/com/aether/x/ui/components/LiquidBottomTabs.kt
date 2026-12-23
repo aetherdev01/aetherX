@@ -4,6 +4,8 @@
  */
 package com.aether.x.ui.components
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -95,7 +97,7 @@ private const val PANEL_RETURN_DAMPING = 1f
 private const val PANEL_RETURN_STIFFNESS = 300f
 
 // Lompatan berantai untuk perpindahan tab jauh agar animasi tidak melesat tiba-tiba.
-private const val FAR_DIRECT_MAX_TABS = 2.0f
+private const val FAR_DIRECT_MAX_TABS = 16f
 private const val FAR_HOP_TABS = 1.2f
 private const val FAR_HOP_HANDOFF = 0.6f
 private const val FAR_HOP_TIMEOUT_MS = 450L
@@ -208,6 +210,7 @@ fun LiquidBottomTabs(
             mutableIntStateOf(selectedTabReader().fastCoerceIn(0, tabsCount - 1))
         }
         val drag = remember { TabDragState() }
+        var selectJob by remember { mutableStateOf<Job?>(null) }
         val capsuleTravel = remember(animationScope) { CapsuleTravel(animationScope) }
 
         val dampedDragAnimation = remember(animationScope, tabsCount, isLtr) {
@@ -238,7 +241,13 @@ fun LiquidBottomTabs(
                             spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f),
                         )
                     }
-                    if (changed || isTap) onTabSelectedState.value(targetIndex)
+                    if (changed || isTap) {
+                        selectJob?.cancel()
+                        selectJob = animationScope.launch {
+                            if (isTap && changed) delay(140)
+                            onTabSelectedState.value(targetIndex)
+                        }
+                    }
                 },
                 onDrag = { _, dragAmount ->
                     val width = tabWidthState.value.coerceAtLeast(1f)
@@ -283,23 +292,6 @@ fun LiquidBottomTabs(
         val isLtrState = rememberUpdatedState(isLtr)
         val panelOffsetState = rememberUpdatedState(panelOffset)
 
-        // Radial highlight bergerak tepat di atas kapsul, seperti InteractiveHighlight di source.
-        val interactiveHighlight = remember(animationScope) {
-            InteractiveHighlight(
-                animationScope = animationScope,
-                position = { size, _ ->
-                    val width = tabWidthState.value
-                    val panelShift = panelOffsetState.value
-                    val centerX = if (isLtrState.value) {
-                        (dampedDragAnimation.value + 0.5f) * width + panelShift
-                    } else {
-                        size.width - (dampedDragAnimation.value + 0.5f) * width + panelShift
-                    }
-                    androidx.compose.ui.geometry.Offset(centerX, size.height / 2f)
-                },
-            )
-        }
-
         // 1) Base glass: panel penuh memakai refraksi lens secara permanen; tanpa blur.
         CompositionLocalProvider(
             LocalLiquidBottomTabScale provides { 1f },
@@ -327,7 +319,6 @@ fun LiquidBottomTabs(
                             drawRect(palette.accent.copy(alpha = 0.012f))
                         },
                     )
-                    .then(interactiveHighlight.modifier)
                     .height(barHeight)
                     .fillMaxWidth()
                     .padding(4.dp)
@@ -364,8 +355,8 @@ fun LiquidBottomTabs(
                             Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
                         },
                         onDrawSurface = {
-                            drawRect(containerBrush)
-                            drawRect(palette.accent.copy(alpha = 0.015f))
+                            // Tipis saja supaya isi di dalam kapsul tetap bening.
+                            drawRect(containerBrush, alpha = 0.2f)
                         },
                     )
                     .height(capsuleHeight)
@@ -395,11 +386,11 @@ fun LiquidBottomTabs(
                         // Idle: blur is confined to the selected capsule. While pressed/sliding,
                         // the blur fades out so the capsule becomes transparent. Lens parameters
                         // and chromatic aberration remain exactly as before.
-                        val idleBlur = 12.dp.toPx() * (1f - progress)
+                        val idleBlur = 4.dp.toPx() * (1f - progress)
                         if (idleBlur > 0.5f) blur(idleBlur)
                         lens(
-                            10.dp.toPx() * progress,
-                            14.dp.toPx() * progress,
+                            12.dp.toPx() * progress,
+                            20.dp.toPx() * progress,
                             chromaticAberration = true,
                         )
                     },
@@ -407,13 +398,13 @@ fun LiquidBottomTabs(
                         Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
                     },
                     shadow = {
-                        Shadow(alpha = dampedDragAnimation.pressProgress)
+                        Shadow(alpha = 0f)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
                         InnerShadow(
                             radius = 8.dp * progress,
-                            alpha = progress,
+                            alpha = progress * 0.25f,
                         )
                     },
                     layerBlock = {
@@ -427,8 +418,7 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
                         val idleTint = if (palette.isDark) Color.White else Color.Black
-                        drawRect(idleTint.copy(alpha = 0.10f), alpha = 1f - progress)
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                        drawRect(idleTint.copy(alpha = 0.08f), alpha = 1f - progress)
                     },
                 )
                 .height(capsuleHeight)
@@ -450,8 +440,7 @@ fun LiquidBottomTabs(
                     .height(barHeight)
                     .fillMaxWidth()
                     .padding(4.dp)
-                    .then(dampedDragAnimation.modifier)
-                    .then(interactiveHighlight.gestureModifier),
+                    .then(dampedDragAnimation.modifier),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
