@@ -1,5 +1,7 @@
 package com.aether.x.ui.main
 
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.SportsEsports
@@ -171,11 +173,14 @@ fun MainScreen(
     )
 
     AetherBackground {
+    // Konten layar direkam supaya kaca navbar bisa mem-blur isi di belakangnya.
+    val contentBackdrop = rememberLayerBackdrop()
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
             AetherBottomNavBar(
                 items = navBarItems,
+                contentBackdrop = contentBackdrop,
                 selectedIndex = navItems.indexOf(selectedTab),
                 onSelect = { index ->
                     val tab = navItems[index]
@@ -187,7 +192,7 @@ fun MainScreen(
         },
     ) { padding ->
         AnimatedContent(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
             targetState = selectedTab to settingsPage,
             transitionSpec = {
                 fadeIn(tween(if (reduceMotion) 70 else 95)) togetherWith fadeOut(tween(if (reduceMotion) 60 else 70))
