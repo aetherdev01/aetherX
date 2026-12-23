@@ -29,7 +29,7 @@ class AetherXApp : Application() {
             Shell.setDefaultBuilder(
                 Shell.Builder.create()
                     .setFlags(Shell.FLAG_REDIRECT_STDERR)
-                    .setTimeout(10)
+                    .setTimeout(30)
             )
         }
 

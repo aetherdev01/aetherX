@@ -1,5 +1,15 @@
 package com.aether.x.ui.dashboard
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Warning
+import com.aether.x.core.permission.PrivilegeManager
+import com.topjohnwu.superuser.Shell
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +62,6 @@ import com.aether.x.R
 import com.aether.x.core.apps.InstalledGameEntry
 import com.aether.x.core.device.DeviceInfoSnapshot
 import com.aether.x.core.device.toGbLabel
-import com.aether.x.ui.components.aetherCardSurface
 
 /** AetherX glass dashboard: compact device hero, status, quick controls and live device facts. */
 @Composable
@@ -88,21 +97,8 @@ fun KernelStyleDashboard(
                 Text(stringResource(R.string.dashboard_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(deviceName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(5.dp))
+                RootStatusCard(rootGranted)
                 HeroGlassCard {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).aetherCardSurface(RoundedCornerShape(16.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(stringResource(R.string.dashboard_device_status), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(deviceName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        StatusPill(rootGranted)
-                    }
-                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         HeroMetric(
                             Modifier.weight(1f), stringResource(R.string.dashboard_memory),
@@ -198,7 +194,7 @@ fun KernelStyleDashboard(
 @Composable
 private fun HeroGlassCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().aetherCardSurface(RoundedCornerShape(26.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().homeCard(RoundedCornerShape(26.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )
@@ -207,22 +203,48 @@ private fun HeroGlassCard(content: @Composable androidx.compose.foundation.layou
 @Composable
 private fun GlassPanel(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().aetherCardSurface(RoundedCornerShape(22.dp)).padding(horizontal = 15.dp, vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().homeCard(RoundedCornerShape(22.dp)).padding(horizontal = 15.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp), content = content,
     )
 }
 
 @Composable
-private fun StatusPill(rootGranted: Boolean) {
-    val color = if (rootGranted) Color(0xFF49D6A1) else MaterialTheme.colorScheme.onSurfaceVariant
-    Box(Modifier.clip(CircleShape).aetherCardSurface(CircleShape).padding(horizontal = 10.dp, vertical = 7.dp)) {
-        Text(stringResource(if (rootGranted) R.string.dashboard_root_active else R.string.dashboard_root_limited), color = color, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+private fun RootStatusCard(rootGranted: Boolean) {
+    val unknown = stringResource(R.string.dashboard_root_manager_unknown)
+    val manager by produceState(initialValue = "", rootGranted) {
+        value = if (!rootGranted) "" else withContext(Dispatchers.IO) {
+            val raw = runCatching { Shell.cmd("su -v").exec().out.firstOrNull() }.getOrNull().orEmpty()
+            val name = listOf("Magisk", "KernelSU", "APatch").firstOrNull { raw.contains(it, ignoreCase = true) }
+            if (name == null) unknown else "$name · ${raw.substringBefore(':')}"
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val container = if (rootGranted) colors.primaryContainer else colors.errorContainer
+    val tint = if (rootGranted) colors.primary else colors.error
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(container, colors.surface)))
+            .clickable(enabled = !rootGranted) { PrivilegeManager.requestRoot() }
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(if (rootGranted) Icons.Outlined.CheckCircle else Icons.Outlined.Warning, null, tint = tint, modifier = Modifier.size(36.dp))
+        Column {
+            Text(
+                stringResource(if (rootGranted) R.string.dashboard_root_active else R.string.dashboard_root_limited),
+                style = MaterialTheme.typography.titleMedium, color = colors.onSurface,
+            )
+            if (manager.isNotEmpty()) Text(manager, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
     }
 }
 
 @Composable
 private fun HeroMetric(modifier: Modifier, label: String, value: String, detail: String, progress: Float?) {
-    Column(modifier = modifier.clip(RoundedCornerShape(16.dp)).aetherCardSurface(RoundedCornerShape(16.dp)).padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier.clip(RoundedCornerShape(16.dp)).homeCard(RoundedCornerShape(16.dp)).padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -242,11 +264,11 @@ private fun SectionHeading(title: String, subtitle: String) {
 private fun ActionTile(modifier: Modifier, title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, enabled: Boolean = true) {
     val alpha = if (enabled) 1f else 0.48f
     Row(
-        modifier = modifier.height(76.dp).clip(RoundedCornerShape(19.dp)).aetherCardSurface(RoundedCornerShape(19.dp)).clickable(enabled, onClick = onClick).padding(horizontal = 11.dp, vertical = 10.dp),
+        modifier = modifier.height(76.dp).clip(RoundedCornerShape(19.dp)).homeCard(RoundedCornerShape(19.dp)).clickable(enabled, onClick = onClick).padding(horizontal = 11.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).aetherCardSurface(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).homeCard(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha), modifier = Modifier.size(19.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -270,7 +292,7 @@ private fun InfoLine(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
 
 @Composable
 private fun MetricTile(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, detail: String) {
-    Column(modifier.clip(RoundedCornerShape(19.dp)).aetherCardSurface(RoundedCornerShape(19.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier.clip(RoundedCornerShape(19.dp)).homeCard(RoundedCornerShape(19.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -279,3 +301,7 @@ private fun MetricTile(modifier: Modifier, icon: androidx.compose.ui.graphics.ve
         Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+@Composable
+private fun Modifier.homeCard(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    clip(shape).background(MaterialTheme.colorScheme.surface)

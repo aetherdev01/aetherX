@@ -14,7 +14,7 @@ keduanya SENGAJA didesain "tidak mengganggu":
   `BuildPropViewModel`, `KernelManagerViewModel`, `SettingsViewModel`
   (toggle enable/disable crosshair & FPS monitor), dan `AppManagerViewModel`
   (freeze/unfreeze, force stop, clear cache), tampil SETELAH aksi selesai
-  dan berhasil (bukan sebelum/memblokir), dibatasi cooldown 1 menit antar
+  dan berhasil (bukan sebelum/memblokir), dibatasi cooldown 60 detik antar
   tampilan (cooldown dibagi lintas semua titik pemasangan, bukan per fitur).
   Dikecualikan dengan sengaja: sub-slider kosmetik (warna/ukuran/opacity
   crosshair, style FPS monitor), search field, dan seluruh

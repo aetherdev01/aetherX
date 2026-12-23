@@ -11,26 +11,14 @@ import com.aether.x.data.AppFont
 
 /** SF Pro Text is used for body copy, controls, labels, and compact UI. */
 val SFProTextFamily = FontFamily(
-    Font(R.font.sf_pro_text_light, FontWeight.Light),
-    Font(R.font.sf_pro_text_regular, FontWeight.Normal),
-    Font(R.font.sf_pro_text_medium, FontWeight.Medium),
-    Font(R.font.sf_pro_text_semibold, FontWeight.SemiBold),
-    Font(R.font.sf_pro_text_bold, FontWeight.Bold),
-    Font(R.font.sf_pro_text_heavy, FontWeight.ExtraBold),
-    Font(R.font.sf_pro_text_heavy, FontWeight.Black),
+    Font(R.font.suisse_intl_regular, FontWeight.Normal),
+    Font(R.font.suisse_intl_medium, FontWeight.Medium),
 )
 
 /** SF Pro Display is used for larger headings and title hierarchy. */
 val SFProDisplayFamily = FontFamily(
-    Font(R.font.sf_pro_display_ultralight, FontWeight.ExtraLight),
-    Font(R.font.sf_pro_display_thin, FontWeight.Thin),
-    Font(R.font.sf_pro_display_light, FontWeight.Light),
-    Font(R.font.sf_pro_display_regular, FontWeight.Normal),
-    Font(R.font.sf_pro_display_medium, FontWeight.Medium),
-    Font(R.font.sf_pro_display_semibold, FontWeight.SemiBold),
-    Font(R.font.sf_pro_display_bold, FontWeight.Bold),
-    Font(R.font.sf_pro_display_heavy, FontWeight.ExtraBold),
-    Font(R.font.sf_pro_display_black, FontWeight.Black),
+    Font(R.font.suisse_intl_regular, FontWeight.Normal),
+    Font(R.font.suisse_intl_medium, FontWeight.Medium),
 )
 
 /**

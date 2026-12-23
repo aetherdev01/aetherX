@@ -55,6 +55,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onManageAccess: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(),
+    header: @Composable () -> Unit = {},
 ) {
     val prefs by viewModel.state.collectAsStateWithLifecycle()
     var overlayGranted by remember { mutableStateOf(viewModel.canDrawOverlays()) }
@@ -103,6 +104,8 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        header()
 
         SettingsGroupLabel(stringResource(R.string.settings_group_language))
         LanguageSettingsSection(modifier = Modifier.cardEnterAnimation(index = 0))

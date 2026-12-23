@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aether.x.AetherXApp
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.DeviceId
 import com.aether.x.data.DeviceRegistry
@@ -79,6 +80,19 @@ class SplashViewModel(application: Application) : AndroidViewModel(application) 
     private fun runStartupSequence() {
         viewModelScope.launch {
             val cachedUserId = preferences.getSyncedUserId()
+
+            // User lama langsung masuk; sinkronisasi lanjut di scope aplikasi.
+            // Token FCM sudah disinkronkan oleh AetherXApp.onCreate().
+            if (cachedUserId != null) {
+                AetherXApp.launchInAppScope {
+                    runCatching {
+                        val id = userIdRepository.resolveUserIdentity(forceRemoteCheck = true)?.userId
+                        if (id != null) deviceRegistry.recordDeviceLogin(id)
+                    }
+                }
+                _state.value = _state.value.copy(progress = 1f, finished = true)
+                return@launch
+            }
 
             // This server-only read makes the first splash stage a real network request,
             // not just a label shown while the UI waits locally.

@@ -1,5 +1,16 @@
 package com.aether.x.ui.main
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.fillMaxWidth
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -37,25 +48,24 @@ import com.aether.x.R
 import com.aether.x.ui.about.AboutScreen
 import com.aether.x.ui.components.AdBlockGate
 import com.aether.x.ui.components.AetherBackground
-import com.aether.x.ui.components.LocalBackdropHaze
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.membership.MembershipScreen
 import com.aether.x.ui.settings.SettingsScreen
 import com.aether.x.ui.tweak.TweakScreen
 import com.aether.x.ui.tweak.TweakViewModel
 import com.aether.x.ui.whatsnew.WhatsNewDialog
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
-private enum class MainTab { TWEAK, MEMBERSHIP, ABOUT, SETTINGS }
+private enum class MainTab { HOME, TWEAK, GAME, SETTINGS }
+
+private enum class SettingsPage { ROOT, MEMBERSHIP, ABOUT }
 
 @Composable
 fun MainScreen(
     onManageAccess: () -> Unit,
 ) {
-    var selectedTab by remember { mutableStateOf(MainTab.TWEAK) }
+    var selectedTab by remember { mutableStateOf(MainTab.HOME) }
+    var settingsPage by remember { mutableStateOf(SettingsPage.ROOT) }
 
     // Counter event, bukan Boolean, supaya setiap tap Dashboard dianggap
     // sebagai perintah baru—even ketika tab utama memang sudah Dashboard.
@@ -125,117 +135,105 @@ fun MainScreen(
     }
 
     val navItems = remember {
-        listOf(MainTab.TWEAK, MainTab.MEMBERSHIP, MainTab.ABOUT, MainTab.SETTINGS)
+        MainTab.entries.toList()
     }
 
     // stringResource() harus dipanggil di scope @Composable biasa, lalu dipakai
     // sebagai key remember supaya list tidak dibangun ulang di tiap recompose.
     val dashboardLabel = stringResource(R.string.nav_bottom_dashboard)
+    val tweakLabel = stringResource(R.string.nav_tab_tweak)
+    val gameLabel = stringResource(R.string.nav_tab_game)
     val membershipLabel = stringResource(R.string.nav_membership)
     val aboutLabel = stringResource(R.string.nav_about)
     val settingsLabel = stringResource(R.string.nav_settings)
 
-    // v3.6 — semua tab memakai satu warna aksen tema (sebelumnya empat warna
-    // berbeda yang terasa terlalu ramai). Dibaca di scope @Composable lalu
-    // dipakai sebagai key remember — remember { } tidak boleh membaca token tema.
     val tabAccent = MaterialTheme.colorScheme.primary
-    val navBarItems = remember(dashboardLabel, membershipLabel, aboutLabel, settingsLabel, tabAccent) {
+    val navBarItems = remember(dashboardLabel, tweakLabel, gameLabel, settingsLabel, tabAccent) {
         listOf(
             AetherNavItem(Icons.Outlined.SpaceDashboard, dashboardLabel, tabAccent),
-            AetherNavItem(Icons.Outlined.WorkspacePremium, membershipLabel, tabAccent),
-            AetherNavItem(Icons.Outlined.Info, aboutLabel, tabAccent),
+            AetherNavItem(Icons.Outlined.Tune, tweakLabel, tabAccent),
+            AetherNavItem(Icons.Outlined.SportsEsports, gameLabel, tabAccent),
             AetherNavItem(Icons.Outlined.Settings, settingsLabel, tabAccent),
         )
     }
 
+    BackHandler(enabled = selectedTab == MainTab.SETTINGS && settingsPage != SettingsPage.ROOT) {
+        settingsPage = SettingsPage.ROOT
+    }
+
     AdBlockGate(
         isMember = tweakState.isMembershipActive,
-        suppress = selectedTab == MainTab.MEMBERSHIP,
-        onOpenMembership = { selectedTab = MainTab.MEMBERSHIP },
+        suppress = selectedTab == MainTab.SETTINGS && settingsPage == SettingsPage.MEMBERSHIP,
+        onOpenMembership = {
+            selectedTab = MainTab.SETTINGS
+            settingsPage = SettingsPage.MEMBERSHIP
+        },
     )
 
     AetherBackground {
-    // Gunakan state Haze backdrop yang sudah disediakan AetherBackground.
-    // Jangan membuat HazeState/snapshot layar kedua untuk navbar: pada Dashboard,
-    // TweakScreen sudah mendaftarkan kontennya ke state ini untuk drawer.
-    val navHaze = LocalBackdropHaze.current
-    // Layer konten layar: dibaca kaca navbar agar elemen di belakangnya ikut ter-blur.
-    val contentBackdrop = rememberLayerBackdrop()
-    val navContentModifier = if (navHaze != null) {
-        Modifier.fillMaxSize().hazeSource(navHaze, zIndex = 1f)
-    } else {
-        Modifier
-    }
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            // Navbar selalu tampil (tidak lagi bersembunyi saat scroll).
             AetherBottomNavBar(
                 items = navBarItems,
                 selectedIndex = navItems.indexOf(selectedTab),
-                hazeState = navHaze,
-                contentBackdrop = contentBackdrop,
                 onSelect = { index ->
                     val tab = navItems[index]
-                    val changed = tab != selectedTab
                     selectedTab = tab
-                    if (tab == MainTab.TWEAK) {
-                        dashboardRequest++
-                    }
-                    if (changed) {
-                        val activity = context as? Activity
-                        if (activity != null) {
-                            scope.launch {
-                                AetherXApp.interstitialAdGate.onNavigation(
-                                    activity = activity,
-                                    isMember = tweakViewModel.state.value.isMembershipActive,
-                                )
-                            }
-                        }
-                    }
+                    settingsPage = SettingsPage.ROOT
+                    if (tab == MainTab.HOME) dashboardRequest++
                 },
             )
         },
     ) { padding ->
-        // Transisi antar tab: fade + geser tipis searah navigasi. Sengaja TANPA
-        // scale — scale memaksa seluruh layar di-raster ulang tiap frame dan
-        // terasa berat di perangkat mid-range.
         AnimatedContent(
-            modifier = Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
-            targetState = selectedTab,
+            modifier = Modifier.fillMaxSize(),
+            targetState = selectedTab to settingsPage,
             transitionSpec = {
-                if (reduceMotion) {
-                    fadeIn(tween(70)) togetherWith fadeOut(tween(60))
-                } else {
-                    // Fade-only page changes avoid translating and re-rasterizing a full screen.
-                    fadeIn(tween(95)) togetherWith fadeOut(tween(70))
-                }
+                fadeIn(tween(if (reduceMotion) 70 else 95)) togetherWith fadeOut(tween(if (reduceMotion) 60 else 70))
             },
             label = "mainTabContent",
-        ) { tab ->
+        ) { (tab, page) ->
             when (tab) {
-                MainTab.TWEAK -> TweakScreen(
-                    modifier = Modifier,
+                MainTab.HOME, MainTab.TWEAK, MainTab.GAME -> TweakScreen(
                     contentPadding = padding,
                     viewModel = tweakViewModel,
-                    dashboardRequest = dashboardRequest,
+                    dashboardRequest = if (tab == MainTab.HOME) dashboardRequest else 0,
                     onlineUserCount = onlineUserCount,
+                    startRoute = when (tab) {
+                        MainTab.TWEAK -> "TWEAK"
+                        MainTab.GAME -> "GAME_PROFILE"
+                        else -> "DASHBOARD"
+                    },
                 )
-                MainTab.MEMBERSHIP -> MembershipScreen(
-                    modifier = navContentModifier,
-                    contentPadding = padding,
-                )
-                MainTab.ABOUT -> AboutScreen(
-                    modifier = navContentModifier,
-                    contentPadding = padding,
-                )
-                MainTab.SETTINGS -> SettingsScreen(
-                    modifier = navContentModifier,
-                    contentPadding = padding,
-                    onManageAccess = onManageAccess,
-                )
+                MainTab.SETTINGS -> when (page) {
+                    SettingsPage.MEMBERSHIP -> MembershipScreen(contentPadding = padding)
+                    SettingsPage.ABOUT -> AboutScreen(contentPadding = padding)
+                    SettingsPage.ROOT -> SettingsScreen(
+                        contentPadding = padding,
+                        onManageAccess = onManageAccess,
+                        header = {
+                            SettingsLink(Icons.Outlined.WorkspacePremium, membershipLabel) {
+                                settingsPage = SettingsPage.MEMBERSHIP
+                            }
+                            SettingsLink(Icons.Outlined.Info, aboutLabel) { settingsPage = SettingsPage.ABOUT }
+                        },
+                    )
+                }
             }
         }
     }
+    }
+}
+
+@Composable
+private fun SettingsLink(icon: ImageVector, title: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(title) },
+            leadingContent = { Icon(icon, contentDescription = null) },
+            trailingContent = { Icon(Icons.Outlined.ChevronRight, contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
     }
 }

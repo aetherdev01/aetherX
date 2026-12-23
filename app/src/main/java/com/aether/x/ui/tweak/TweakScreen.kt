@@ -119,6 +119,7 @@ fun TweakScreen(
     viewModel: TweakViewModel = viewModel(),
     dashboardRequest: Int = 0,
     onlineUserCount: Int = -1,
+    startRoute: String = "DASHBOARD",
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val privilegeStatus by PrivilegeManager.status.collectAsStateWithLifecycle()
@@ -133,7 +134,7 @@ fun TweakScreen(
     val context = LocalContext.current
     val activity = context as? Activity
 
-    var selectedSubTab by remember { mutableStateOf(TweakSubTab.DASHBOARD) }
+    var selectedSubTab by remember { mutableStateOf(TweakSubTab.valueOf(startRoute)) }
 
     // Bottom tab Dashboard adalah perintah untuk kembali ke HOME/Dashboard,
     // bukan sekadar memilih MainTab.TWEAK. Saat user sedang berada di

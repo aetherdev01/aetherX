@@ -70,7 +70,7 @@ enum class FpsMonitorStyle { ROG, CLASSIC }
 data class AppPreferences(
     val onboardingCompleted: Boolean = false,
 
-    val darkModePref: DarkModePref = DarkModePref.DARK,
+    val darkModePref: DarkModePref = DarkModePref.LIGHT,
 
     val accentPreset: AccentPreset = AccentPreset.SKY,
     /** Optional user-selected ARGB accent; null means use the selected preset. */
@@ -227,7 +227,7 @@ class AetherXPreferences(private val context: Context) {
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
 
             darkModePref = runCatching { DarkModePref.valueOf(prefs[Keys.DARK_MODE] ?: "") }
-                .getOrDefault(DarkModePref.DARK),
+                .getOrDefault(DarkModePref.LIGHT),
             accentPreset = runCatching { AccentPreset.valueOf(prefs[Keys.ACCENT_PRESET] ?: "") }
                 .getOrDefault(AccentPreset.SKY),
             customAccentArgb = prefs[Keys.CUSTOM_ACCENT_ARGB],

@@ -2,11 +2,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="Theme.AetherX" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/aetherx_black</item>
+        <item name="android:windowBackground">@color/aetherx_window</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
     </style>
 
     <!-- FIX BUILD: ic_aetherx_mark_splash sudah dihapus dari project —
@@ -14,7 +14,7 @@
          (sama seperti values/themes.xml — lihat komentar di sana untuk
          alasan lengkap). -->
     <style name="Theme.AetherX.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/aetherx_brand_dark</item>
+        <item name="windowSplashScreenBackground">@color/aetherx_window</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/logo</item>
         <item name="postSplashScreenTheme">@style/Theme.AetherX</item>
     </style>

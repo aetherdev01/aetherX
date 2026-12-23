@@ -65,7 +65,7 @@ object PrivilegeManager {
             _status.update { it.copy(checkingRoot = true) }
             val granted = withContext(Dispatchers.IO) {
                 try {
-                    Shell.getShell().isRoot
+                    freshRootCheck()
                 } catch (t: Throwable) {
                     false
                 }
@@ -84,7 +84,7 @@ object PrivilegeManager {
             _status.update { it.copy(checkingRoot = true, rootRequestState = RequestState.REQUESTING) }
             val granted = withContext(Dispatchers.IO) {
                 try {
-                    Shell.getShell().isRoot
+                    freshRootCheck()
                 } catch (t: Throwable) {
                     false
                 }
@@ -105,6 +105,12 @@ object PrivilegeManager {
                 },
             )
         }
+    }
+
+    /** Buang shell non-root yang ter-cache supaya "cek ulang" benar-benar meminta su lagi. */
+    private fun freshRootCheck(): Boolean {
+        Shell.getCachedShell()?.let { if (!it.isRoot) runCatching { it.close() } }
+        return Shell.getShell().isRoot
     }
 
     fun getExecutor(): ShellExecutor? = if (status.value.rootGranted) RootShellExecutor() else null

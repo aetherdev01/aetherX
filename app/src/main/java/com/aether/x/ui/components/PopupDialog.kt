@@ -1,5 +1,14 @@
 package com.aether.x.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +106,7 @@ fun PopupDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp)
-                .glassPanel(MaterialTheme.shapes.extraLarge)
+                .popupCard()
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -154,7 +163,7 @@ fun PopupDialog(
             }
 
             if (confirmLabel != null && onConfirm != null) {
-                LiquidButton(
+                Button(
                     onClick = onConfirm,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -219,7 +228,7 @@ fun PopupDialogPanel(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 28.dp)
-                .glassPanel(MaterialTheme.shapes.extraLarge)
+                .popupCard()
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -281,4 +290,22 @@ fun PopupDialogPanel(
             }
         }
     }
+}
+
+/** Kartu pop up: masuk dengan scale + fade, latar solid dengan gradient tipis. */
+private fun Modifier.popupCard(): Modifier = composed {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(180)) }
+    val shape = MaterialTheme.shapes.extraLarge
+    val colors = MaterialTheme.colorScheme
+    this
+        .widthIn(max = 420.dp)
+        .graphicsLayer {
+            alpha = progress.value
+            scaleX = 0.92f + 0.08f * progress.value
+            scaleY = scaleX
+        }
+        .shadow(12.dp, shape)
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(colors.primaryContainer, colors.surface, colors.surface)))
 }

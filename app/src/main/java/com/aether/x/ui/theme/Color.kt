@@ -94,10 +94,10 @@ private fun Color.fit(backgrounds: List<Color>, min: Float, dark: Boolean): Colo
 }
 
 fun aetherPalette(dark: Boolean, preset: AccentPreset, customAccentArgb: Long? = null): AetherPalette {
-    val bg = if (dark) Color(0xFF0D0D11) else Color(0xFFF5F5F8)
+    val bg = if (dark) Color(0xFF0D0D11) else Color(0xFFF4F4F9)
     val surface = if (dark) Color(0xFF16161C) else Color(0xFFFFFFFF)
-    val surfaceAlt = if (dark) Color(0xFF1C1C24) else Color(0xFFF0F0F4)
-    val surfaceRaised = if (dark) Color(0xFF24242E) else Color(0xFFE9E9EF)
+    val surfaceAlt = if (dark) Color(0xFF1C1C24) else Color(0xFFEEEEF4)
+    val surfaceRaised = if (dark) Color(0xFF24242E) else Color(0xFFE8E8F0)
     val stroke = if (dark) Color(0xFF2E2E3A) else Color(0xFFDEDEE6)
     val textBackdrops = listOf(surface, bg, surfaceAlt, surfaceRaised)
 

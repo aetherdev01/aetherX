@@ -3,6 +3,7 @@
     <color name="aetherx_brand">#C97B45</color>
     <color name="aetherx_brand_dark">#15110F</color>
     <color name="aetherx_white">#ECDAD0</color>
+    <color name="aetherx_window">#FFFFFF</color>
     <color name="aetherx_black">#15110F</color>
     <color name="aetherx_surface_dark">#272322</color>
 </resources>

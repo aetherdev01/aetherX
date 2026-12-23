@@ -6,11 +6,11 @@
          (status bar, navigation bar, default background). AetherX default
          tampilan sekarang gelap ala tactical dashboard, bukan putih M3. -->
     <style name="Theme.AetherX" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/aetherx_black</item>
+        <item name="android:windowBackground">@color/aetherx_window</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
     </style>
 
     <!-- Cold-start splash screen, shown via androidx.core.splashscreen
@@ -21,7 +21,7 @@
          @drawable/logo.png (logo PNG 512x512 di res/drawable) sebagai
          source icon splash yang baru. -->
     <style name="Theme.AetherX.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/aetherx_black</item>
+        <item name="windowSplashScreenBackground">@color/aetherx_window</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/logo</item>
         <item name="postSplashScreenTheme">@style/Theme.AetherX</item>
     </style>
