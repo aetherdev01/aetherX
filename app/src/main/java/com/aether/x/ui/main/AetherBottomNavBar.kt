@@ -42,6 +42,7 @@ data class AetherNavItem(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val label: String,
     val accent: Color,
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector = icon,
 )
 
 /**
@@ -103,7 +104,7 @@ fun AetherBottomNavBar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(
-                                    imageVector = item.icon,
+                                    imageVector = if (index == selectedIndex) item.selectedIcon else item.icon,
                                     contentDescription = item.label,
                                     tint = palette.textSecondary.copy(alpha = 1f),
                                     modifier = Modifier.size(21.dp),
