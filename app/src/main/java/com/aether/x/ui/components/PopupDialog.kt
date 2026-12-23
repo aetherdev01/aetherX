@@ -1,13 +1,28 @@
 package com.aether.x.ui.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -99,15 +114,14 @@ fun PopupDialog(
             dismissOnBackPress = dismissOnBackPress,
             dismissOnClickOutside = dismissOnClickOutside,
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
         ),
     ) {
-        DialogWindowDim()
+        IosSheet(onDismissRequest, dismissOnClickOutside, modifier) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp)
-                .popupCard()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -184,6 +198,7 @@ fun PopupDialog(
                 }
             }
         }
+        }
     }
 }
 
@@ -221,15 +236,14 @@ fun PopupDialogPanel(
             dismissOnBackPress = dismissOnBackPress,
             dismissOnClickOutside = dismissOnClickOutside,
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
         ),
     ) {
-        DialogWindowDim()
+        IosSheet(onDismissRequest, dismissOnClickOutside, modifier) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp)
-                .popupCard()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
@@ -289,23 +303,72 @@ fun PopupDialogPanel(
                 }
             }
         }
+        }
     }
 }
 
-/** Kartu pop up: masuk dengan scale + fade, latar solid dengan gradient tipis. */
-private fun Modifier.popupCard(): Modifier = composed {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(180)) }
-    val shape = MaterialTheme.shapes.extraLarge
+
+/** Bottom sheet ala iOS: naik dari bawah, ada grabber, bisa ditarik turun untuk menutup. */
+@Composable
+private fun IosSheet(
+    onDismiss: () -> Unit,
+    dismissible: Boolean,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val enter = remember { Animatable(1f) }
+    var drag by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 420f)) }
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val colors = MaterialTheme.colorScheme
-    this
-        .widthIn(max = 420.dp)
-        .graphicsLayer {
-            alpha = progress.value
-            scaleX = 0.92f + 0.08f * progress.value
-            scaleY = scaleX
+    val scope = rememberCoroutineScope()
+    // Animasi turun dulu, baru tutup. Kalau sheet tidak ditutup pemanggil, naik lagi.
+    val close: () -> Unit = {
+        scope.launch {
+            enter.animateTo(1f, tween(180))
+            onDismiss()
+            delay(120)
+            drag = 0f
+            enter.animateTo(0f)
         }
-        .shadow(12.dp, shape)
-        .clip(shape)
-        .background(Brush.verticalGradient(listOf(colors.primaryContainer, colors.surface, colors.surface)))
+    }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(dismissible) { detectTapGestures { if (dismissible) close() } },
+        )
+        Column(
+            modifier = modifier
+                .statusBarsPadding()
+                .padding(top = 24.dp)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .graphicsLayer { translationY = enter.value * size.height + drag }
+                .clip(shape)
+                .background(colors.surface)
+                .pointerInput(Unit) { detectTapGestures { } }
+                .navigationBarsPadding()
+                .imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
+                        onDragStopped = { velocity ->
+                            if (dismissible && (drag > 160f || velocity > 1200f)) close() else drag = 0f
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.width(36.dp).height(5.dp).clip(CircleShape).background(colors.outlineVariant))
+            }
+            content()
+        }
+    }
 }

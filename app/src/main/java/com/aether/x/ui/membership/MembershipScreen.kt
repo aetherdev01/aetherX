@@ -318,11 +318,7 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
                 try {
                     context.startActivity(intent)
                 } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.membership_pro_open_failed),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    Unit
                 }
             },
             modifier = Modifier

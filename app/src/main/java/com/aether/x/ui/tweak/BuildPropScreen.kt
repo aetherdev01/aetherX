@@ -66,7 +66,6 @@ fun BuildPropScreen(
 
     androidx.compose.runtime.LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
         viewModel.consumeMessage()
     }
 

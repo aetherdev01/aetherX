@@ -389,11 +389,7 @@ private fun openUrl(context: Context, url: String) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.about_link_open_failed),
-                Toast.LENGTH_SHORT,
-            ).show()
+            Unit
         }
     }
 }

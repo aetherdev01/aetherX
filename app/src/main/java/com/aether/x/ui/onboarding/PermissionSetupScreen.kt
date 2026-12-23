@@ -116,7 +116,6 @@ fun PermissionSetupScreen(
                         context.getString(R.string.permission_feedback_root_in_progress)
                 }
             }
-            snackbarHostState.showSnackbar(message)
         }
     }
 

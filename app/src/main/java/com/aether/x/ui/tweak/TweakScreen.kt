@@ -142,7 +142,6 @@ fun TweakScreen(
 
     LaunchedEffect(state.message) {
         state.message?.let {
-            snackbarHostState.showSnackbar(it)
             viewModel.consumeMessage()
         }
     }

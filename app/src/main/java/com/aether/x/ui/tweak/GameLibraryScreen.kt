@@ -272,7 +272,7 @@ fun GameLibraryScreen(
                                     onClick = {
                                         scope.launch {
                                             val opened = GameLaunchTracker.launchAndTrack(appContext, game.packageName)
-                                            if (!opened) Toast.makeText(context, str(R.string.game_library_game_tidak_memiliki_aktivitas_untuk), Toast.LENGTH_SHORT).show()
+                                            if (!opened) Unit
                                         }
                                     },
                                     modifier = Modifier.size(38.dp),

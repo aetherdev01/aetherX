@@ -1,5 +1,6 @@
 package com.aether.x.ui.main
 
+import androidx.compose.animation.slideInVertically
 import com.aether.x.ui.icons.RemixIcons
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -188,7 +189,12 @@ fun MainScreen(
             modifier = Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
             targetState = selectedTab to settingsPage,
             transitionSpec = {
-                fadeIn(tween(if (reduceMotion) 70 else 95)) togetherWith fadeOut(tween(if (reduceMotion) 60 else 70))
+                if (reduceMotion) {
+                    fadeIn(tween(70)) togetherWith fadeOut(tween(60))
+                } else {
+                    (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(tween(280)) { it / 40 }) togetherWith
+                        fadeOut(tween(90))
+                }
             },
             label = "mainTabContent",
         ) { (tab, page) ->

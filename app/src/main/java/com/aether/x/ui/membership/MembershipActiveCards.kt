@@ -809,11 +809,7 @@ internal fun DeviceFingerprintCard(
                 IconButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(deviceId))
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.membership_device_id_copied),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        Unit
                     },
                 ) {
                     Icon(
