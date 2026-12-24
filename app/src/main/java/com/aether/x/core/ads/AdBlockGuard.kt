@@ -7,6 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * dianggap DIBLOKIR kalau resolve-nya gagal (NXDOMAIN) atau mengarah ke
  * alamat sink (0.0.0.0 / 127.x / ::), SEMENTARA host kontrol berhasil
  * resolve (artinya jaringan hidup — offline TIDAK dihitung sebagai blokir).
- * Perlu minimal [BLOCKED_THRESHOLD] host iklan terblokir supaya satu domain
+ * Semua host iklan Google harus terblokir supaya satu domain
  * yang kebetulan down tidak memicu positif palsu.
  *
  * Catatan: ini hanya DETEKSI. App tidak mengubah DNS/hosts/VPN milik user.
@@ -37,7 +38,6 @@ object AdBlockGuard {
     private val AD_HOSTS = listOf(
         "googleads.g.doubleclick.net",
         "pagead2.googlesyndication.com",
-        "config.unityads.unity3d.com",
     )
 
     private val CONTROL_HOSTS = listOf(
@@ -46,11 +46,19 @@ object AdBlockGuard {
     )
 
     private const val LOOKUP_TIMEOUT_MS = 3_500L
-    private const val BLOCKED_THRESHOLD = 2
+    private const val CONFIRM_DELAY_MS = 2_500L
 
     private enum class Lookup { OK, SINKHOLE, UNRESOLVED, TIMEOUT }
 
-    suspend fun check(): Result = withContext(Dispatchers.IO) {
+    /** Baru dianggap diblokir kalau dua pemeriksaan berturut-turut hasilnya sama. */
+    suspend fun check(): Result {
+        val first = probe()
+        if (!first.blocked) return first
+        delay(CONFIRM_DELAY_MS)
+        return probe()
+    }
+
+    private suspend fun probe(): Result = withContext(Dispatchers.IO) {
         coroutineScope {
             val control = CONTROL_HOSTS.map { host -> async { lookup(host) } }.awaitAll()
             // Jaringan tidak bisa dipastikan hidup -> jangan menuduh pemblokir iklan.
@@ -61,7 +69,7 @@ object AdBlockGuard {
             val blockedHosts = results
                 .filter { (_, r) -> r == Lookup.SINKHOLE || r == Lookup.UNRESOLVED }
                 .map { it.first }
-            Result(blocked = blockedHosts.size >= BLOCKED_THRESHOLD, blockedHosts = blockedHosts)
+            Result(blocked = blockedHosts.size == AD_HOSTS.size, blockedHosts = blockedHosts)
         }
     }
 

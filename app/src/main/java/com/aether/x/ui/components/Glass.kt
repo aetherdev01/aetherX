@@ -134,61 +134,8 @@ fun Modifier.glassPanel(
     /** Dipertahankan agar pemanggil lama tetap kompatibel. */
     tintAfterBlur: Boolean = true,
 ): Modifier {
-    val p = LocalAetherPalette.current
-    val style = LocalAetherStyle.current
-    val blurStrength = style.blur.coerceIn(0f, 1f)
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    val blurOn = blurStrength > 0.01f
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val sourceBackdrop = LocalAetherLiquidBackdrop.current
-    val backdrop = if (sourceBackdrop == null || LocalView.current.parent is DialogWindowProvider) {
-        rememberAetherLiquidBackdrop()
-    } else {
-        sourceBackdrop
-    }
-    val blurRadiusPx = with(density) {
-        (blurRadiusFor(blurStrength) * blurBoost).coerceAtMost(38f).dp.toPx()
-    }
-    val lensHeightPx = with(density) { GLASS_LENS_HEIGHT_DP.dp.toPx() }
-    val lensAmountPx = with(density) { GLASS_LENS_AMOUNT_DP.dp.toPx() }
-
-    val levelAlpha = liquidGlassTintAlpha(glass)
-    val floor = minAlpha.coerceIn(0.02f, 0.12f)
-    val top = if (blurOn) {
-        (levelAlpha * tintScale).coerceAtLeast(floor).coerceAtMost(0.94f)
-    } else {
-        0.30f + 0.67f * glass
-    }
-    val bottom = if (blurOn) {
-        (levelAlpha * 0.82f * tintScale).coerceAtLeast(floor * 0.82f).coerceAtMost(0.90f)
-    } else {
-        0.25f + 0.70f * glass
-    }
-    val tint = Brush.verticalGradient(
-        listOf(p.surface.copy(alpha = top), p.surface.copy(alpha = bottom)),
-    )
-    val rim = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (p.isDark) 0.18f else 0.90f),
-            p.stroke.copy(alpha = 0.60f),
-        ),
-    )
-
-    return this
-        // Clip before backdrop rendering to prevent lens/blur texture from bleeding
-        // into the rounded corners of dialogs and nested glass panels.
-        .clip(shape)
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (blurOn) blur(blurRadiusPx)
-                lens(lensHeightPx, lensAmountPx, chromaticAberration = true)
-            },
-            highlight = { Highlight.Default.copy(width = 1.dp, alpha = 0.28f) },
-            onDrawSurface = { drawRect(brush = tint) },
-        )
-        .border(1.dp, rim, shape)
+    // M3 murni: permukaan solid, tanpa blur/lens.
+    return this.clip(shape).background(LocalAetherPalette.current.surface)
 }
 
 /**

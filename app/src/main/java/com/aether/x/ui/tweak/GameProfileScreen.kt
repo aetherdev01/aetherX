@@ -475,7 +475,7 @@ private fun GameProfileDetailPane(
                 totalTweakCount = totalTweakCount,
             )
 
-            SectionCard(title = stringResource(R.string.game_profile_app_info_title), watermarkIcon = RemixIcons.Info) {
+            SectionCard(title = stringResource(R.string.game_profile_app_info_title), canCollapse = false, watermarkIcon = RemixIcons.Info) {
                 GameInfoRow(
                     label = stringResource(R.string.game_profile_app_info_package),
                     value = selectedEntry.packageName,

@@ -519,7 +519,7 @@ private fun CardChip() {
             .size(width = 40.dp, height = 30.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(
-                Brush.linearGradient(listOf(Color(0xFFF6DD94), Color(0xFFC9A24A))),
+                androidx.compose.ui.graphics.SolidColor(Color(0xFFDDB55F)),
             ),
     ) {
         Box(

@@ -1,5 +1,13 @@
 package com.aether.x.ui.main
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import com.aether.x.ui.components.LocalCollapsibleCards
 import com.aether.x.ui.theme.LocalAetherPalette
@@ -182,12 +190,30 @@ fun MainScreen(
     AetherBackground {
     // Konten layar direkam supaya kaca navbar bisa mem-blur isi di belakangnya.
     val contentBackdrop = rememberLayerBackdrop()
+    // Navbar sembunyi saat scroll ke bawah, muncul lagi saat scroll ke atas.
+    val barVisible = remember { mutableStateOf(true) }
+    val barScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y < -4f) barVisible.value = false
+                else if (consumed.y > 4f || available.y > 4f) barVisible.value = true
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(selectedTab, settingsPage) { barVisible.value = true }
+    val barHidden by animateFloatAsState(
+        targetValue = if (barVisible.value) 0f else 1f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
+        label = "navbarHide",
+    )
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
             AetherBottomNavBar(
                 items = navBarItems,
                 contentBackdrop = contentBackdrop,
+                modifier = Modifier.graphicsLayer { translationY = barHidden * (size.height + 48.dp.toPx()) },
                 selectedIndex = navItems.indexOf(selectedTab),
                 onSelect = { index ->
                     val tab = navItems[index]
@@ -199,7 +225,7 @@ fun MainScreen(
         },
     ) { padding ->
         AnimatedContent(
-            modifier = Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
+            modifier = Modifier.fillMaxSize().nestedScroll(barScroll).layerBackdrop(contentBackdrop),
             targetState = selectedTab to settingsPage,
             transitionSpec = {
                 if (reduceMotion) {
@@ -212,7 +238,10 @@ fun MainScreen(
             label = "mainTabContent",
         ) { (tab, page) ->
             when (tab) {
-                MainTab.HOME, MainTab.TWEAK, MainTab.GAME -> TweakScreen(
+                MainTab.HOME, MainTab.TWEAK, MainTab.GAME ->
+                    // Tweak & Game: tiap bagian tampil sebagai baris menu yang bisa dibuka.
+                    CompositionLocalProvider(LocalCollapsibleCards provides (tab != MainTab.HOME)) {
+                        TweakScreen(
                     contentPadding = padding,
                     viewModel = tweakViewModel,
                     dashboardRequest = if (tab == MainTab.HOME) dashboardRequest else 0,
@@ -223,6 +252,7 @@ fun MainScreen(
                         else -> "DASHBOARD"
                     },
                 )
+                    }
                 MainTab.SETTINGS -> CompositionLocalProvider(LocalCollapsibleCards provides true) {
                     when (page) {
                     SettingsPage.MEMBERSHIP -> MembershipScreen(contentPadding = padding)

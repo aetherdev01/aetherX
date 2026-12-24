@@ -53,10 +53,11 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     watermarkIcon: ImageVector? = null,
     accent: Color = MaterialTheme.colorScheme.primary,
+    canCollapse: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val collapsible = LocalCollapsibleCards.current && title != null
+    val collapsible = LocalCollapsibleCards.current && canCollapse && title != null
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
 
     Column(

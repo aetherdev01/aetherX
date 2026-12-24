@@ -143,7 +143,7 @@ fun GameLibraryScreen(
             )
         }
 
-        SectionCard(title = str(R.string.game_library_temukan_game), watermarkIcon = RemixIcons.Search) {
+        SectionCard(title = str(R.string.game_library_temukan_game), canCollapse = false, watermarkIcon = RemixIcons.Search) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
