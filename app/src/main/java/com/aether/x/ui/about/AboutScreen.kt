@@ -84,12 +84,12 @@ fun AboutScreen(
 @Composable
 private fun AboutPageHeading(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         Text(
             text = stringResource(R.string.nav_about),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -104,7 +104,7 @@ private fun AboutPageHeading(modifier: Modifier = Modifier) {
 @Composable
 private fun AboutBrandHero(versionName: String, modifier: Modifier = Modifier) {
     val palette = LocalAetherPalette.current
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(32.dp)
     val brush = androidx.compose.ui.graphics.SolidColor(palette.surface)
 
     Box(
@@ -112,16 +112,7 @@ private fun AboutBrandHero(versionName: String, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(shape)
             .background(brush)
-            .border(1.dp, palette.stroke.copy(alpha = 0.72f), shape),
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 0.dp, top = 0.dp)
-                .size(146.dp)
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = if (palette.isDark) 0.13f else 0.09f)),
-        )
         Column(
             modifier = Modifier.padding(Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -221,7 +212,7 @@ private fun AboutMaintainer(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .aetherCardSurface(shape = RoundedCornerShape(25.dp))
+                .aetherCardSurface(shape = RoundedCornerShape(32.dp))
                 .padding(Spacing.card),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),

@@ -254,100 +254,38 @@ fun PermissionSetupScreen(
 private fun SetupIntro(isEnglish: Boolean, rootGranted: Boolean) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(28.dp))
-            .padding(start = 19.dp, end = 19.dp, top = 20.dp, bottom = 19.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(colors.primary.copy(alpha = 0.13f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = RemixIcons.Bolt,
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = "AETHERX",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.4.sp,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = if (isEnglish) "DEVICE ACCESS CENTER" else "PUSAT AKSES PERANGKAT",
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 0.7.sp,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            SetupStatusPill(
-                text = if (rootGranted) {
-                    if (isEnglish) "READY" else "SIAP"
-                } else {
-                    if (isEnglish) "SETUP" else "PERSIAPAN"
-                },
-                positive = rootGranted,
-            )
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (isEnglish) "Setup" else "Persiapan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
             Text(
-                text = if (isEnglish) "Set up your access" else "Siapkan akses AetherX",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-            )
-            Text(
-                text = if (isEnglish) {
-                    "Connect the permissions AetherX needs for system controls, overlays, and background monitoring. You can review each item below."
-                } else {
-                    "Atur izin yang dibutuhkan AetherX untuk kontrol sistem, overlay, dan pemantauan latar belakang. Periksa setiap item di bawah ini."
-                },
+                if (isEnglish) "Allow the access AetherX needs. Check each item below."
+                else "Izinkan akses yang dibutuhkan AetherX. Periksa setiap item di bawah ini.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp))
-                .background(colors.primary.copy(alpha = 0.075f))
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        // Card status utama berwarna penuh, seperti card aksi di Thor.
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(colors.primary).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = if (rootGranted) RemixIcons.CheckCircle else RemixIcons.Shield,
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(18.dp),
-            )
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(colors.onPrimary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (rootGranted) RemixIcons.CheckCircle else RemixIcons.Shield, null, tint = colors.primary, modifier = Modifier.size(28.dp))
+            }
             Text(
-                text = if (isEnglish) {
-                    if (rootGranted) "Core access is connected" else "Root unlocks advanced system controls"
+                if (isEnglish) {
+                    if (rootGranted) "Core access is connected" else "Root unlocks advanced controls"
                 } else {
-                    if (rootGranted) "Akses utama sudah terhubung" else "Root membuka kontrol sistem lanjutan"
+                    if (rootGranted) "Akses utama sudah terhubung" else "Root membuka kontrol lanjutan"
                 },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
-                color = colors.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.onPrimary,
             )
         }
     }

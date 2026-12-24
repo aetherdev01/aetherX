@@ -305,7 +305,8 @@ fun LiquidBottomTabs(
                         shape = { Capsule() },
                         effects = {
                             vibrancy()
-                            lens(34.dp.toPx(), 34.dp.toPx())
+                            blur(14.dp.toPx())
+                            lens(20.dp.toPx(), 24.dp.toPx())
                         },
                         highlight = { Highlight.Default.copy(alpha = 0.7f) },
                         layerBlock = {
@@ -386,7 +387,8 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
-                        // Tanpa blur: ikon tetap tajam saat idle.
+                        // Idle: isi di belakang diblur. Ikon & label digambar di atasnya, jadi tetap tajam.
+                        blur(14.dp.toPx() * (1f - progress))
                         lens(
                             12.dp.toPx() * progress,
                             20.dp.toPx() * progress,

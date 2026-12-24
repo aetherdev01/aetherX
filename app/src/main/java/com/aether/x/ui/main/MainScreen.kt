@@ -82,6 +82,8 @@ fun MainScreen(
     onManageAccess: () -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
+    var gameAdvanced by remember { mutableStateOf(false) }
+    BackHandler(enabled = gameAdvanced && selectedTab == MainTab.GAME) { gameAdvanced = false }
     var settingsPage by remember { mutableStateOf(SettingsPage.ROOT) }
 
     // Counter event, bukan Boolean, supaya setiap tap Dashboard dianggap
@@ -238,7 +240,12 @@ fun MainScreen(
             label = "mainTabContent",
         ) { (tab, page) ->
             when (tab) {
-                MainTab.HOME, MainTab.TWEAK, MainTab.GAME ->
+                MainTab.GAME -> if (gameAdvanced) {
+                    TweakScreen(contentPadding = padding, viewModel = tweakViewModel, startRoute = "GAME_PROFILE")
+                } else {
+                    com.aether.x.ui.tweak.GameHubScreen(padding) { gameAdvanced = true }
+                }
+                MainTab.HOME, MainTab.TWEAK ->
                     // Tweak & Game: tiap bagian tampil sebagai baris menu yang bisa dibuka.
                     CompositionLocalProvider(LocalCollapsibleCards provides (tab != MainTab.HOME)) {
                         TweakScreen(

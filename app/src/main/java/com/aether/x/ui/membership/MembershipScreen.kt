@@ -116,7 +116,7 @@ fun MembershipScreen(
             .padding(
                 start = Spacing.screen,
                 end = Spacing.screen,
-                top = Spacing.md,
+                top = 32.dp,
                 bottom = Spacing.lg + contentPadding.calculateBottomPadding(),
             ),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -124,7 +124,7 @@ fun MembershipScreen(
         Column {
             Text(
                 text = stringResource(R.string.membership_headline),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
