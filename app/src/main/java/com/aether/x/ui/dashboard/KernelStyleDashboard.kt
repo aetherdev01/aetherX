@@ -68,6 +68,7 @@ fun KernelStyleDashboard(
     onOpenProfiles: () -> Unit,
     onOpenMonitor: () -> Unit,
     onOpenKernelManager: () -> Unit,
+    onOpenHealth: () -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: androidx.compose.ui.unit.Dp = 96.dp,
     resetKey: Int = 0,
@@ -115,6 +116,7 @@ fun KernelStyleDashboard(
                     ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_monitor), stringResource(if (rootGranted) R.string.dashboard_live_stats else R.string.dashboard_basic_stats), RemixIcons.MonitorHeart, onOpenMonitor)
                     ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_kernel_manager), stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required), RemixIcons.DeveloperBoard, onOpenKernelManager, enabled = rootGranted)
                 }
+                ActionTile(Modifier.fillMaxWidth(), stringResource(R.string.health_title), stringResource(R.string.health_desc), RemixIcons.BatteryChargingFull, onOpenHealth)
             }
         } }
 

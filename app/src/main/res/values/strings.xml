@@ -811,4 +811,6 @@
     <string name="dashboard_root_manager_unknown">Manager root tidak diketahui</string>
     <string name="nav_tab_tweak">Tweak</string>
     <string name="nav_tab_game">Game</string>
+    <string name="health_title">Kesehatan Perangkat</string>
+    <string name="health_desc">Baterai, suhu, dan tes ping tanpa root</string>
 </resources>

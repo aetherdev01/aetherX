@@ -811,4 +811,6 @@
     <string name="dashboard_root_manager_unknown">Unknown root manager</string>
     <string name="nav_tab_tweak">Tweak</string>
     <string name="nav_tab_game">Game</string>
+    <string name="health_title">Device Health</string>
+    <string name="health_desc">Battery, thermal, and ping test without root</string>
 </resources>

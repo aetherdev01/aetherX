@@ -249,6 +249,7 @@ fun TweakScreen(
                         onGameClick = dashboardViewModel::onGameClick,
                         onOpenTweaks = { selectedSubTab = TweakSubTab.TWEAK },
                         onOpenProfiles = { selectedSubTab = TweakSubTab.GAME_PROFILE },
+                        onOpenHealth = { selectedSubTab = TweakSubTab.DEVICE_HEALTH },
                         onOpenMonitor = { selectedSubTab = TweakSubTab.GAME_MONITOR },
                         onOpenKernelManager = { selectedSubTab = TweakSubTab.KERNEL_MANAGER },
                         modifier = Modifier
@@ -257,6 +258,11 @@ fun TweakScreen(
                         bottomPadding = contentPadding.calculateBottomPadding() + 88.dp,
                         resetKey = dashboardRequest,
                     )
+                    return@Column
+                }
+
+                if (selectedSubTab == TweakSubTab.DEVICE_HEALTH) {
+                    DeviceHealthScreen()
                     return@Column
                 }
 
@@ -504,7 +510,7 @@ private fun cpuGovernorLabel(governor: CpuGovernor): String = when (governor) {
     CpuGovernor.UNIVERSAL -> stringResource(R.string.tweak_cpu_governor_universal)
 }
 
-private enum class TweakSubTab { DASHBOARD, TWEAK, GAME_LIBRARY, GAME_PROFILE, GAME_MONITOR, V310_CENTER, KERNEL_MANAGER, APP_MANAGER, BUILD_PROP, ROOT_MONITOR, POWER, KERNEL_TOOLS, TERMINAL }
+private enum class TweakSubTab { DASHBOARD, TWEAK, GAME_LIBRARY, GAME_PROFILE, GAME_MONITOR, V310_CENTER, KERNEL_MANAGER, APP_MANAGER, BUILD_PROP, ROOT_MONITOR, POWER, KERNEL_TOOLS, TERMINAL, DEVICE_HEALTH }
 
 @Composable
 private fun TweakDrawerContent(
@@ -610,6 +616,9 @@ private fun TweakDrawerContent(
         DrawerSectionLabel("TOOLS")
         DrawerItem(str(R.string.tweak_pusat_kontrol), RemixIcons.Tune,
             selected == TweakSubTab.V310_CENTER, selectedColors) { onSelect(TweakSubTab.V310_CENTER) }
+
+        DrawerItem(str(R.string.health_title), RemixIcons.BatteryChargingFull,
+            selected == TweakSubTab.DEVICE_HEALTH, selectedColors) { onSelect(TweakSubTab.DEVICE_HEALTH) }
 
         if (showRootOnlyItems) {
             DrawerSectionLabel("ROOT TOOLS")
