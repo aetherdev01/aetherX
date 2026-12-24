@@ -96,16 +96,7 @@ fun Modifier.aetherCardSurface(
     val palette = LocalAetherPalette.current
     return this
         .clip(shape)
-        // Gradient aksen tipis: tetap ringan, tapi memberi warna untuk dibiaskan navbar kaca.
-        .background(
-            Brush.linearGradient(
-                listOf(
-                    accent.copy(alpha = 0.16f).compositeOver(palette.surface),
-                    accent.copy(alpha = 0.04f).compositeOver(palette.surface),
-                ),
-            ),
-        )
-        .border(1.dp, accent.copy(alpha = 0.22f), shape)
+        .background(palette.surface)
 }
 
 /** Legacy root HazeState retained for source compatibility with older panel callers. */
@@ -398,25 +389,7 @@ fun AetherBackground(
                 .hazeSource(cardHaze)
                 .hazeSource(backdropHaze, zIndex = 0f)
                 .background(bg)
-                .drawBehind {
-                    // Two static low-contrast light fields replace the full-screen grid,
-                    // scanline and intersection rendering. This keeps the background
-                    // visually dimensional without a continuously invalidated canvas.
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.075f), Color.Transparent),
-                            center = Offset(size.width * 0.08f, size.height * 0.06f),
-                            radius = maxOf(size.width, size.height) * 0.72f,
-                        ),
-                    )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accent.copy(alpha = 0.028f), Color.Transparent),
-                            center = Offset(size.width * 0.94f, size.height * 0.88f),
-                            radius = maxOf(size.width, size.height) * 0.48f,
-                        ),
-                    )
-                },
+                ,
         )
         Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(

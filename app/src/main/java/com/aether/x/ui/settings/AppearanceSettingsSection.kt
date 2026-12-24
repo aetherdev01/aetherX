@@ -67,7 +67,7 @@ fun AppearanceSettingsSection(
 
         SettingGroup(label = "Warna aksen") {
             Text(
-                text = "Biru AetherX",
+                text = "Hijau AetherX",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,

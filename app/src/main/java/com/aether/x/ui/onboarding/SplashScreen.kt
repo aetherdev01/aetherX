@@ -80,11 +80,7 @@ fun SplashScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(colors.primaryContainer, colors.background, colors.background),
-                    ),
-                )
+                .background(colors.background)
                 .padding(horizontal = 28.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         ) {

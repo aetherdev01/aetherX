@@ -128,22 +128,8 @@ fun LiquidToggle(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val selectedState = rememberUpdatedState(checked)
-    val onChangeState = rememberUpdatedState(onCheckedChange)
-    val enabledState = rememberUpdatedState(enabled)
-    val selected = remember { { selectedState.value } }
-    val onSelect = remember {
-        { value: Boolean -> if (enabledState.value) onChangeState.value(value) }
-    }
-    ToggleFromBackdrop(
-        selected = selected,
-        onSelect = onSelect,
-        backdrop = rememberAetherLiquidBackdrop(),
-        modifier = modifier.alpha(if (enabled) 1f else 0.48f),
-        enabled = enabled,
-    )
+    androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
-
 @Composable
 private fun ToggleFromBackdrop(
     selected: () -> Boolean,
@@ -296,16 +282,13 @@ fun LiquidButton(
     border: androidx.compose.foundation.BorderStroke? = null,
     isInteractive: Boolean = true,
     content: @Composable RowScope.() -> Unit,
-) = LiquidActionButton(
+) = androidx.compose.material3.Button(
     onClick = onClick,
     modifier = modifier,
     enabled = enabled,
-    shape = shape,
-    contentPadding = contentPadding,
     colors = colors,
     border = border,
-    isInteractive = isInteractive,
-    outlined = false,
+    contentPadding = contentPadding,
     content = content,
 )
 
@@ -434,190 +417,12 @@ fun LiquidSlider(
     inactiveColor: Color? = null,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    val isLightTheme = !isSystemInDarkTheme()
-    val accentColor = activeColor ?: if (isLightTheme) Color(0xFF0088FF) else Color(0xFF0091FF)
-    val fallbackTrack = if (isLightTheme) Color(0xFF787878).copy(alpha = 0.2f) else Color(0xFF787880).copy(alpha = 0.36f)
-    val trackColor = inactiveColor ?: fallbackTrack
-    val backdrop = rememberAetherLiquidBackdrop()
-    val trackBackdrop = rememberLayerBackdrop()
-    val animationScope = rememberCoroutineScope()
-    val latestValueFunction = rememberUpdatedState(value)
-    val latestOnValueChange = rememberUpdatedState(onValueChange)
-    val latestOnValueChangeFinished = rememberUpdatedState(onValueChangeFinished)
-    val valueReader = remember { { latestValueFunction.value() } }
-    val didDrag = remember { mutableStateOf(false) }
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-
-    fun quantize(raw: Float): Float {
-        val clamped = raw.coerceIn(valueRange)
-        if (steps <= 0) return clamped
-        val intervalCount = (steps + 1).coerceAtLeast(1)
-        val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
-        val fraction = ((clamped - valueRange.start) / span).coerceIn(0f, 1f)
-        return (valueRange.start + (fraction * intervalCount).fastRoundToInt() / intervalCount.toFloat() * span).coerceIn(valueRange)
-    }
-
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        val trackWidth = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-        val dampedDragAnimation = remember(animationScope, valueRange, visibilityThreshold, steps) {
-            DampedDragAnimation(
-                animationScope = animationScope,
-                initialValue = valueReader(),
-                valueRange = valueRange,
-                visibilityThreshold = visibilityThreshold.coerceAtLeast(0.0001f),
-                initialScale = 1f,
-                pressedScale = 1.5f,
-                onDragStarted = {},
-                onDragStopped = {
-                    if (didDrag.value) {
-                        latestOnValueChange.value(quantize(targetValue))
-                        latestOnValueChangeFinished.value?.invoke()
-                        didDrag.value = false
-                    }
-                },
-                onDrag = { _, dragAmount ->
-                    if (!didDrag.value && dragAmount.x != 0f) didDrag.value = true
-                    val delta = (valueRange.endInclusive - valueRange.start) * (dragAmount.x / trackWidth)
-                    val target = if (isLtr) targetValue + delta else targetValue - delta
-                    latestOnValueChange.value(quantize(target.coerceIn(valueRange)))
-                },
-            )
-        }
-        LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { valueReader() }.collectLatest { current ->
-                if (dampedDragAnimation.targetValue != current) dampedDragAnimation.updateValue(current)
-            }
-        }
-
-        Box(Modifier.layerBackdrop(trackBackdrop)) {
-            Box(
-                Modifier
-                    .clip(Capsule())
-                    .background(trackColor)
-                    .height(6.dp)
-                    .fillMaxWidth(),
-            )
-            Box(
-                Modifier
-                    .clip(Capsule())
-                    .background(accentColor)
-                    .height(6.dp)
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        val width = (constraints.maxWidth * dampedDragAnimation.progress).fastRoundToInt().coerceIn(0, constraints.maxWidth)
-                        layout(width, placeable.height) { placeable.place(0, 0) }
-                    },
-            )
-        }
-
-        // A full-height transparent hit target makes the slider easy to grab even when
-        // the thumb is small or the slider is placed in a half-width card (e.g. Crosshair).
-        // Horizontal drags update continuously; vertical gestures are left to the parent scroll.
-        val targetAtX: (Float) -> Float = { x ->
-            val fraction = (x / trackWidth).coerceIn(0f, 1f)
-            val span = valueRange.endInclusive - valueRange.start
-            quantize(if (isLtr) valueRange.start + span * fraction else valueRange.endInclusive - span * fraction)
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .pointerInput(valueRange, steps, isLtr, trackWidth) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var movedHorizontally = false
-                        var cancelledForVerticalScroll = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                if (!cancelledForVerticalScroll) {
-                                    if (movedHorizontally) {
-                                        dampedDragAnimation.release()
-                                        latestOnValueChangeFinished.value?.invoke()
-                                    } else if (!change.isConsumed) {
-                                        val target = targetAtX(change.position.x)
-                                        dampedDragAnimation.animateToValue(target)
-                                        latestOnValueChange.value(target)
-                                        latestOnValueChangeFinished.value?.invoke()
-                                    }
-                                }
-                                break
-                            }
-                            if (!movedHorizontally) {
-                                val dx = change.position.x - down.position.x
-                                val dy = change.position.y - down.position.y
-                                val slop = viewConfiguration.touchSlop / 2f
-                                if (kotlin.math.abs(dy) > slop && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
-                                    cancelledForVerticalScroll = true
-                                    break
-                                }
-                                if (kotlin.math.abs(dx) > slop) {
-                                    movedHorizontally = true
-                                    dampedDragAnimation.press()
-                                }
-                            }
-                            if (movedHorizontally) {
-                                change.consume()
-                                latestOnValueChange.value(targetAtX(change.position.x))
-                            }
-                        }
-                        if (movedHorizontally) dampedDragAnimation.release()
-                    }
-                },
-        )
-
-        // Slider lens is intentionally independent from app-wide Liquid Glass intensity.
-        Box(
-            Modifier
-                .graphicsLayer {
-                    translationX = (-size.width / 2f + trackWidth * dampedDragAnimation.progress)
-                        .fastCoerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) * if (isLtr) 1f else -1f
-                }
-                .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(
-                        backdrop,
-                        rememberBackdrop(trackBackdrop) { drawBackdrop ->
-                            val progress = dampedDragAnimation.pressProgress
-                            val scaleX = lerp(2f / 3f, 1f, progress)
-                            val scaleY = lerp(0f, 1f, progress)
-                            scale(scaleX, scaleY) { drawBackdrop() }
-                        },
-                    ),
-                    shape = { Capsule() },
-                    effects = {
-                        val progress = dampedDragAnimation.pressProgress
-                        // Keep clean edge refraction visible at rest and strengthen it while dragged.
-                        blur(8f.dp.toPx() * (1f - progress))
-                        val opticalProgress = 0.42f + 0.58f * progress
-                        lens(
-                            10f.dp.toPx() * opticalProgress,
-                            12f.dp.toPx() * opticalProgress,
-                            chromaticAberration = true,
-                        )
-                    },
-                    highlight = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Highlight.Ambient.copy(width = Highlight.Ambient.width / 1.5f, blurRadius = Highlight.Ambient.blurRadius / 1.5f, alpha = progress)
-                    },
-                    shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },
-                    innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(radius = 4f.dp * progress, alpha = progress)
-                    },
-                    layerBlock = {
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 10f
-                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                    },
-                    onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
-                        drawRect(Color.White.copy(alpha = 0.78f * (1f - progress)))
-                    },
-                )
-                .size(40.dp, 24.dp),
-        )
-    }
+    androidx.compose.material3.Slider(
+        value = value(),
+        onValueChange = onValueChange,
+        modifier = modifier,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+    )
 }

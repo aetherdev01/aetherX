@@ -239,13 +239,7 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsGroupLabel(label: String) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp, start = 2.dp),
-    )
+    // Gaya daftar card: judul grup tidak ditampilkan.
 }
 
 @Composable

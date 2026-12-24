@@ -1,5 +1,6 @@
 package com.aether.x.ui.theme
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +112,7 @@ fun AetherXTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography,
+            typography = typography.copy(headlineMedium = typography.headlineMedium.copy(fontSize = 36.sp, lineHeight = 42.sp)),
             shapes = AetherXShapes,
         ) {
             // Teks tanpa warna eksplisit wajib mengikuti tema aplikasi, bukan warna default hitam.

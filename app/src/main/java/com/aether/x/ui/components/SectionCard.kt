@@ -1,5 +1,13 @@
 package com.aether.x.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +55,9 @@ fun SectionCard(
     accent: Color = MaterialTheme.colorScheme.primary,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
+    val collapsible = LocalCollapsibleCards.current && title != null
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -58,23 +68,16 @@ fun SectionCard(
     ) {
         if (title != null) {
             Row(
+                modifier = Modifier.fillMaxWidth().clickable(enabled = collapsible) { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 if (watermarkIcon != null) {
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accent.copy(alpha = 0.14f)),
+                        modifier = Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = watermarkIcon,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Icon(watermarkIcon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
                     }
                 }
                 Text(
@@ -82,10 +85,22 @@ fun SectionCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
+                if (collapsible) {
+                    Icon(
+                        if (expanded) RemixIcons.ExpandLess else RemixIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         }
-        content()
+        if (!collapsible || expanded) {
+            content()
+        }
     }
 }
+
+/** true = card berjudul tampil sebagai baris menu yang dibuka dengan ketukan (layar Pengaturan). */
+val LocalCollapsibleCards = compositionLocalOf { false }

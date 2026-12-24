@@ -199,15 +199,9 @@ internal fun MembershipPassCard(
     val onCardMuted = onCard.copy(alpha = if (active) 0.74f else 0.68f)
 
     val brush = when {
-        active -> Brush.linearGradient(
-            listOf(
-                lerp(palette.premium, Color.Black, 0.38f),
-                lerp(palette.premium, palette.accent, 0.5f),
-                palette.accent.copy(alpha = 0.92f),
-            ),
-        )
-        expired -> Brush.linearGradient(listOf(palette.warningContainer, palette.surfaceAlt))
-        else -> Brush.linearGradient(listOf(palette.surfaceRaised, palette.surfaceAlt))
+        active -> androidx.compose.ui.graphics.SolidColor(Color(0xFF3A5A1C))
+        expired -> androidx.compose.ui.graphics.SolidColor(palette.warningContainer)
+        else -> androidx.compose.ui.graphics.SolidColor(palette.surface)
     }
 
     Box(modifier = modifier.fillMaxWidth()) {

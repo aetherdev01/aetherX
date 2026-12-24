@@ -1,5 +1,18 @@
 package com.aether.x.ui.main
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.aether.x.ui.components.LocalCollapsibleCards
+import com.aether.x.ui.theme.LocalAetherPalette
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.animation.slideInVertically
 import com.aether.x.ui.icons.RemixIcons
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -210,7 +223,8 @@ fun MainScreen(
                         else -> "DASHBOARD"
                     },
                 )
-                MainTab.SETTINGS -> when (page) {
+                MainTab.SETTINGS -> CompositionLocalProvider(LocalCollapsibleCards provides true) {
+                    when (page) {
                     SettingsPage.MEMBERSHIP -> MembershipScreen(contentPadding = padding)
                     SettingsPage.ABOUT -> AboutScreen(contentPadding = padding)
                     SettingsPage.ROOT -> SettingsScreen(
@@ -224,6 +238,7 @@ fun MainScreen(
                         },
                     )
                 }
+                }
             }
         }
     }
@@ -232,10 +247,21 @@ fun MainScreen(
 
 @Composable
 private fun SettingsLink(icon: ImageVector, title: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = LocalAetherPalette.current.surface),
+    ) {
         ListItem(
-            headlineContent = { Text(title) },
-            leadingContent = { Icon(icon, contentDescription = null) },
+            modifier = Modifier.padding(vertical = 8.dp),
+            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            leadingContent = {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            },
             trailingContent = { Icon(RemixIcons.ChevronRight, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )

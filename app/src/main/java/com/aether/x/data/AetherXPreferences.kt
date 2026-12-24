@@ -35,7 +35,7 @@ enum class AccentPreset(val label: String, val lightArgb: Long, val darkArgb: Lo
     // Preset baru untuk palet AetherX; nilai lama tetap dipertahankan agar
     // preferensi pengguna dari versi sebelumnya tetap kompatibel.
     SAGE("Sage", 0xFFB4DE9F, 0xFFB4DE9F),
-    SKY("Sky", 0xFF3485D8, 0xFF82BFFF),
+    SKY("Sky", 0xFF3A5A1C, 0xFFB1D18A),
     LAVENDER("Lavender", 0xFF7662C8, 0xFFB4A7FF),
     ROSE("Rose", 0xFFD6336C, 0xFFF783AC),
     AMBER("Amber", 0xFFC77700, 0xFFF2B84E),

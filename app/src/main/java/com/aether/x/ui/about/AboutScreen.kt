@@ -105,21 +105,7 @@ private fun AboutPageHeading(modifier: Modifier = Modifier) {
 private fun AboutBrandHero(versionName: String, modifier: Modifier = Modifier) {
     val palette = LocalAetherPalette.current
     val shape = RoundedCornerShape(28.dp)
-    val brush = Brush.linearGradient(
-        colors = if (palette.isDark) {
-            listOf(
-                palette.surfaceAlt,
-                palette.accentContainer.copy(alpha = 0.82f),
-                palette.surface,
-            )
-        } else {
-            listOf(
-                palette.accentContainer.copy(alpha = 0.9f),
-                palette.surface,
-                palette.surfaceAlt,
-            )
-        },
-    )
+    val brush = androidx.compose.ui.graphics.SolidColor(palette.surface)
 
     Box(
         modifier = modifier

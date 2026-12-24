@@ -33,65 +33,12 @@ fun StaticAetherSlider(
     height: Dp = 52.dp,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    val latestValueState = rememberUpdatedState(value)
-    val latestRangeState = rememberUpdatedState(valueRange)
-    val latestStepsState = rememberUpdatedState(steps)
-    val latestOnValueChange = rememberUpdatedState(onValueChange)
-    val latestOnValueChangeFinished = rememberUpdatedState(onValueChangeFinished)
-
-    val valueReader = remember { { latestValueState.value } }
-    val quantize = remember {
-        { raw: Float ->
-            val range = latestRangeState.value
-            val countSteps = latestStepsState.value
-            val min = range.start
-            val max = range.endInclusive
-            val span = (max - min).coerceAtLeast(0.0001f)
-            val clamped = raw.coerceIn(min, max)
-            if (countSteps <= 0) clamped else {
-                val intervals = (countSteps + 1).coerceAtLeast(1)
-                val fraction = ((clamped - min) / span).coerceIn(0f, 1f)
-                val snapped = (fraction * intervals + 0.5f).toInt().coerceIn(0, intervals)
-                (min + snapped / intervals.toFloat() * span).coerceIn(min, max)
-            }
-        }
-    }
-    val changeProxy = remember {
-        { next: Float -> latestOnValueChange.value(quantize(next)) }
-    }
-    val finishProxy: (() -> Unit)? = if (onValueChangeFinished == null) {
-        null
-    } else {
-        { latestOnValueChangeFinished.value?.invoke() }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = value.coerceIn(valueRange.start, valueRange.endInclusive),
-                    range = valueRange,
-                    steps = steps,
-                )
-                setProgress { requested ->
-                    latestOnValueChange.value(quantize(requested))
-                    latestOnValueChangeFinished.value?.invoke()
-                    true
-                }
-            },
-    ) {
-        LiquidSlider(
-            value = valueReader,
-            onValueChange = changeProxy,
-            valueRange = valueRange,
-            visibilityThreshold = ((valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f) * 0.001f),
-            modifier = Modifier.fillMaxSize(),
-            steps = steps,
-            activeColor = activeColor,
-            inactiveColor = inactiveColor,
-            onValueChangeFinished = finishProxy,
-        )
-    }
+    androidx.compose.material3.Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+    )
 }
