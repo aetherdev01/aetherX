@@ -1,5 +1,8 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.PageHeader
+import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.cardEnterAnimation
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
@@ -13,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aether.x.core.locale.AppLanguage
 import com.aether.x.core.locale.LocaleManager
@@ -76,12 +78,12 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 56.dp,
+            top = contentPadding.calculateTopPadding() + 32.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text("Game", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+        item { PageHeader("Game") }
         if (!status.rootGranted) item {
             HubCard(t("Akses root diperlukan", "Root access required")) {
                 Button(onClick = { PrivilegeManager.requestRoot() }) { Text(t("Minta akses", "Request access")) }
@@ -158,7 +160,7 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
 
 @Composable
 private fun HubCard(title: String, description: String = "", content: @Composable ColumnScope.() -> Unit) {
-    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxWidth().cardEnterAnimation(index = 1).aetherCardSurface(RoundedCornerShape(28.dp))) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (description.isNotEmpty()) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

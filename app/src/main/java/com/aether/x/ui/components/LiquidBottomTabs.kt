@@ -387,8 +387,12 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
-                        // Idle: isi di belakang diblur. Ikon & label digambar di atasnya, jadi tetap tajam.
-                        blur(14.dp.toPx() * (1f - progress))
+                        // Idle: kaca buram, isi di belakang diblur. Ikon & label ada di layer
+                        // foreground di atas kapsul, jadi tetap tajam.
+                        if (progress < 1f) {
+                            vibrancy()
+                            blur(24.dp.toPx() * (1f - progress))
+                        }
                         lens(
                             12.dp.toPx() * progress,
                             20.dp.toPx() * progress,
@@ -396,7 +400,10 @@ fun LiquidBottomTabs(
                         )
                     },
                     highlight = {
-                        Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
+                        // Rim tipis tetap terlihat saat idle supaya bentuk kaca buramnya jelas.
+                        Highlight.Default.copy(
+                            alpha = lerp(0.8f, 1f, dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)),
+                        )
                     },
                     shadow = {
                         Shadow(alpha = 0f)
@@ -418,8 +425,10 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
-                        val idleTint = if (palette.isDark) Color.White else Color.Black
-                        drawRect(idleTint.copy(alpha = 0.08f), alpha = 1f - progress)
+                        val idle = 1f - progress
+                        // Lapisan "frost" + rona aksen; memudar saat ditekan agar lensa bening.
+                        drawRect(Color.White.copy(alpha = if (palette.isDark) 0.08f else 0.35f), alpha = idle)
+                        drawRect(palette.accent.copy(alpha = 0.14f), alpha = idle)
                     },
                 )
                 .height(capsuleHeight)

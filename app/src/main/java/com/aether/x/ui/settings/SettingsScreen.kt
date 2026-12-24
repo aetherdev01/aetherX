@@ -1,5 +1,6 @@
 package com.aether.x.ui.settings
 
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import android.content.Intent
@@ -88,19 +89,10 @@ fun SettingsScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.nav_settings),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = str(R.string.settings_atur_tampilan_kontrol_game_interaksi),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        PageHeader(
+            title = stringResource(R.string.nav_settings),
+            subtitle = str(R.string.settings_atur_tampilan_kontrol_game_interaksi),
+        )
 
         header()
 

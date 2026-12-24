@@ -1,5 +1,16 @@
 package com.aether.x.ui.main
 
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import com.aether.x.ui.components.IconBadge
+import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
@@ -11,25 +22,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import com.aether.x.ui.components.LocalCollapsibleCards
 import com.aether.x.ui.theme.LocalAetherPalette
-import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import androidx.compose.animation.slideInVertically
 import com.aether.x.ui.icons.RemixIcons
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -233,8 +234,14 @@ fun MainScreen(
                 if (reduceMotion) {
                     fadeIn(tween(70)) togetherWith fadeOut(tween(60))
                 } else {
-                    (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(tween(280)) { it / 40 }) togetherWith
-                        fadeOut(tween(90))
+                    // Geser mengikuti arah tab / kedalaman halaman.
+                    val from = initialState.first.ordinal * 10 + initialState.second.ordinal
+                    val to = targetState.first.ordinal * 10 + targetState.second.ordinal
+                    val dir = if (to >= from) 1 else -1
+                    (fadeIn(tween(220, delayMillis = 60)) +
+                        slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = 380f)) { dir * it / 8 } +
+                        scaleIn(tween(280), initialScale = 0.97f)) togetherWith
+                        (fadeOut(tween(90)) + slideOutHorizontally(tween(180)) { -dir * it / 12 })
                 }
             },
             label = "mainTabContent",
@@ -284,23 +291,19 @@ fun MainScreen(
 
 @Composable
 private fun SettingsLink(icon: ImageVector, title: String, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = LocalAetherPalette.current.surface),
+    val source = rememberPressScaleInteractionSource()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(source)
+            .aetherCardSurface(RoundedCornerShape(28.dp))
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ListItem(
-            modifier = Modifier.padding(vertical = 8.dp),
-            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
-            leadingContent = {
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-            },
-            trailingContent = { Icon(RemixIcons.ChevronRight, contentDescription = null) },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
+        IconBadge(icon)
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Icon(RemixIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

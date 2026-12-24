@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.withoutBottom
 import androidx.lifecycle.Lifecycle
@@ -756,14 +757,16 @@ private fun TweakHeader(
                     painter = painterResource(id = R.drawable.ic_aetherx_logo),
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
                 )
                 Column {
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 26.sp,
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = "v${BuildConfig.VERSION_NAME}",

@@ -1,5 +1,8 @@
 package com.aether.x.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.compositionLocalOf
@@ -64,7 +67,8 @@ fun SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .aetherCardSurface(shape = shape, accent = accent)
-            .padding(Spacing.card),
+            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+            .padding(Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
     ) {
         if (title != null) {
@@ -74,17 +78,12 @@ fun SectionCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 if (watermarkIcon != null) {
-                    Box(
-                        modifier = Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(watermarkIcon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-                    }
+                    IconBadge(watermarkIcon, container = accent.copy(alpha = 0.16f), tint = accent)
                 }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )

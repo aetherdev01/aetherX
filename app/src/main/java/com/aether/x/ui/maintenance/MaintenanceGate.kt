@@ -82,8 +82,8 @@ fun MaintenanceGate(viewModel: MaintenanceViewModel = viewModel()) {
                 .height(50.dp),
             shape = MaterialTheme.shapes.large,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF1B7FB8),
-                contentColor = Color.White,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
             Row(

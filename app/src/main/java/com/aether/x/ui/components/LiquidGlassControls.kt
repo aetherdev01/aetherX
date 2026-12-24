@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -138,10 +137,10 @@ private fun ToggleFromBackdrop(
     modifier: Modifier = Modifier,
     enabled: Boolean,
 ) {
-    val isLightTheme = !isSystemInDarkTheme()
+    val isLightTheme = !LocalAetherPalette.current.isDark
     val style = LocalAetherStyle.current
     val glass = style.glassLevel.coerceIn(0f, 1f)
-    val accentColor = if (isLightTheme) Color(0xFF34C759) else Color(0xFF30D158)
+    val accentColor = LocalAetherPalette.current.accent
     val baseTrack = if (isLightTheme) Color(0xFF787878).copy(0.2f) else Color(0xFF787880).copy(0.36f)
     val trackColor = baseTrack.copy(alpha = baseTrack.alpha * (0.72f + 0.28f * glass))
 

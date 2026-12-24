@@ -1,5 +1,6 @@
 package com.aether.x.ui.membership
 
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -121,20 +122,10 @@ fun MembershipScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Column {
-            Text(
-                text = stringResource(R.string.membership_headline),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.membership_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.line),
-            )
-        }
+        PageHeader(
+            title = stringResource(R.string.membership_headline),
+            subtitle = stringResource(R.string.membership_subtitle),
+        )
 
         MembershipPassCard(
             status = shown,
@@ -326,8 +317,8 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
                 .height(48.dp),
             shape = MaterialTheme.shapes.large,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF1B7FB8),
-                contentColor = Color.White,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
             Row(

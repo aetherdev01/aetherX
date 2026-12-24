@@ -1,5 +1,6 @@
 package com.aether.x.ui.about
 
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -83,22 +84,11 @@ fun AboutScreen(
 
 @Composable
 private fun AboutPageHeading(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(top = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        Text(
-            text = stringResource(R.string.nav_about),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = str(R.string.about_kenali_aplikasi_fitur_dan_pengembang),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    PageHeader(
+        title = stringResource(R.string.nav_about),
+        subtitle = str(R.string.about_kenali_aplikasi_fitur_dan_pengembang),
+        modifier = modifier,
+    )
 }
 
 @Composable

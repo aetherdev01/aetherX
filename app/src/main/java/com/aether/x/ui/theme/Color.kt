@@ -94,11 +94,11 @@ private fun Color.fit(backgrounds: List<Color>, min: Float, dark: Boolean): Colo
 }
 
 fun aetherPalette(dark: Boolean, preset: AccentPreset, customAccentArgb: Long? = null): AetherPalette {
-    val bg = if (dark) Color(0xFF0D0D11) else Color(0xFFF9FAFB)
-    val surface = if (dark) Color(0xFF16161C) else Color(0xFFF1F2F5)
-    val surfaceAlt = if (dark) Color(0xFF1C1C24) else Color(0xFFEAECF0)
-    val surfaceRaised = if (dark) Color(0xFF24242E) else Color(0xFFE3E6EC)
-    val stroke = if (dark) Color(0xFF2E2E3A) else Color(0xFFDEDEE6)
+    val bg = if (dark) Color(0xFF11140E) else Color(0xFFF9FAF4)
+    val surface = if (dark) Color(0xFF1A1D16) else Color(0xFFF3F4EE)
+    val surfaceAlt = if (dark) Color(0xFF20231C) else Color(0xFFEEEFE9)
+    val surfaceRaised = if (dark) Color(0xFF282C23) else Color(0xFFE8E9E3)
+    val stroke = if (dark) Color(0xFF3A3F33) else Color(0xFFC5C8BA)
     val textBackdrops = listOf(surface, bg, surfaceAlt, surfaceRaised)
 
     /** Warna + container tonalnya; warna dijamin terbaca sebagai teks di atas semua permukaan DAN containernya. */
@@ -110,17 +110,19 @@ fun aetherPalette(dark: Boolean, preset: AccentPreset, customAccentArgb: Long? =
         return c to container
     }
 
-    val baseAccent = Color(if (dark) 0xFF66B7FF else 0xFF0878D1)
-    val (accent, accentContainer) = tone(baseAccent, if (dark) 0.22f else 0.12f)
-    val (premium, premiumContainer) = tone(if (dark) Color(0xFFF2B84E) else Color(0xFFB7791F), if (dark) 0.22f else 0.14f)
+    val baseAccent = Color(if (dark) 0xFFADD28A else 0xFF354E16)
+    val (accent, _) = tone(baseAccent, if (dark) 0.22f else 0.12f)
+    // Container hijau muda ala Thor (dipakai di chip ikon, card terpilih, dll).
+    val accentContainer = if (dark) Color(0xFF354E16) else Color(0xFFDAE7C9)
+    val (premium, premiumContainer) = tone(if (dark) Color(0xFFE5B8DC) else Color(0xFF65355C), if (dark) 0.22f else 0.14f)
     val (success, successContainer) = tone(if (dark) Color(0xFF5BE38A) else Color(0xFF2B8A3E), if (dark) 0.20f else 0.12f)
     val (warning, warningContainer) = tone(if (dark) Color(0xFFF2B84E) else Color(0xFFD9730D), if (dark) 0.20f else 0.14f)
     val (bonus, _) = tone(if (dark) Color(0xFFFF9A5C) else Color(0xFFE8590C), 0.14f)
     val (danger, _) = tone(if (dark) Color(0xFFFF6459) else Color(0xFFD62F2F), 0.14f)
 
-    val textPrimary = if (dark) Color(0xFFF2F2F6) else Color(0xFF15151A)
-    val textSecondary = (if (dark) Color(0xFFA4A4B2) else Color(0xFF55555F)).fit(textBackdrops, 5.5f, dark)
-    val textMuted = (if (dark) Color(0xFF8A8A98) else Color(0xFF6B6B77)).fit(textBackdrops, 4.5f, dark)
+    val textPrimary = if (dark) Color(0xFFE2E4DA) else Color(0xFF1A1C18)
+    val textSecondary = (if (dark) Color(0xFFC5C8BA) else Color(0xFF44483D)).fit(textBackdrops, 5.5f, dark)
+    val textMuted = (if (dark) Color(0xFF9A9E90) else Color(0xFF6B6F62)).fit(textBackdrops, 4.5f, dark)
 
     return AetherPalette(
         isDark = dark,

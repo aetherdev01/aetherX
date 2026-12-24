@@ -1,6 +1,5 @@
 package com.aether.x.ui.theme
 
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -75,9 +74,9 @@ private fun AetherPalette.toColorScheme(): ColorScheme {
 private val AetherXShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),  // badge/chip kecil
     small = RoundedCornerShape(16.dp),       // dropdown/menu item
-    medium = RoundedCornerShape(22.dp),      // compact panels
-    large = RoundedCornerShape(28.dp),       // buttons and interactive surfaces
-    extraLarge = RoundedCornerShape(32.dp),  // dialog/bottom sheet
+    medium = RoundedCornerShape(24.dp),      // compact panels
+    large = RoundedCornerShape(32.dp),       // buttons and interactive surfaces
+    extraLarge = RoundedCornerShape(36.dp),  // dialog/bottom sheet
 )
 
 @Composable
@@ -112,7 +111,7 @@ fun AetherXTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography.copy(headlineMedium = typography.headlineMedium.copy(fontSize = 36.sp, lineHeight = 42.sp)),
+            typography = typography,
             shapes = AetherXShapes,
         ) {
             // Teks tanpa warna eksplisit wajib mengikuti tema aplikasi, bukan warna default hitam.

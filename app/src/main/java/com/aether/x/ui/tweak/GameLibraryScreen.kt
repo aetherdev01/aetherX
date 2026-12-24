@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.content.Context
 import android.widget.Toast
@@ -129,19 +130,10 @@ fun GameLibraryScreen(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = str(R.string.game_library_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = str(R.string.game_library_temukan_game_terpasang_pin_favorit),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        PageHeader(
+            title = str(R.string.game_library_title),
+            subtitle = str(R.string.game_library_temukan_game_terpasang_pin_favorit),
+        )
 
         SectionCard(title = str(R.string.game_library_temukan_game), canCollapse = false, watermarkIcon = RemixIcons.Search) {
             OutlinedTextField(

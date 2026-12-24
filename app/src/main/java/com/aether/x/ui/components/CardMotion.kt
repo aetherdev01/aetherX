@@ -1,5 +1,8 @@
 package com.aether.x.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,27 +23,46 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 
+/** Card muncul bertahap (fade + naik + membesar). Diputar sekali, mati saat "Kurangi animasi". */
 @Composable
 fun Modifier.cardEnterAnimation(
     index: Int,
     baseDelayMillis: Int = 0,
     durationMillis: Int = 0,
 ): Modifier {
-    // Static layout is cheaper on mid-range devices; retain the API so screens need no edits.
-    return this
+    if (LocalReduceMotionEnabled.current) return this
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (shown) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (shown) {
+            progress.snapTo(1f)
+        } else {
+            delay(baseDelayMillis + index.coerceIn(0, 8) * 55L)
+            progress.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
+            shown = true
+        }
+    }
+    return this.graphicsLayer {
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * 28.dp.toPx()
+        scaleX = 0.95f + 0.05f * p
+        scaleY = 0.95f + 0.05f * p
+    }
 }
 
 @Composable
 fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.985f,
+    pressedScale: Float = 0.96f,
 ): Modifier {
+    if (LocalReduceMotionEnabled.current) return this
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
         ),
         label = "pressScale",
     )

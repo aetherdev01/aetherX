@@ -1,5 +1,12 @@
 package com.aether.x.ui.dashboard
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import com.aether.x.ui.components.IconBadge
+import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
 import com.aether.x.ui.components.aetherCardSurface
 import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.background
@@ -78,9 +85,9 @@ fun KernelStyleDashboard(
         contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding + 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "status") { RootStatusCard(rootGranted, deviceName) }
+        item(key = "status") { Box(Modifier.cardEnterAnimation(index = 0)) { RootStatusCard(rootGranted, deviceName) } }
 
-        item(key = "usage") {
+        item(key = "usage") { Box(Modifier.cardEnterAnimation(index = 1)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HeroMetric(
                     Modifier.weight(1f), stringResource(R.string.dashboard_memory),
@@ -95,9 +102,9 @@ fun KernelStyleDashboard(
                     info?.storageUsedFraction,
                 )
             }
-        }
+        } }
 
-        item(key = "actions") {
+        item(key = "actions") { Box(Modifier.cardEnterAnimation(index = 2)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_quick_controls))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,9 +116,9 @@ fun KernelStyleDashboard(
                     ActionTile(Modifier.weight(1f), stringResource(R.string.dashboard_kernel_manager), stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required), RemixIcons.DeveloperBoard, onOpenKernelManager, enabled = rootGranted)
                 }
             }
-        }
+        } }
 
-        item(key = "device_info") {
+        item(key = "device_info") { Box(Modifier.cardEnterAnimation(index = 3)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_device_information))
                 GlassPanel {
@@ -125,9 +132,9 @@ fun KernelStyleDashboard(
                     InfoLine(RemixIcons.Security, stringResource(R.string.dashboard_kernel), info?.kernelVersion?.takeIf(String::isNotBlank) ?: "—", last = true)
                 }
             }
-        }
+        } }
 
-        item(key = "games") {
+        item(key = "games") { Box(Modifier.cardEnterAnimation(index = 4)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeading(stringResource(R.string.dashboard_recent_games))
                 GlassPanel {
@@ -158,7 +165,7 @@ fun KernelStyleDashboard(
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -215,11 +222,12 @@ private fun RootStatusCard(rootGranted: Boolean, deviceName: String) {
 @Composable
 private fun HeroMetric(modifier: Modifier, label: String, value: String, detail: String, progress: Float?) {
     val colors = MaterialTheme.colorScheme
+    val animated by animateFloatAsState((progress ?: 0f).coerceIn(0f, 1f), tween(700), label = "metric")
     Column(modifier = modifier.homeCard(RoundedCornerShape(32.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(value, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Medium, color = colors.primary)
-        Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp, color = colors.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = colors.primary)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.8.sp, color = colors.onSurfaceVariant)
         Text(detail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        LinearProgressIndicator({ (progress ?: 0f).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(4.dp))
+        LinearProgressIndicator({ animated }, Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), trackColor = colors.primaryContainer)
     }
 }
 
@@ -227,9 +235,9 @@ private fun HeroMetric(modifier: Modifier, label: String, value: String, detail:
 private fun SectionHeading(title: String) {
     Text(
         title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp),
     )
 }
 
@@ -237,13 +245,16 @@ private fun SectionHeading(title: String) {
 private fun ActionTile(modifier: Modifier, title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, enabled: Boolean = true) {
     val alpha = if (enabled) 1f else 0.45f
     val colors = MaterialTheme.colorScheme
+    val source = rememberPressScaleInteractionSource()
     Column(
-        modifier = modifier.homeCard(RoundedCornerShape(32.dp)).clickable(enabled, onClick = onClick).padding(20.dp),
+        modifier = modifier
+            .pressScale(source)
+            .homeCard(RoundedCornerShape(32.dp))
+            .clickable(interactionSource = source, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(colors.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = colors.primary.copy(alpha = alpha), modifier = Modifier.size(24.dp))
-        }
+        IconBadge(icon, shape = RoundedCornerShape(18.dp), tint = colors.primary.copy(alpha = alpha))
         Spacer(Modifier.height(4.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface.copy(alpha = alpha), minLines = 2, maxLines = 2)
         Text(subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant.copy(alpha = alpha), minLines = 2, maxLines = 2)
