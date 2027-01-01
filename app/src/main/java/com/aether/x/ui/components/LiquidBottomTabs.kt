@@ -301,9 +301,8 @@ fun LiquidBottomTabs(
             if (dampedDragAnimation.value.fastRoundToInt() == index) capsuleAlpha() else 0f
         }
 
-        // Keep the draw callback in sync with rotation/layout changes without recreating the spring.
-        val isLtrState = rememberUpdatedState(isLtr)
-        val panelOffsetState = rememberUpdatedState(panelOffset)
+        // panelOffset hanya boleh dibaca di dalam graphicsLayer: membacanya di sini membuat seluruh
+        // navbar recompose di tiap frame selama digeser.
 
         // 1) Base glass: panel penuh memakai refraksi lens secara permanen; tanpa blur.
         CompositionLocalProvider(

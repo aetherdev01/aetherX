@@ -3,11 +3,7 @@ package com.aether.x.core.appmanager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import com.aether.x.core.apps.GameProfileCatalog
 import com.aether.x.core.shell.ShellExecutor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -84,7 +80,7 @@ object AppManagerCatalog {
             appInfo.packageName
         }
         val icon = try {
-            drawableToImageBitmap(pm.getApplicationIcon(appInfo))
+            GameProfileCatalog.drawableToImageBitmap(pm.getApplicationIcon(appInfo))
         } catch (t: Throwable) {
             return null
         }
@@ -95,15 +91,5 @@ object AppManagerCatalog {
             origin = origin,
             isFrozen = appInfo.packageName in frozenPackages,
         )
-    }
-
-    private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
-        val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 108
-        val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 108
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        return bitmap.asImageBitmap()
     }
 }

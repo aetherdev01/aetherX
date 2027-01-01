@@ -16,7 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +37,7 @@ import com.aether.x.ui.theme.AccentAmber
 
 @Composable
 fun MaintenanceGate(viewModel: MaintenanceViewModel = viewModel()) {
-    val status by viewModel.status.collectAsState()
+    val status by viewModel.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val telegramUrl = stringResource(R.string.maintenance_telegram_url)
     val defaultTitle = stringResource(R.string.maintenance_default_title)

@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -150,13 +151,13 @@ internal fun TweakDrawerContent(
     isOpen: Boolean,
     onSelect: (TweakSubTab) -> Unit,
 ) {
-    val groups = listOf(
+    val groups = remember(rootGranted) { listOf(
         R.string.drawer_section_main to MainItems,
         R.string.drawer_section_gaming to GameItems,
         R.string.drawer_section_tools to ToolItems,
         R.string.drawer_section_root to if (rootGranted) RootItems else emptyList(),
-    )
-    val visibleTabs = groups.flatMap { it.second }
+    ) }
+    val visibleTabs = remember(groups) { groups.flatMap { it.second } }
     val scroll = rememberScrollState()
     val slide = remember { DrawerSlideState() }
     val currentTabs by rememberUpdatedState(visibleTabs)
@@ -165,15 +166,17 @@ internal fun TweakDrawerContent(
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by rememberUpdatedState(LocalHapticEnabled.current)
 
-    val fingerY = slide.fingerY?.plus(scroll.value)
-    val hovered = fingerY?.let { slide.nearest(it, visibleTabs) }
+    // Jari bergerak tiap frame; isi drawer hanya recompose saat baris yang disorot berganti.
+    val fingerY: () -> Float? = remember(slide, scroll) { { slide.fingerY?.plus(scroll.value) } }
+    val hovered by remember(visibleTabs) { derivedStateOf { fingerY()?.let { slide.nearest(it, visibleTabs) } } }
+    val sliding by remember { derivedStateOf { slide.fingerY != null } }
     val highlighted = hovered ?: selected
 
     LaunchedEffect(hovered) {
         if (hovered != null) haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.TextHandleMove)
     }
     // Daftar lebih panjang dari layar: gulir sendiri saat jari menahan kapsul di dekat tepi.
-    LaunchedEffect(slide.fingerY != null) {
+    LaunchedEffect(sliding) {
         while (slide.fingerY != null) {
             withFrameNanos { }
             val finger = slide.fingerY ?: break
@@ -270,7 +273,7 @@ private class DrawerSlideState {
 private fun DrawerCapsule(
     slide: DrawerSlideState,
     anchor: Rect,
-    fingerY: Float?,
+    finger: () -> Float?,
     tabs: List<TweakSubTab>,
     drawerOpen: Boolean,
     backdrop: Backdrop,
@@ -279,6 +282,7 @@ private fun DrawerCapsule(
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val reduceMotion = LocalReduceMotionEnabled.current
+    val fingerY = finger()
     val dragging = fingerY != null
     val target = if (fingerY == null) anchor.top else {
         val placed = tabs.mapNotNull { slide.bounds[it] }
@@ -293,11 +297,13 @@ private fun DrawerCapsule(
         },
         label = "drawerCapsuleTop",
     )
-    val press by animateFloatAsState(
+    val pressState = animateFloatAsState(
         if (dragging) 1f else 0f, spring(0.6f, Spring.StiffnessMediumLow), label = "drawerCapsulePress",
     )
     val shown by animateFloatAsState(if (drawerOpen) 1f else 0f, label = "drawerCapsuleAlpha")
-    if (glass && press <= 0.01f) return
+    val press by pressState
+    val glassVisible by remember { derivedStateOf { pressState.value > 0.01f } }
+    if (glass && !glassVisible) return
 
     val shape = RoundedCornerShape(18.dp)
     val tint = colors.primary.copy(alpha = 0.16f)

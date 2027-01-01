@@ -32,6 +32,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,7 +73,7 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
     val context = LocalContext.current
     val en = remember(context) { LocaleManager.current(context) == AppLanguage.ENGLISH }
     fun t(id: String, english: String) = if (en) english else id
-    val status by PrivilegeManager.status.collectAsState()
+    val status by PrivilegeManager.status.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var games by remember { mutableStateOf<List<HubGame>?>(null) }
     var selected by remember { mutableStateOf<HubGame?>(null) }

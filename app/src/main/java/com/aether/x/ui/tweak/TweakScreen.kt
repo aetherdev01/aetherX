@@ -13,9 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
@@ -103,6 +101,9 @@ import com.aether.x.ui.monitor.GameMonitorScreen
 import com.aether.x.ui.monitor.RootMonitorSection
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.screenEnter
+import com.aether.x.ui.components.screenExit
+import com.aether.x.ui.components.slideSpring
 import com.aether.x.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -262,10 +263,7 @@ fun TweakScreen(
                     } else {
                         // Maju dari kanan, kembali dari kiri sesuai urutan menu.
                         val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                        (fadeIn(tween(260, delayMillis = 50)) +
-                            slideInHorizontally(spring(0.9f, Spring.StiffnessMediumLow)) { direction * it / 7 } +
-                            scaleIn(tween(300), initialScale = 0.97f)) togetherWith
-                            (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -direction * it / 12 })
+                        screenEnter(direction, false) togetherWith screenExit(direction, false)
                     }
                 },
                 label = "tweakRoute",
@@ -719,7 +717,7 @@ private fun TweakMessageBanner(text: String, visible: Boolean, modifier: Modifie
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = slideInVertically(spring(0.7f, Spring.StiffnessMediumLow)) { -it * 2 } + fadeIn() + scaleIn(initialScale = 0.9f),
+        enter = slideInVertically(slideSpring(0.7f, Spring.StiffnessMediumLow)) { -it * 2 } + fadeIn() + scaleIn(initialScale = 0.9f),
         exit = slideOutVertically(tween(220)) { -it * 2 } + fadeOut(tween(180)),
     ) {
         Surface(

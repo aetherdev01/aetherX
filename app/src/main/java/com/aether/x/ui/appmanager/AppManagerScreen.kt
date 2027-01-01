@@ -55,7 +55,7 @@ import com.aether.x.ui.components.RefreshButton
 import com.aether.x.ui.components.SearchField
 import com.aether.x.ui.components.StatRow
 import com.aether.x.ui.components.groupItemShape
-import com.aether.x.ui.components.pulseAlpha
+import com.aether.x.ui.components.pulseAlphaState
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
 
@@ -182,14 +182,15 @@ private fun AppRow(
     var menuOpen by remember { mutableStateOf(false) }
     GroupItem(modifier, shape, onClick = { if (!busy) menuOpen = true }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val busyAlpha = if (busy) pulseAlpha() else 1f
+            val busyAlpha = if (busy) pulseAlphaState() else null
             Image(
                 bitmap = app.icon,
                 contentDescription = null,
-                colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),
+                colorFilter = if (saturation >= 1f) null
+                else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),
                 modifier = Modifier
                     .size(44.dp)
-                    .graphicsLayer { alpha = (0.55f + 0.45f * saturation) * busyAlpha }
+                    .graphicsLayer { alpha = (0.55f + 0.45f * saturation) * (busyAlpha?.value ?: 1f) }
                     .clip(RoundedCornerShape(13.dp)),
             )
             Box(Modifier.weight(1f)) {

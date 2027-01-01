@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aether.x.R
 import com.aether.x.core.kernel.KernelTrial
 import com.aether.x.core.kernel.KernelTrialState
+import com.aether.x.ui.components.slideSpring
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.theme.LocalAetherPalette
@@ -57,7 +57,7 @@ fun KernelTrialBar(modifier: Modifier = Modifier, onKept: () -> Unit) {
     AnimatedVisibility(
         visible = trial != null,
         modifier = modifier,
-        enter = fadeIn() + slideInVertically(spring(0.8f, Spring.StiffnessMediumLow)) { it },
+        enter = fadeIn() + slideInVertically(slideSpring(0.8f, Spring.StiffnessMediumLow)) { it },
         exit = fadeOut() + slideOutVertically { it },
     ) {
         Surface(

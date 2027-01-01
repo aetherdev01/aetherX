@@ -444,12 +444,9 @@ fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier
     ) { Text(it, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
+/** Baca nilainya di fase draw/layer supaya animasi tidak memicu recompose. */
 @Composable
-fun animatedFraction(target: Float): Float = animatedFractionState(target).value.coerceIn(0f, 1f)
-
-/** Versi State: dibaca di fase draw supaya animasi tidak memicu recompose. */
-@Composable
-private fun animatedFractionState(target: Float): State<Float> = animateFloatAsState(
+internal fun animatedFractionState(target: Float): State<Float> = animateFloatAsState(
     target.coerceIn(0f, 1f),
     if (LocalReduceMotionEnabled.current) snap() else spring(0.8f, Spring.StiffnessLow),
     label = "fraction",
@@ -509,12 +506,12 @@ fun RefreshButton(loading: Boolean, description: String, onClick: () -> Unit) {
     }
 }
 
-/** Alpha berdenyut untuk kerangka muat dan titik "sedang berjalan". */
+/**
+ * Alpha berdenyut untuk kerangka muat dan titik "sedang berjalan"; null saat "Kurangi animasi".
+ * Baca nilainya di fase draw/layer supaya denyut tidak memicu recompose di tiap frame.
+ */
 @Composable
-fun pulseAlpha(from: Float = 0.35f): Float = pulseAlphaState(from)?.value ?: 1f
-
-@Composable
-private fun pulseAlphaState(from: Float): State<Float>? {
+internal fun pulseAlphaState(from: Float = 0.35f): State<Float>? {
     if (LocalReduceMotionEnabled.current) return null
     return rememberInfiniteTransition(label = "pulse").animateFloat(
         from, 1f, infiniteRepeatable(tween(750), RepeatMode.Reverse), label = "pulseAlpha",

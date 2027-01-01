@@ -183,18 +183,18 @@ internal fun MembershipPassCard(
         }
     }
 
-    val breathe = rememberInfiniteTransition(label = "pass-breathe").animateFloat(
+    val breathe = if (active && !reduceMotion) rememberInfiniteTransition(label = "pass-breathe").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pass-breathe-value",
-    )
-    val sheen = rememberInfiniteTransition(label = "pass-sheen").animateFloat(
+    ) else null
+    val sheen = if (active && !reduceMotion) rememberInfiniteTransition(label = "pass-sheen").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing)),
         label = "pass-sheen-value",
-    )
+    ) else null
 
     val onCard = if (active) Color.White else palette.textPrimary
     val onCardMuted = onCard.copy(alpha = if (active) 0.74f else 0.68f)
@@ -211,7 +211,7 @@ internal fun MembershipPassCard(
                 .fillMaxWidth()
                 .graphicsLayer {
                     val amp = if (active && !reduceMotion) 0.010f else 0f
-                    val wobble = (breathe.value - 0.5f) * 2f * amp
+                    val wobble = ((breathe?.value ?: 0.5f) - 0.5f) * 2f * amp
                     val stretch = abs(pull.value) / size.width.coerceAtLeast(1f) * 0.5f
                     scaleX = jellyX.value * (1f + wobble + stretch)
                     scaleY = jellyY.value * (1f - wobble - stretch * 0.6f)
@@ -267,7 +267,7 @@ internal fun MembershipPassCard(
                 }
                 .drawWithContent {
                     drawContent()
-                    val p = sheen.value
+                    val p = sheen?.value ?: 1f
                     if (active && !reduceMotion && p < 0.5f) {
                         val k = p / 0.5f
                         val w = size.width
@@ -446,18 +446,18 @@ private fun CrownBadge(active: Boolean, tint: Color) {
     val crownX = remember { Animatable(1f) }
     val crownY = remember { Animatable(1f) }
 
-    val bob = rememberInfiniteTransition(label = "crown-bob").animateFloat(
+    val bob = if (active && !reduceMotion) rememberInfiniteTransition(label = "crown-bob").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "crown-bob-value",
-    )
-    val orbit = rememberInfiniteTransition(label = "crown-orbit").animateFloat(
+    ) else null
+    val orbit = if (active && !reduceMotion) rememberInfiniteTransition(label = "crown-orbit").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing)),
         label = "crown-orbit-value",
-    )
+    ) else null
 
     Box(
         modifier = Modifier
@@ -467,7 +467,7 @@ private fun CrownBadge(active: Boolean, tint: Color) {
                 val c = Offset(size.width / 2f, size.height / 2f)
                 val radius = size.minDimension / 2f - 2.dp.toPx()
                 for (i in 0 until 3) {
-                    val a = (orbit.value + i / 3f) * 2f * PI.toFloat()
+                    val a = ((orbit?.value ?: 0f) + i / 3f) * 2f * PI.toFloat()
                     val pulse = 0.55f + 0.45f * sin(a * 2f)
                     drawCircle(
                         color = Color.White.copy(alpha = 0.35f + 0.55f * pulse),
@@ -496,7 +496,7 @@ private fun CrownBadge(active: Boolean, tint: Color) {
                 .clip(CircleShape)
                 .background(tint.copy(alpha = if (active) 0.20f else 0.12f))
                 .graphicsLayer {
-                    val k = if (active && !reduceMotion) bob.value else 0.5f
+                    val k = bob?.value ?: 0.5f
                     translationY = -2.5.dp.toPx() * (k - 0.5f) * 2f
                     scaleX = crownX.value
                     scaleY = crownY.value
@@ -542,12 +542,12 @@ private fun CardChip() {
 
 @Composable
 private fun LivePill(text: String, container: Color, content: Color, dot: Color, pulse: Boolean) {
-    val t = rememberInfiniteTransition(label = "live-pill").animateFloat(
+    val t = if (pulse) rememberInfiniteTransition(label = "live-pill").animateFloat(
         initialValue = 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "live-pill-dot",
-    )
+    ) else null
     Row(
         modifier = Modifier
             .clip(CircleShape)
@@ -560,7 +560,7 @@ private fun LivePill(text: String, container: Color, content: Color, dot: Color,
             modifier = Modifier
                 .size(7.dp)
                 .graphicsLayer {
-                    val k = if (pulse) t.value else 1f
+                    val k = t?.value ?: 1f
                     alpha = k
                     scaleX = 0.7f + 0.5f * k
                     scaleY = 0.7f + 0.5f * k
@@ -908,12 +908,12 @@ private fun FingerprintGlyph(seed: String, color: Color, modifier: Modifier = Mo
             Character.digit(c, 16).coerceAtLeast(0) % 2 == 1
         }
     }
-    val scan = rememberInfiniteTransition(label = "fp-scan").animateFloat(
+    val scan = if (!reduceMotion) rememberInfiniteTransition(label = "fp-scan").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "fp-scan-value",
-    )
+    ) else null
 
     Canvas(
         modifier = modifier
@@ -945,7 +945,7 @@ private fun FingerprintGlyph(seed: String, color: Color, modifier: Modifier = Mo
             }
         }
         if (!reduceMotion) {
-            val y = pad + (size.height - pad * 2f) * scan.value
+            val y = pad + (size.height - pad * 2f) * (scan?.value ?: 0f)
             drawLine(
                 color = Color.White.copy(alpha = 0.85f),
                 start = Offset(pad * 0.6f, y),

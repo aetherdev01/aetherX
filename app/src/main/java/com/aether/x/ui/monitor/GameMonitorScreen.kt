@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,16 +30,16 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aether.x.R
+import com.aether.x.core.apps.GameProfileCatalog
 import com.aether.x.core.locale.str
 import com.aether.x.core.monitor.GameSession
 import com.aether.x.core.monitor.GameSessionRepository
@@ -52,7 +53,7 @@ import com.aether.x.ui.components.PopupDialog
 import com.aether.x.ui.components.RollingText
 import com.aether.x.ui.components.StatRow
 import com.aether.x.ui.components.cardEnterAnimation
-import com.aether.x.ui.components.pulseAlpha
+import com.aether.x.ui.components.pulseAlphaState
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
 import java.text.SimpleDateFormat
@@ -146,8 +147,8 @@ private fun StatusHeader(rootGranted: Boolean, recording: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // Titik berdenyut selama merekam.
-        val pulse = if (recording) pulseAlpha() else 1f
-        Box(Modifier.padding(top = 6.dp).size(12.dp).graphicsLayer { alpha = pulse }.clip(CircleShape).background(color))
+        val pulse = if (recording) pulseAlphaState() else null
+        Box(Modifier.padding(top = 6.dp).size(12.dp).graphicsLayer { alpha = pulse?.value ?: 1f }.clip(CircleShape).background(color))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             RollingText(
                 str(
@@ -317,11 +318,11 @@ private fun Chevron(open: Boolean) {
 @Composable
 private fun GameAppIcon(packageName: String, gameName: String, size: Dp) {
     val context = LocalContext.current
-    val icon = remember(packageName) {
-        runCatching {
-            context.packageManager.getApplicationIcon(packageName).toBitmap(width = 96, height = 96).asImageBitmap()
-        }.getOrNull()
+    // Dimuat di luar main thread: membuka sesi tidak menahan animasinya.
+    val loaded = produceState<ImageBitmap?>(null, packageName) {
+        value = GameProfileCatalog.loadIconForPackage(context, packageName)
     }
+    val icon = loaded.value
     if (icon != null) {
         Image(icon, str(R.string.game_monitor_ikon, gameName), Modifier.size(size).clip(RoundedCornerShape(13.dp)))
     } else {

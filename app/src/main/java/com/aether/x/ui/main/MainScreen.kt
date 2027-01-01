@@ -1,9 +1,6 @@
 package com.aether.x.ui.main
 
 import com.aether.x.ui.tweak.KernelTrialBar
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -38,9 +35,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.fillMaxWidth
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +63,8 @@ import com.aether.x.ui.about.AboutScreen
 import com.aether.x.ui.components.AdBlockGate
 import com.aether.x.ui.components.AetherBackground
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.screenEnter
+import com.aether.x.ui.components.screenExit
 import com.aether.x.ui.membership.MembershipScreen
 import com.aether.x.ui.settings.SettingsScreen
 import com.aether.x.ui.tweak.TweakScreen
@@ -236,18 +232,11 @@ fun MainScreen(
             modifier = Modifier.fillMaxSize().nestedScroll(barScroll).layerBackdrop(contentBackdrop),
             targetState = selectedTab to settingsPage,
             transitionSpec = {
-                if (reduceMotion) {
-                    fadeIn(tween(70)) togetherWith fadeOut(tween(60))
-                } else {
-                    // Geser mengikuti arah tab / kedalaman halaman.
-                    val from = initialState.first.ordinal * 10 + initialState.second.ordinal
-                    val to = targetState.first.ordinal * 10 + targetState.second.ordinal
-                    val dir = if (to >= from) 1 else -1
-                    (fadeIn(tween(220, delayMillis = 60)) +
-                        slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = 380f)) { dir * it / 8 } +
-                        scaleIn(tween(280), initialScale = 0.97f)) togetherWith
-                        (fadeOut(tween(90)) + slideOutHorizontally(tween(180)) { -dir * it / 12 })
-                }
+                // Geser mengikuti arah tab / kedalaman halaman.
+                val from = initialState.first.ordinal * 10 + initialState.second.ordinal
+                val to = targetState.first.ordinal * 10 + targetState.second.ordinal
+                val dir = if (to >= from) 1 else -1
+                screenEnter(dir, reduceMotion) togetherWith screenExit(dir, reduceMotion)
             },
             label = "mainTabContent",
         ) { (tab, page) ->

@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.aether.x.core.security.LicenseVault
 import com.aether.x.core.security.TrustedClock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -334,7 +335,7 @@ class AetherXPreferences(private val context: Context) {
             dailyBonusLastDate = prefs[Keys.DAILY_BONUS_LAST_DATE],
             dailyBonusStreak = prefs[Keys.DAILY_BONUS_STREAK] ?: 0,
         )
-    }
+    }.distinctUntilChanged()
 
     suspend fun setOnboardingCompleted(value: Boolean) {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = value }

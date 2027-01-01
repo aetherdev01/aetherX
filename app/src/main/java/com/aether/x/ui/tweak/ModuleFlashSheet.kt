@@ -99,8 +99,8 @@ import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.components.PageEdge
-import com.aether.x.ui.components.animatedFraction
-import com.aether.x.ui.components.pulseAlpha
+import com.aether.x.ui.components.animatedFractionState
+import com.aether.x.ui.components.pulseAlphaState
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.AetherMonoFamily
 import com.aether.x.ui.theme.LocalAetherPalette
@@ -254,7 +254,7 @@ private fun StatusOrb(state: FlashState, size: Dp) {
         tween(350), label = "orbColor",
     )
     val spinning = phase == FlashPhase.RUNNING || (phase == FlashPhase.DOWNLOADING && state.progress == null)
-    val sweep = animatedFraction(
+    val sweepState = animatedFractionState(
         when {
             phase == FlashPhase.DOWNLOADING && state.progress != null -> state.progress
             spinning -> 0.28f
@@ -263,12 +263,11 @@ private fun StatusOrb(state: FlashState, size: Dp) {
         },
     )
     val angle = if (spinning && !reduceMotion) {
-        val value by rememberInfiniteTransition(label = "orb").animateFloat(
+        rememberInfiniteTransition(label = "orb").animateFloat(
             0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "orbAngle",
         )
-        value
-    } else 0f
-    val glow = if (spinning) pulseAlpha(0.4f) else 1f
+    } else null
+    val glow = if (spinning) pulseAlphaState(0.4f) else null
 
     // Berhasil: memantul sekali. Gagal: bergetar ke samping.
     val pop = remember { Animatable(1f) }
@@ -294,12 +293,13 @@ private fun StatusOrb(state: FlashState, size: Dp) {
                 translationX = shake.value.dp.toPx()
             }
             .drawBehind {
+                val sweep = sweepState.value.coerceIn(0f, 1f)
                 val line = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
                 val corner = Offset(line.width / 2, line.width / 2)
                 val arc = Size(this.size.width - line.width, this.size.height - line.width)
-                drawCircle(color.copy(alpha = 0.14f * glow), radius = this.size.minDimension / 2 - line.width * 2)
+                drawCircle(color.copy(alpha = 0.14f * (glow?.value ?: 1f)), radius = this.size.minDimension / 2 - line.width * 2)
                 drawArc(color.copy(alpha = 0.16f), 0f, 360f, false, corner, arc, style = line)
-                if (sweep > 0.005f) drawArc(color, angle - 90f, 360f * sweep, false, corner, arc, style = line)
+                if (sweep > 0.005f) drawArc(color, (angle?.value ?: 0f) - 90f, 360f * sweep, false, corner, arc, style = line)
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -483,9 +483,9 @@ private fun LogLine(line: String, fresh: Boolean) {
 
 @Composable
 private fun Cursor() {
-    val blink = pulseAlpha(0.1f)
+    val blink = pulseAlphaState(0.1f)
     Box(
-        Modifier.padding(top = 2.dp).size(width = 8.dp, height = 14.dp).graphicsLayer { alpha = blink }
+        Modifier.padding(top = 2.dp).size(width = 8.dp, height = 14.dp).graphicsLayer { alpha = blink?.value ?: 1f }
             .clip(CircleShape).background(LocalAetherPalette.current.accent),
     )
 }

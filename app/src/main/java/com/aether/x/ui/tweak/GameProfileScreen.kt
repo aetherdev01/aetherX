@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.slideSpring
 import com.aether.x.ui.components.pressBounce
 import android.app.Activity
 import androidx.activity.compose.BackHandler
@@ -9,7 +10,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -157,7 +157,7 @@ fun GameProfileScreen(
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
                 val direction = if (targetState != null) 1 else -1
-                (slideInHorizontally(spring(0.9f, Spring.StiffnessMediumLow)) { direction * it / 4 } + fadeIn(tween(240))) togetherWith
+                (slideInHorizontally(slideSpring(0.9f, Spring.StiffnessMediumLow)) { direction * it / 4 } + fadeIn(tween(240))) togetherWith
                     (slideOutHorizontally(tween(240)) { -direction * it / 8 } + fadeOut(tween(160)))
             }
         },

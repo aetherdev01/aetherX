@@ -1,9 +1,9 @@
 package com.aether.x.ui.monitor
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,9 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.aether.x.ui.components.LocalReduceMotionEnabled
-import com.aether.x.ui.components.pulseAlpha
+import com.aether.x.ui.components.pulseAlphaState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -44,12 +45,12 @@ fun RealtimeLineChart(
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val safeMax = maxValue.coerceAtLeast(1f)
-    val fractions = listOf(1f, 0.75f, 0.5f, 0.25f, 0f)
+    val fractions = remember { listOf(1f, 0.75f, 0.5f, 0.25f, 0f) }
 
     val reduceMotion = LocalReduceMotionEnabled.current
     val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(Unit) { reveal.animateTo(1f, tween(700)) }
-    val pulse = pulseAlpha(0.4f)
+    val pulse = pulseAlphaState(0.4f)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -71,83 +72,68 @@ fun RealtimeLineChart(
                     )
                 }
             }
-            Canvas(
-                modifier = Modifier
+            // Path dan garis bantu hanya dihitung saat data/ukuran berubah; denyut & reveal cukup menggambar ulang.
+            Spacer(
+                Modifier
                     .weight(1f)
-                    .height(140.dp),
-            ) {
-                val width = size.width
-                val height = size.height
-                val dashed = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
-                fractions.forEach { fraction ->
-                    val y = height * (1f - fraction)
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(width, y),
-                        strokeWidth = 1.dp.toPx(),
-                        pathEffect = dashed,
-                    )
-                }
-                // Subtle vertical guides make elapsed sample spacing easier to compare.
-                for (fraction in listOf(0.25f, 0.5f, 0.75f)) {
-                    val x = width * fraction
-                    drawLine(
-                        color = gridColor.copy(alpha = 0.45f),
-                        start = Offset(x, 0f),
-                        end = Offset(x, height),
-                        strokeWidth = 0.8.dp.toPx(),
-                        pathEffect = dashed,
-                    )
-                }
-                if (values.isEmpty()) return@Canvas
+                    .height(140.dp)
+                    .drawWithCache {
+                        val width = size.width
+                        val height = size.height
+                        val dashed = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+                        val lineStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val fill = Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.32f), lineColor.copy(alpha = 0f)))
 
-                fun yFor(value: Float): Float {
-                    val fraction = (value.coerceIn(0f, safeMax) / safeMax).coerceIn(0f, 1f)
-                    return height * (1f - fraction)
-                }
-                if (values.size == 1) {
-                    drawCircle(
-                        color = lineColor,
-                        radius = 4.dp.toPx(),
-                        center = Offset(width / 2f, yFor(values.first())),
-                    )
-                    return@Canvas
-                }
+                        fun yFor(value: Float): Float = height * (1f - value.coerceIn(0f, safeMax) / safeMax)
 
-                // Titik dihubungkan kurva halus; grafik terbuka dari kiri saat pertama tampil.
-                val stepX = width / (values.size - 1)
-                val linePath = Path().apply {
-                    moveTo(0f, yFor(values.first()))
-                    for (index in 1..values.lastIndex) {
-                        val fromX = stepX * (index - 1)
-                        val midX = fromX + stepX / 2f
-                        cubicTo(midX, yFor(values[index - 1]), midX, yFor(values[index]), stepX * index, yFor(values[index]))
-                    }
-                }
-                val fillPath = Path().apply {
-                    addPath(linePath)
-                    lineTo(width, height)
-                    lineTo(0f, height)
-                    close()
-                }
-                clipRect(right = width * reveal.value) {
-                    drawPath(
-                        fillPath,
-                        Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.32f), lineColor.copy(alpha = 0f))),
-                    )
-                    drawPath(
-                        path = linePath,
-                        color = lineColor,
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                    )
-                }
-                if (reveal.value >= 1f) {
-                    val end = Offset(width, yFor(values.last()))
-                    drawCircle(lineColor.copy(alpha = 0.25f * pulse), 8.dp.toPx() * pulse, end)
-                    drawCircle(lineColor, 3.5.dp.toPx(), end)
-                }
-            }
+                        // Titik dihubungkan kurva halus; grafik terbuka dari kiri saat pertama tampil.
+                        val linePath = Path()
+                        val fillPath = Path()
+                        if (values.size > 1) {
+                            val stepX = width / (values.size - 1)
+                            linePath.moveTo(0f, yFor(values.first()))
+                            for (index in 1..values.lastIndex) {
+                                val midX = stepX * (index - 1) + stepX / 2f
+                                val y = yFor(values[index])
+                                linePath.cubicTo(midX, yFor(values[index - 1]), midX, y, stepX * index, y)
+                            }
+                            fillPath.addPath(linePath)
+                            fillPath.lineTo(width, height)
+                            fillPath.lineTo(0f, height)
+                            fillPath.close()
+                        }
+
+                        onDrawBehind {
+                            fractions.forEach { fraction ->
+                                val y = height * (1f - fraction)
+                                drawLine(gridColor, Offset(0f, y), Offset(width, y), 1.dp.toPx(), pathEffect = dashed)
+                            }
+                            // Subtle vertical guides make elapsed sample spacing easier to compare.
+                            for (step in 1..3) {
+                                val x = width * step / 4f
+                                drawLine(
+                                    gridColor.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, height),
+                                    0.8.dp.toPx(), pathEffect = dashed,
+                                )
+                            }
+                            if (values.isEmpty()) return@onDrawBehind
+                            if (values.size == 1) {
+                                drawCircle(lineColor, 4.dp.toPx(), Offset(width / 2f, yFor(values.first())))
+                                return@onDrawBehind
+                            }
+                            clipRect(right = width * reveal.value) {
+                                drawPath(fillPath, fill)
+                                drawPath(linePath, lineColor, style = lineStroke)
+                            }
+                            if (reveal.value >= 1f) {
+                                val p = pulse?.value ?: 1f
+                                val end = Offset(width, yFor(values.last()))
+                                drawCircle(lineColor.copy(alpha = 0.25f * p), 8.dp.toPx() * p, end)
+                                drawCircle(lineColor, 3.5.dp.toPx(), end)
+                            }
+                        }
+                    },
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 4.dp, end = 2.dp),

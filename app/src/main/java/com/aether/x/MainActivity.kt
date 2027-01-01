@@ -1,11 +1,9 @@
 package com.aether.x
 
 import kotlinx.coroutines.delay
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.tween
+import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.screenEnter
+import com.aether.x.ui.components.screenExit
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -191,13 +189,14 @@ private fun AetherXRoot(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+    val reduceMotion = LocalReduceMotionEnabled.current
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        enterTransition = { fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 8 } },
-        exitTransition = { fadeOut(tween(200)) },
-        popEnterTransition = { fadeIn(tween(300)) },
-        popExitTransition = { fadeOut(tween(220)) + slideOutHorizontally(tween(320)) { it / 8 } },
+        enterTransition = { screenEnter(1, reduceMotion) },
+        exitTransition = { screenExit(1, reduceMotion) },
+        popEnterTransition = { screenEnter(-1, reduceMotion) },
+        popExitTransition = { screenExit(-1, reduceMotion) },
     ) {
         composable(AetherXRoutes.SPLASH_MAIN) {
             // Splash memakai tema aplikasi yang sudah dipilih user (terang/gelap + aksen).

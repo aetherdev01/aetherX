@@ -3,11 +3,9 @@ package com.aether.x.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.delay
-import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -19,8 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
+
+/** Ambang bawaan 0.01 membuat kartu selebar layar melompat beberapa piksel di akhir pegas. */
+private const val SCALE_THRESHOLD = 0.0005f
 
 /** Card muncul bertahap (fade + naik + membesar). Diputar sekali, mati saat "Kurangi animasi". */
 @Composable
@@ -36,9 +36,10 @@ fun Modifier.cardEnterAnimation(
         if (shown) {
             progress.snapTo(1f)
         } else {
-            delay(baseDelayMillis + index.coerceIn(0, 8) * 55L)
-            progress.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
+            delay(baseDelayMillis + index.coerceIn(0, 6) * 40L)
+            // Ditandai sejak mulai: kartu yang keluar layar di tengah animasi tidak mengulang dari awal.
             shown = true
+            progress.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
         }
     }
     return this.graphicsLayer {
@@ -63,6 +64,7 @@ fun Modifier.pressScale(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow,
         ),
+        visibilityThreshold = SCALE_THRESHOLD,
         label = "pressScale",
     )
     // Dibaca saat menggambar: kartu tidak recompose di tiap frame.
@@ -89,6 +91,7 @@ fun Modifier.dragPopEffect(isDragging: Boolean): Modifier {
             dampingRatio = if (isDragging) Spring.DampingRatioLowBouncy else Spring.DampingRatioMediumBouncy,
             stiffness = if (isDragging) Spring.StiffnessMediumLow else Spring.StiffnessMedium,
         ),
+        visibilityThreshold = SCALE_THRESHOLD,
         label = "dragPopScale",
     )
     val lift by animateFloatAsState(

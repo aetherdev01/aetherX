@@ -34,17 +34,23 @@ private class JellyState(private val scope: CoroutineScope) {
     val press = Animatable(0f)
     private val pull = Animatable(Offset.Zero, Offset.VectorConverter)
     private var origin = Offset.Zero
+    private var pulledTo = Offset.Zero
 
     val offset: Offset get() = pull.value
     val finger: Offset get() = origin + pull.value
 
     fun down(position: Offset) {
         origin = position
+        pulledTo = Offset.Zero
         scope.launch { press.animateTo(1f, spring(0.55f, 500f)) }
     }
 
     fun move(position: Offset) {
-        scope.launch { pull.animateTo(position - origin, spring(0.6f, 900f)) }
+        // Jari yang diam tetap mengirim event; pegas tidak perlu dimulai ulang untuk itu.
+        val target = position - origin
+        if ((target - pulledTo).getDistance() < 0.5f) return
+        pulledTo = target
+        scope.launch { pull.animateTo(target, spring(0.6f, 900f)) }
     }
 
     fun up() {
