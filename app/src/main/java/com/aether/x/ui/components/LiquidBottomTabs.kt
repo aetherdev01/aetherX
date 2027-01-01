@@ -97,6 +97,10 @@ private const val CAPSULE_MAX_STRETCH = 0.10f
 private val CAPSULE_SWELL_X = 9.dp
 private val CAPSULE_SWELL_Y = 10.dp
 
+// Tonjolan panel di belakang kapsul; harus lebih kecil daripada pembesaran kapsul di atas.
+private val BACK_SWELL_X = 7.dp
+private val BACK_SWELL_Y = 5.dp
+
 // Lebar leher cairan antara kapsul dan panel, serta ruang gambar di luar bar.
 private val MERGE_BLEND = 14.dp
 private val MERGE_MARGIN = 24.dp
@@ -158,10 +162,10 @@ private class CapsuleTravel(private val scope: CoroutineScope) {
 }
 
 /**
- * Liquid Glass bottom tabs. Panel dan kapsul adalah satu permukaan kaca ([LIQUID_PANEL_SHADER]):
+ * Liquid Glass bottom tabs. Urutan lapisan: panel cair, ikon, lalu kapsul paling depan.
  * 1. diam: kapsul buram beraksen di dalam panel;
- * 2. ditahan: kapsul membesar melewati tepi panel dan tepinya melebur dengan panel, sementara
- *    isinya dibiaskan dan diperbesar oleh [LIQUID_LENS_SHADER];
+ * 2. ditahan: kapsul membesar sebagai kaca utuh ([LIQUID_LENS_SHADER]); panel di belakangnya
+ *    ikut menonjol dan melebur ([LIQUID_PANEL_SHADER]), terlihat menembus kaca kapsul;
  * 3. dilepas: kapsul menyusut kembali ke dalam panel.
  *
  * Gesture tetap dikelola satu jalur: tekan untuk membawa kapsul ke tab tujuan, seret untuk
@@ -322,6 +326,10 @@ fun LiquidBottomTabs(
                     (tab / 2f + CAPSULE_SWELL_X.toPx() * swellX) * (1f + stretch),
                     (capsuleHeight.toPx() / 2f + CAPSULE_SWELL_Y.toPx() * swellY) * (1f - stretch * 0.5f),
                 ),
+                backHalf = Size(
+                    tab / 2f + BACK_SWELL_X.toPx() * swellX,
+                    capsuleHeight.toPx() / 2f + BACK_SWELL_Y.toPx() * swellY,
+                ),
                 blend = MERGE_BLEND.toPx() * press,
                 press = press,
                 rimAlpha = if (palette.isDark) 0.38f else 0.60f,
@@ -375,7 +383,7 @@ fun LiquidBottomTabs(
     }
 }
 
-/** Lensa kapsul di atas panel dan ikon. Dilepas total saat diam supaya tidak membebani GPU. */
+/** Kapsul kaca di depan panel dan ikon. Dilepas total saat diam supaya tidak membebani GPU. */
 @Composable
 private fun Modifier.liquidLens(
     frameOf: Density.(Size) -> LiquidMergeFrame,
@@ -393,7 +401,7 @@ private fun Modifier.liquidLens(
     }
 }
 
-/** Panel dan kapsul sebagai satu permukaan kaca (Android 13+). */
+/** Panel cair di belakang kapsul (Android 13+). */
 @Composable
 private fun BoxScope.MergedGlass(
     backdrop: Backdrop,

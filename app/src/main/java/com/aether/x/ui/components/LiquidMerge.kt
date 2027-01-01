@@ -19,8 +19,8 @@ internal val liquidMergeSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /**
- * Bentuk bersama panel dan kapsul. Keduanya digabung dengan smooth union: selama [blend] > 0
- * tepinya melebur menjadi satu siluet, seperti dua tetes cairan yang bersentuhan.
+ * Bentuk bersama. Panel melebur (smooth union) dengan tetes cairan `backHalf` yang berada di
+ * BELAKANG kapsul. Kapsulnya sendiri (`pillHalf`) selalu utuh dan berada paling depan.
  */
 private const val LIQUID_SHAPE = """
 uniform shader content;
@@ -29,6 +29,7 @@ uniform float2 barCenter;
 uniform float2 barHalf;
 uniform float2 pillCenter;
 uniform float2 pillHalf;
+uniform float2 backHalf;
 uniform float blend;
 uniform float dp;
 uniform float press;
@@ -42,7 +43,7 @@ float sdPill(float2 p, float2 c, float2 h) {
 
 float merged(float2 p) {
     float a = sdPill(p, barCenter, barHalf);
-    float b = sdPill(p, pillCenter, pillHalf);
+    float b = sdPill(p, pillCenter, backHalf);
     float h = max(blend - abs(a - b), 0.0) / blend;
     return min(a, b) - h * h * blend * 0.25;
 }
@@ -73,7 +74,7 @@ float rimAt(float d, float2 n) {
 }
 """
 
-/** Kaca panel: latar buram yang dibiaskan di tepi siluet gabungan, tint, rim, dan bayangan. */
+/** Lapisan belakang: panel dengan tonjolan cairnya, ditambah alas bening di bawah kapsul. */
 internal const val LIQUID_PANEL_SHADER = LIQUID_SHAPE + """
 layout(color) uniform half4 tint;
 layout(color) uniform half4 accent;
@@ -83,20 +84,22 @@ uniform float shadowAlpha;
 half4 main(float2 coord) {
     float2 p = coord - origin;
     float d = merged(p);
-    float shade = clamp(1.0 - max(d, 0.0) / (14.0 * dp), 0.0, 1.0);
+    float dPill = sdPill(p, pillCenter, pillHalf);
+    float dAll = min(d, dPill);
+    float shade = clamp(1.0 - max(dAll, 0.0) / (14.0 * dp), 0.0, 1.0);
     shade = shade * shade * shadowAlpha;
-    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float cover = clamp(0.5 - dAll, 0.0, 1.0);
     if (cover <= 0.0) return half4(0.0, 0.0, 0.0, half(shade));
+    float panel = clamp(0.5 - d, 0.0, 1.0);
 
     float2 n = mergedNormal(p);
-    float2 src = coord - n * 22.0 * dp * bendAt(d, 18.0 * dp);
+    float2 src = coord - n * 22.0 * dp * bendAt(d, 18.0 * dp) * panel;
     float3 c = float3(content.eval(src).rgb);
 
     float y = clamp((p.y - barCenter.y) / (2.0 * barHalf.y) + 0.5, 0.0, 1.0);
-    c = mix(c, float3(tint.rgb), clamp(float(tint.a) * mix(0.70, 1.15, y), 0.0, 1.0));
+    c = mix(c, float3(tint.rgb), clamp(float(tint.a) * mix(0.70, 1.15, y), 0.0, 1.0) * panel);
 
     // Kapsul diam: kaca buram beraksen. Memudar saat ditekan karena berubah menjadi lensa.
-    float dPill = sdPill(p, pillCenter, pillHalf);
     float pill = clamp(0.5 - dPill, 0.0, 1.0) * float(accent.a);
     c = mix(c, float3(1.0), pill * frost);
     c = mix(c, float3(accent.rgb), pill * 0.14);
@@ -109,7 +112,7 @@ half4 main(float2 coord) {
 """
 
 /**
- * Lensa kapsul. Diterapkan pada panel beserta ikonnya, jadi yang dibiaskan dan diperbesar adalah
+ * Lapisan depan: kapsul kaca utuh dengan rim dan bayangannya sendiri. Diterapkan pada panel beserta ikonnya, jadi yang dibiaskan dan diperbesar adalah
  * isi yang sebenarnya. Dengan press = 0 hasilnya sama persis dengan masukan.
  */
 internal const val LIQUID_LENS_SHADER = LIQUID_SHAPE + """
@@ -121,7 +124,11 @@ half4 main(float2 coord) {
     float2 p = coord - origin;
     float d = sdPill(p, pillCenter, pillHalf);
     float cover = clamp(0.5 - d, 0.0, 1.0);
-    if (cover <= 0.0) return base;
+    if (cover <= 0.0) {
+        // Bayangan kapsul jatuh ke panel di belakangnya.
+        float shade = clamp(1.0 - d / (9.0 * dp), 0.0, 1.0);
+        return half4(base.rgb * half(1.0 - shade * shade * 0.22 * press), base.a);
+    }
 
     float2 n = pillNormal(p);
     float bend = bendAt(d, 16.0 * dp) * press;
@@ -132,11 +139,10 @@ half4 main(float2 coord) {
     float3 c = float3(content.eval(src - fringe).r, mid.g, content.eval(src + fringe).b);
     float a = float(mid.a);
 
-    // Tepi luar memakai siluet gabungan; garis kapsul di dalam panel hanya samar.
-    float dm = merged(p);
+    // Rim mengelilingi seluruh kapsul; tepi panel hanya terlihat sebagai bayangan bias di dalamnya.
     c += lift * press * a;
-    c += rimAt(dm, mergedNormal(p)) * rimAlpha * press;
-    c += rimAt(d, n) * rimAlpha * 0.45 * press * clamp(-dm / (4.0 * dp), 0.0, 1.0);
+    c += bendAt(d, 8.0 * dp) * rimAlpha * 0.25 * press;
+    c += (rimAt(d, n) + 0.15) * step(-1.5 * dp, d) * rimAlpha * 1.3 * press;
     c = clamp(c, 0.0, a);
     return mix(base, half4(half3(c), half(a)), half(cover));
 }
@@ -148,6 +154,8 @@ internal class LiquidMergeFrame(
     val barHalf: Size,
     val pillCenter: Offset,
     val pillHalf: Size,
+    /** Tetes cairan panel di belakang kapsul; lebih kecil supaya kapsul tetap di depan. */
+    val backHalf: Size,
     val blend: Float,
     val press: Float,
     val rimAlpha: Float,
@@ -161,6 +169,7 @@ private fun RuntimeShader.setFrame(frame: LiquidMergeFrame, origin: Float) {
     setFloatUniform("barHalf", frame.barHalf.width, frame.barHalf.height)
     setFloatUniform("pillCenter", frame.pillCenter.x, frame.pillCenter.y)
     setFloatUniform("pillHalf", frame.pillHalf.width, frame.pillHalf.height)
+    setFloatUniform("backHalf", frame.backHalf.width, frame.backHalf.height)
     setFloatUniform("blend", frame.blend.coerceAtLeast(0.01f))
     setFloatUniform("dp", frame.density)
     setFloatUniform("press", frame.press)
