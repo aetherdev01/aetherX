@@ -40,6 +40,7 @@ object RemixIcons {
     val Download: ImageVector get() = Icons.TwoTone.Download
     val ExpandLess: ImageVector get() = Icons.Rounded.ExpandLess
     val ExpandMore: ImageVector get() = Icons.Rounded.ExpandMore
+    val UnfoldMore: ImageVector get() = Icons.Rounded.UnfoldMore
     val FavoriteBorder: ImageVector get() = Icons.Rounded.FavoriteBorder
     val FavoriteFill: ImageVector get() = Icons.Rounded.Favorite
     val FileDownload: ImageVector get() = Icons.TwoTone.FileDownload

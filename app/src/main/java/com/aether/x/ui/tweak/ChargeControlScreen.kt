@@ -27,7 +27,7 @@ import com.aether.x.core.kernel.readBattery
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.ui.components.SectionCard
 import com.aether.x.ui.components.StatusPill
-import com.aether.x.ui.components.TweakDropdown
+import com.aether.x.ui.components.ChoiceItem
 import com.aether.x.ui.components.TweakSwitch
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.Spacing
@@ -122,13 +122,14 @@ internal fun ChargeControlScreen(modifier: Modifier = Modifier) {
                 listOf(0) + listOf(500, 1000, 1500, 2000, 3000, 4000, 5000, 6000).filter { it * 1000L < originalUa }
             }
             SectionCard(title = null, canCollapse = false) {
-                TweakDropdown(
+                ChoiceItem(
+                    plain = true,
                     label = stringResource(R.string.charge_current_label),
                     description = stringResource(R.string.charge_current_desc),
                     options = options,
                     selected = config.chargeCurrentMa,
                     optionLabel = { if (it == 0) stringResource(R.string.charge_current_max) else "$it mA" },
-                    onOptionSelected = { ma ->
+                    onSelect = { ma ->
                         change { it.copy(chargeCurrentMa = ma, chargeCurrentOriginalUa = originalUa) }
                     },
                     icon = RemixIcons.Bolt,
@@ -138,13 +139,14 @@ internal fun ChargeControlScreen(modifier: Modifier = Modifier) {
 
         if (nodes.switches.size > 1) {
             SectionCard(title = null, canCollapse = false) {
-                TweakDropdown(
+                ChoiceItem(
+                    plain = true,
                     label = stringResource(R.string.charge_method_label),
                     description = stringResource(R.string.charge_method_desc),
                     options = nodes.switches,
                     selected = config.chargeSwitch.takeIf { it in nodes.switches } ?: nodes.switches.first(),
                     optionLabel = { it.substringAfterLast('/') },
-                    onOptionSelected = { path ->
+                    onSelect = { path ->
                         AetherXApp.launchInAppScope {
                             // Lepas saklar lama dulu supaya baterai tidak tertahan di dua metode.
                             PrivilegeManager.getExecutorAwaitingConnection()?.let {

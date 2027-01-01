@@ -52,7 +52,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -221,48 +221,42 @@ fun SwitchItem(
     }
 }
 
-/** Baris yang membuka isinya di tempat. [value] = ringkasan nilai sekarang. */
+/**
+ * Baris yang membuka [PopMenu]. [value] = pilihan sekarang; [menu] menerima status terbuka dan cara menutupnya.
+ * [plain] untuk baris di dalam kartu yang sudah punya latar dan jarak tepi sendiri.
+ */
 @Composable
-fun ExpandItem(
+fun MenuItem(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     description: String? = null,
     icon: ImageVector? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    enabled: Boolean = true,
+    plain: Boolean = false,
+    menu: @Composable (expanded: Boolean, close: () -> Unit) -> Unit,
 ) {
     val palette = LocalAetherPalette.current
-    var expanded by rememberSaveable(label) { mutableStateOf(false) }
-    val reduceMotion = LocalReduceMotionEnabled.current
-    val rotation by animateFloatAsState(
-        if (expanded) 180f else 0f,
-        if (reduceMotion) snap() else spring(0.6f, Spring.StiffnessMediumLow),
-        label = "expandChevron",
-    )
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(InnerCorner)).background(palette.surface)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { expanded = !expanded }
-                .padding(horizontal = RowInset, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
-            ItemText(label, description, Modifier.weight(1f))
-            RollingText(value, MaterialTheme.typography.labelLarge, palette.accent)
-            Icon(
-                RemixIcons.ExpandMore, contentDescription = null, tint = palette.textMuted,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
-            )
-        }
-        ExpandReveal(expanded) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = RowInset, end = RowInset, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content,
-            )
-        }
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(if (plain) 14.dp else InnerCorner))
+            .then(if (plain) Modifier else Modifier.background(palette.surface))
+            .clickable(enabled = enabled, role = Role.DropdownList) {
+                haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.LongPress)
+                expanded = true
+            }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .padding(horizontal = if (plain) 0.dp else RowInset, vertical = if (plain) 6.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+        ItemText(label, description, Modifier.weight(1f))
+        MenuValue(value) { menu(expanded) { expanded = false } }
     }
 }
 
@@ -345,9 +339,10 @@ fun <T> ChoiceItem(
     description: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    plain: Boolean = false,
 ) {
-    ExpandItem(label, optionLabel(selected), modifier, description, icon) {
-        ChoiceChips(options, selected, optionLabel, onSelect, enabled = enabled)
+    MenuItem(label, optionLabel(selected), modifier, description, icon, enabled, plain) { expanded, close ->
+        OptionMenu(expanded, close, options, selected, optionLabel, onSelect)
     }
 }
 

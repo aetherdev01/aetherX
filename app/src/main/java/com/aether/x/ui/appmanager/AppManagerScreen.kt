@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,14 +42,14 @@ import com.aether.x.core.appmanager.AppOrigin
 import com.aether.x.core.appmanager.InstalledAppEntry
 import com.aether.x.core.locale.str
 import com.aether.x.ui.components.EmptyState
-import com.aether.x.ui.components.ExpandReveal
 import com.aether.x.ui.components.Group
 import com.aether.x.ui.components.GroupItem
 import com.aether.x.ui.components.GroupTitle
-import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.LiquidToggle
 import com.aether.x.ui.components.LoadingRows
 import com.aether.x.ui.components.NoteText
+import com.aether.x.ui.components.PopMenu
+import com.aether.x.ui.components.PopMenuItem
 import com.aether.x.ui.components.PopupDialog
 import com.aether.x.ui.components.RefreshButton
 import com.aether.x.ui.components.SearchField
@@ -70,7 +68,6 @@ fun AppManagerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalContext.current as? Activity
     var pendingClearCache by remember { mutableStateOf<InstalledAppEntry?>(null) }
-    var expandedPackage by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Hasilnya sudah ditampilkan ViewModel sebagai toast; pesannya cukup dihabiskan.
     LaunchedEffect(state.message) { if (state.message != null) viewModel.consumeMessage() }
@@ -117,8 +114,6 @@ fun AppManagerScreen(
                     title = title,
                     apps = state.filteredApps.filter { it.origin == origin },
                     pendingPackage = state.pendingPackageName,
-                    expandedPackage = expandedPackage,
-                    onExpand = { expandedPackage = if (expandedPackage == it) null else it },
                     onToggle = { viewModel.toggleFreeze(it, activity) },
                     onForceStop = { viewModel.forceStopApp(it, activity) },
                     onClearCache = { pendingClearCache = it },
@@ -148,8 +143,6 @@ private fun LazyListScope.appGroup(
     title: Int,
     apps: List<InstalledAppEntry>,
     pendingPackage: String?,
-    expandedPackage: String?,
-    onExpand: (String) -> Unit,
     onToggle: (InstalledAppEntry) -> Unit,
     onForceStop: (InstalledAppEntry) -> Unit,
     onClearCache: (InstalledAppEntry) -> Unit,
@@ -164,8 +157,6 @@ private fun LazyListScope.appGroup(
             modifier = Modifier.animateItem(),
             shape = groupItemShape(index, apps.lastIndex),
             busy = app.packageName == pendingPackage,
-            expanded = app.packageName == expandedPackage,
-            onExpand = { onExpand(app.packageName) },
             onToggle = { onToggle(app) },
             onForceStop = { onForceStop(app) },
             onClearCache = { onClearCache(app) },
@@ -173,15 +164,13 @@ private fun LazyListScope.appGroup(
     }
 }
 
-/** Ketuk baris untuk membuka tindakan; sakelar langsung membekukan atau mengaktifkan. */
+/** Ketuk baris untuk membuka menu tindakan; sakelar langsung membekukan atau mengaktifkan. */
 @Composable
 private fun AppRow(
     app: InstalledAppEntry,
     modifier: Modifier,
     shape: androidx.compose.ui.graphics.Shape,
     busy: Boolean,
-    expanded: Boolean,
-    onExpand: () -> Unit,
     onToggle: () -> Unit,
     onForceStop: () -> Unit,
     onClearCache: () -> Unit,
@@ -190,7 +179,8 @@ private fun AppRow(
     // Ikon memudar jadi abu-abu saat aplikasi dibekukan.
     val saturation by animateFloatAsState(if (app.isFrozen) 0f else 1f, label = "appSaturation")
     val labelColor by animateColorAsState(if (app.isFrozen) palette.textMuted else palette.textPrimary, label = "appLabel")
-    GroupItem(modifier, shape, onClick = onExpand) {
+    var menuOpen by remember { mutableStateOf(false) }
+    GroupItem(modifier, shape, onClick = { if (!busy) menuOpen = true }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val busyAlpha = if (busy) pulseAlpha() else 1f
             Image(
@@ -202,35 +192,36 @@ private fun AppRow(
                     .graphicsLayer { alpha = (0.55f + 0.45f * saturation) * busyAlpha }
                     .clip(RoundedCornerShape(13.dp)),
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    app.label, style = MaterialTheme.typography.titleSmall, color = labelColor,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (app.isFrozen) str(R.string.app_manager_status_frozen) else app.packageName,
-                    style = MaterialTheme.typography.bodySmall, color = palette.textSecondary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+            Box(Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        app.label, style = MaterialTheme.typography.titleSmall, color = labelColor,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (app.isFrozen) str(R.string.app_manager_status_frozen) else app.packageName,
+                        style = MaterialTheme.typography.bodySmall, color = palette.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                PopMenu(menuOpen, { menuOpen = false }, alignEnd = false) {
+                    PopMenuItem(
+                        str(R.string.app_manager_action_clear_cache), icon = RemixIcons.CleaningServices,
+                        onClick = {
+                            menuOpen = false
+                            onClearCache()
+                        },
+                    )
+                    PopMenuItem(
+                        str(R.string.app_manager_action_force_stop), icon = RemixIcons.PowerSettingsNew, color = palette.danger,
+                        onClick = {
+                            menuOpen = false
+                            onForceStop()
+                        },
+                    )
+                }
             }
             LiquidToggle(checked = !app.isFrozen, onCheckedChange = { onToggle() }, enabled = !busy)
         }
-        ExpandReveal(expanded) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(RemixIcons.PowerSettingsNew, str(R.string.app_manager_action_force_stop), !busy, Modifier.weight(1f), onForceStop)
-                ActionButton(RemixIcons.CleaningServices, str(R.string.app_manager_action_clear_cache), !busy, Modifier.weight(1f), onClearCache)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    LiquidOutlinedButton(
-        onClick = onClick, modifier = modifier, enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(16.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

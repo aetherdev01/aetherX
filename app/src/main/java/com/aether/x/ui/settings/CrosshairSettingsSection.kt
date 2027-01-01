@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,7 +61,8 @@ import com.aether.x.R
 import com.aether.x.core.locale.str
 import com.aether.x.core.overlay.CrosshairView
 import com.aether.x.data.CrosshairStyle
-import com.aether.x.ui.components.ExpandItem
+import com.aether.x.ui.components.MenuItem
+import com.aether.x.ui.components.PopMenu
 import com.aether.x.ui.components.ExpandReveal
 import com.aether.x.ui.components.Group
 import com.aether.x.ui.components.GroupItem
@@ -164,10 +166,17 @@ fun CrosshairSettingsSection(
         ExpandReveal(enabled) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PreviewStage(style, colorArgb, sizeDp, rotationDegrees)
-                ExpandItem(
+                MenuItem(
                     label = str(R.string.crosshair_settings_gaya_crosshair),
                     value = str(styleOptions.firstOrNull { it.style == style }?.labelRes ?: R.string.crosshair_style_cross),
-                ) { StyleGrid(style, onStyleChange) }
+                ) { expanded, close ->
+                    PopMenu(expanded, close, Modifier.width(312.dp)) {
+                        StyleGrid(style) {
+                            onStyleChange(it)
+                            close()
+                        }
+                    }
+                }
                 ColorItem(colorArgb, onColorChange, onCustom = { showColorPicker = true })
                 SliderItem(
                     label = str(R.string.crosshair_size_label),

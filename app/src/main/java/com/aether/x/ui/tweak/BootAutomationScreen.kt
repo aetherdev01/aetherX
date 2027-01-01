@@ -23,7 +23,7 @@ import com.aether.x.core.kernel.KernelPreset
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.TweakDropdown
+import com.aether.x.ui.components.ChoiceItem
 import com.aether.x.ui.components.TweakSlider
 import com.aether.x.ui.components.TweakSwitch
 import com.aether.x.ui.icons.RemixIcons
@@ -134,13 +134,14 @@ private fun Rule(
     selected: KernelPreset?,
     onSelect: (KernelPreset?) -> Unit,
 ) {
-    TweakDropdown(
+    ChoiceItem(
+        plain = true,
         label = stringResource(label),
         description = description,
         options = listOf<KernelPreset?>(null) + KernelPreset.entries,
         selected = selected,
         optionLabel = { it?.let { preset -> presetLabel(preset) } ?: stringResource(R.string.auto_none) },
-        onOptionSelected = onSelect,
+        onSelect = onSelect,
         icon = icon,
     )
 }
