@@ -4,31 +4,28 @@
  */
 package com.aether.x.ui.components
 
-import android.graphics.RuntimeShader
-import android.os.Build
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,85 +34,68 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
+import androidx.compose.ui.util.lerp
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.effect
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
-import kotlin.math.abs
-import kotlin.math.sign
-import kotlin.math.tanh
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
+import kotlin.math.sign
+import kotlin.math.tanh
+
+internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 
 /** Progress seleksi mengikuti posisi kapsul; dipakai untuk tint ikon/label di fase draw. */
 internal val LocalLiquidBottomTabSelectionProgress =
     staticCompositionLocalOf<(Int) -> Float> { { 0f } }
 
-/** Progres tahan 0..1 (boleh sedikit lewat karena kenyal); dibaca di fase layer. */
-private val LocalLiquidBottomTabPress = staticCompositionLocalOf<() -> Float> { { 0f } }
-
 // Ukuran konten dibuat sedikit lebih besar daripada ukuran dasar, tetapi tetap proporsional.
 private const val NAV_TAB_CONTENT_SCALE = 1.10f
 
-// Pembesaran ikon dan label di dalam kapsul selama ditahan.
-private const val HELD_CONTENT_SCALE = 1.14f
+// Magnifikasi konten saat kapsul ditekan/ditarik, sama dengan perilaku referensi.
+private const val CAPSULE_MAGNIFY = 1.20f
 private const val CAPSULE_PRESSED_SCALE = 78f / 56f
 private const val CAPSULE_MAX_STRETCH = 0.10f
 
-// Pembesaran kapsul per sisi saat ditahan atau digeser; sedikit melewati tepi panel. Nilainya tetap
-// (bukan skala) supaya kapsul lebar pada pill dua opsi tidak melebar berlebihan.
-private val CAPSULE_SWELL_X = 10.dp
-private val CAPSULE_SWELL_Y = 10.dp
-
-// Tonjolan panel di belakang kapsul; tidak boleh lebih besar daripada pembesaran kapsul di atas.
-private val BACK_SWELL_X = 7.dp
-private val BACK_SWELL_Y = 5.dp
-
-// Lebar leher cairan antara kapsul dan panel, serta ruang gambar di luar bar.
-private val MERGE_BLEND = 14.dp
-private val MERGE_MARGIN = 24.dp
-
-// Panel ikut tertarik ke arah jari, lalu memantul balik saat dilepas.
-private const val PANEL_PULL_DP = 10f
-private const val PANEL_LIFT_DP = 7f
-private const val PANEL_RETURN_DAMPING = 0.42f
+// Tarikan panel dan spring balik mengikuti karakteristik source Kyant0.
+private const val PANEL_PULL_DP = 4f
+private const val PANEL_RETURN_DAMPING = 1f
 private const val PANEL_RETURN_STIFFNESS = 300f
 
 // Lompatan berantai untuk perpindahan tab jauh agar animasi tidak melesat tiba-tiba.
@@ -170,11 +150,10 @@ private class CapsuleTravel(private val scope: CoroutineScope) {
 }
 
 /**
- * Liquid Glass bottom tabs. Urutan lapisan: panel cair, ikon, lalu kapsul paling depan.
- * 1. diam: kapsul buram beraksen di dalam panel;
- * 2. ditahan: kapsul menjadi kaca bening ([LIQUID_LENS_SHADER]) yang membesar; ikon dan
- *    label di dalamnya ikut membesar, dan tepi panel melebur halus dengannya ([LIQUID_PANEL_SHADER]);
- * 3. dilepas: isi kembali ke ukuran semula.
+ * Liquid Glass bottom tabs. Struktur visual mengikuti referensi Kyant0:
+ * 1. kaca utama dengan vibrancy, blur, lens dan highlight interaktif;
+ * 2. salinan konten transparan untuk refraksi/lensa kapsul;
+ * 3. kapsul pilihan dengan chromatic aberration, highlight, shadow dan inner shadow.
  *
  * Gesture tetap dikelola satu jalur: tekan untuk membawa kapsul ke tab tujuan, seret untuk
  * mengikuti jari, lalu lepaskan untuk settle ke tab terdekat.
@@ -201,7 +180,14 @@ fun LiquidBottomTabs(
     val capsuleHeight = (barHeight - 8.dp).coerceAtLeast(1.dp)
     // Navbar memakai refraksi optik (lens), bukan blur. Slider blur tidak diterapkan ke panel ini.
     val containerColor = palette.surface.copy(alpha = liquidGlassTintAlpha(glass))
+    val containerBrush = Brush.verticalGradient(
+        colors = listOf(
+            containerColor.copy(alpha = (containerColor.alpha * 0.70f).coerceIn(0f, 1f)),
+            containerColor.copy(alpha = (containerColor.alpha * 1.15f).coerceIn(0f, 1f)),
+        ),
+    )
 
+    val tabsBackdrop = rememberLayerBackdrop()
     val selectedTabReaderState = rememberUpdatedState(selectedTabIndex)
     val onTabSelectedState = rememberUpdatedState(onTabSelected)
     val selectedTabReader = remember { { selectedTabReaderState.value() } }
@@ -214,8 +200,6 @@ fun LiquidBottomTabs(
         val tapSlopPx = with(density) { 8.dp.toPx() }
         val tabWidthState = rememberUpdatedState(tabWidth)
         val offsetAnimation = remember { Animatable(0f) }
-        val liftAnimation = remember { Animatable(0f) }
-        val light = rememberLiquidLight()
         val panelOffset by remember(density, constraints.maxWidth) {
             derivedStateOf {
                 val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -249,9 +233,6 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
                     }
-                    animationScope.launch {
-                        liftAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
-                    }
                 },
                 onDragStarted = { position ->
                     val width = tabWidthState.value.coerceAtLeast(1f)
@@ -272,9 +253,6 @@ fun LiquidBottomTabs(
                             0f,
                             spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f),
                         )
-                    }
-                    animationScope.launch {
-                        liftAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
                     }
                     if (changed || isTap) {
                         selectJob?.cancel()
@@ -297,7 +275,6 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
-                    animationScope.launch { liftAnimation.snapTo(liftAnimation.value + dragAmount.y) }
                 },
             )
         }
@@ -320,214 +297,177 @@ fun LiquidBottomTabs(
         val selectionProgress: (Int) -> Float = { index ->
             (1f - abs(dampedDragAnimation.value - index.toFloat())).coerceIn(0f, 1f) * capsuleAlpha()
         }
+        val baseSelectionProgress: (Int) -> Float = { index ->
+            if (dampedDragAnimation.value.fastRoundToInt() == index) capsuleAlpha() else 0f
+        }
 
-        // Panel dan kapsul dihitung dalam satu kotak yang lebih besar daripada bar, supaya kapsul
-        // yang membesar punya ruang untuk menonjol keluar.
-        val frameOf: Density.(Size) -> LiquidMergeFrame = { box ->
-            val press = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
-            val stretch = tanh(abs(dampedDragAnimation.velocity) / 8f) * CAPSULE_MAX_STRETCH * press
-            val swellX = (dampedDragAnimation.scaleX - 1f) / (CAPSULE_PRESSED_SCALE - 1f)
-            val swellY = (dampedDragAnimation.scaleY - 1f) / (CAPSULE_PRESSED_SCALE - 1f)
-            val margin = MERGE_MARGIN.toPx()
-            val inset = 4.dp.toPx()
-            val tab = (box.width - (margin + inset) * 2f).coerceAtLeast(1f) / tabsCount
-            val fromStart = margin + inset + (dampedDragAnimation.value + 0.5f) * tab
-            LiquidMergeFrame(
-                barCenter = Offset(box.width / 2f, box.height / 2f),
-                barHalf = Size(
-                    box.width / 2f - margin + 2.dp.toPx() * press,
-                    box.height / 2f - margin + 1.dp.toPx() * press,
-                ),
-                pillCenter = Offset(if (isLtr) fromStart else box.width - fromStart, box.height / 2f),
-                pillHalf = Size(
-                    (tab / 2f + CAPSULE_SWELL_X.toPx() * swellX) * (1f + stretch),
-                    (capsuleHeight.toPx() / 2f + CAPSULE_SWELL_Y.toPx() * swellY) * (1f - stretch * 0.5f),
-                ),
-                backHalf = Size(
-                    tab / 2f + BACK_SWELL_X.toPx() * swellX,
-                    capsuleHeight.toPx() / 2f + BACK_SWELL_Y.toPx() * swellY,
-                ),
-                blend = MERGE_BLEND.toPx() * press,
-                press = press,
-                rimAlpha = if (palette.isDark) 0.38f else 0.60f,
-                light = light.value,
-                density = 1.dp.toPx(),
+        // Keep the draw callback in sync with rotation/layout changes without recreating the spring.
+        val isLtrState = rememberUpdatedState(isLtr)
+        val panelOffsetState = rememberUpdatedState(panelOffset)
+
+        // 1) Base glass: panel penuh memakai refraksi lens secara permanen; tanpa blur.
+        CompositionLocalProvider(
+            LocalLiquidBottomTabScale provides { 1f },
+            LocalLiquidBottomTabSelectionProgress provides baseSelectionProgress,
+        ) {
+            Row(
+                Modifier
+                    .graphicsLayer { translationX = panelOffset }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            vibrancy()
+                            blur(14.dp.toPx())
+                            lens(20.dp.toPx(), 24.dp.toPx())
+                        },
+                        highlight = { Highlight.Default.copy(alpha = 0.7f) },
+                        layerBlock = {
+                            val progress = dampedDragAnimation.pressProgress
+                            val scale = lerp(1f, 1f + 16.dp.toPx() / size.width, progress)
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                        onDrawSurface = {
+                            drawRect(containerBrush)
+                            drawRect(palette.accent.copy(alpha = 0.012f))
+                        },
+                    )
+                    .height(barHeight)
+                    .fillMaxWidth()
+                    .padding(4.dp)
+                    .clearAndSetSemantics {},
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
             )
         }
 
+        // 2) Ribbon: salinan konten transparan yang selalu direfraksikan oleh lens kapsul.
+        CompositionLocalProvider(
+            LocalLiquidBottomTabScale provides {
+                lerp(1f, CAPSULE_MAGNIFY, dampedDragAnimation.pressProgress)
+            },
+            LocalLiquidBottomTabSelectionProgress provides { 1f },
+        ) {
+            Row(
+                Modifier
+                    .clearAndSetSemantics {}
+                    .alpha(0f)
+                    .layerBackdrop(tabsBackdrop)
+                    .graphicsLayer {
+                        translationX = panelOffset
+                        alpha = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                    }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            vibrancy()
+                            lens(
+                                34.dp.toPx(),
+                                34.dp.toPx(),
+                            )
+                        },
+                        highlight = {
+                            Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
+                        },
+                        onDrawSurface = {
+                            // Tipis saja supaya isi di dalam kapsul tetap bening.
+                            drawRect(containerBrush, alpha = 0.2f)
+                        },
+                    )
+                    .height(capsuleHeight)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
+
+        // 3) Selected capsule: lens chromatic hanya saat ditekan/drag, plus rim + shadow asli.
         Box(
             Modifier
-                .requiredSize(maxWidth + MERGE_MARGIN * 2, barHeight + MERGE_MARGIN * 2)
+                .padding(horizontal = 4.dp)
                 .graphicsLayer {
-                    translationX = panelOffset
-                    val reach = PANEL_LIFT_DP.dp.toPx()
-                    translationY = reach * tanh(liftAnimation.value / (reach * 8f))
-                }
-                .liquidLens(
-                    frameOf = frameOf,
-                    isPressed = { dampedDragAnimation.pressProgress > 0.001f },
-                    lift = if (palette.isDark) 0.05f else 0.03f,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (liquidMergeSupported) {
-                MergedGlass(
-                    backdrop = backdrop,
-                    tint = containerColor,
-                    accent = palette.accent,
-                    isDark = palette.isDark,
-                    capsuleAlpha = capsuleAlpha,
-                    frameOf = frameOf,
-                )
-            } else {
-                PlainGlass(
-                    backdrop = backdrop,
-                    tint = containerColor,
-                    accent = palette.accent,
-                    isDark = palette.isDark,
-                    capsuleAlpha = capsuleAlpha,
-                    frameOf = frameOf,
-                )
-            }
-
-            // Satu baris konten saja: lensa membiaskan ikon ini langsung, tanpa salinan.
-            CompositionLocalProvider(
-                LocalLiquidBottomTabSelectionProgress provides selectionProgress,
-                LocalLiquidBottomTabPress provides { dampedDragAnimation.scaleY.let { (it - 1f) / (CAPSULE_PRESSED_SCALE - 1f) } },
-            ) {
-                Row(
-                    Modifier
-                        .requiredSize(this@BoxWithConstraints.maxWidth, barHeight)
-                        .padding(4.dp)
-                        .then(dampedDragAnimation.modifier),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = content,
-                )
-            }
-        }
-    }
-}
-
-/** Kapsul kaca di depan panel dan ikon. Dilepas total saat diam supaya tidak membebani GPU. */
-@Composable
-private fun Modifier.liquidLens(
-    frameOf: Density.(Size) -> LiquidMergeFrame,
-    isPressed: () -> Boolean,
-    lift: Float,
-): Modifier {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
-    val shader = remember { RuntimeShader(LIQUID_LENS_SHADER) }
-    return graphicsLayer {
-        renderEffect = if (isPressed() && size.minDimension > 0f) {
-            liquidLensEffect(shader, frameOf(size), lift).asComposeRenderEffect()
-        } else {
-            null
-        }
-    }
-}
-
-/** Panel cair di belakang kapsul (Android 13+). */
-@Composable
-private fun BoxScope.MergedGlass(
-    backdrop: Backdrop,
-    tint: Color,
-    accent: Color,
-    isDark: Boolean,
-    capsuleAlpha: () -> Float,
-    frameOf: Density.(Size) -> LiquidMergeFrame,
-) {
-    Box(
-        Modifier
-            .matchParentSize()
-            .drawPlainBackdrop(
-                backdrop = backdrop,
-                shape = { RectangleShape },
-                effects = {
-                    // Tanpa blur di sini: panel bening, blur hanya dihitung shader di area kapsul.
-                    vibrancy()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        val frame = frameOf(size)
-                        effect(
-                            liquidPanelEffect(
-                                shader = obtainRuntimeShader("AetherLiquidPanel", LIQUID_PANEL_SHADER),
-                                frame = frame,
-                                origin = padding,
-                                tint = tint,
-                                accent = accent.copy(
-                                    alpha = (capsuleAlpha() * (1f - frame.press)).fastCoerceIn(0f, 1f),
-                                ),
-                                frost = if (isDark) 0.08f else 0.35f,
-                                shadowAlpha = if (isDark) 0.22f else 0.10f,
-                            ),
-                        )
+                    alpha = maxOf(capsuleAlpha(), dampedDragAnimation.pressProgress).fastCoerceIn(0f, 1f)
+                    translationX = if (isLtr) {
+                        dampedDragAnimation.value * tabWidth + panelOffset
+                    } else {
+                        size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                     }
-                },
-            ),
-    )
-}
-
-/** Android 12: tanpa RuntimeShader, panel bening dan kapsul blur, tetapi tanpa pembiasan dan leburan. */
-@Composable
-private fun BoxScope.PlainGlass(
-    backdrop: Backdrop,
-    tint: Color,
-    accent: Color,
-    isDark: Boolean,
-    capsuleAlpha: () -> Float,
-    frameOf: Density.(Size) -> LiquidMergeFrame,
-) {
-    Box(
-        Modifier
-            .matchParentSize()
-            .padding(MERGE_MARGIN)
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { Capsule() },
-                effects = { vibrancy() },
-                onDrawSurface = { drawRect(tint) },
-            ),
-    )
-    // Hanya kapsul yang blur; kotaknya mengikuti posisi kapsul.
-    Box(
-        Modifier
-            .matchParentSize()
-            .layout { measurable, constraints ->
-                val box = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-                val frame = frameOf(box)
-                val placeable = measurable.measure(
-                    Constraints.fixed(
-                        (frame.pillHalf.width * 2f).fastRoundToInt().coerceAtLeast(1),
-                        (frame.pillHalf.height * 2f).fastRoundToInt().coerceAtLeast(1),
-                    ),
-                )
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeable.place(
-                        (frame.pillCenter.x - frame.pillHalf.width).fastRoundToInt(),
-                        (frame.pillCenter.y - frame.pillHalf.height).fastRoundToInt(),
-                    )
                 }
-            }
-            .graphicsLayer { alpha = capsuleAlpha().fastCoerceIn(0f, 1f) }
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { Capsule() },
-                effects = {
-                    vibrancy()
-                    blur(14.dp.toPx())
-                },
-            ),
-    )
-    Canvas(Modifier.matchParentSize()) {
-        val frame = frameOf(size)
-        val alpha = maxOf(capsuleAlpha(), frame.press).fastCoerceIn(0f, 1f)
-        val topLeft = Offset(
-            frame.pillCenter.x - frame.pillHalf.width,
-            frame.pillCenter.y - frame.pillHalf.height,
+                .drawBackdrop(
+                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    shape = { Capsule() },
+                    effects = {
+                        val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        // Idle: kaca buram, isi di belakang diblur. Ikon & label ada di layer
+                        // foreground di atas kapsul, jadi tetap tajam.
+                        if (progress < 1f) {
+                            vibrancy()
+                            blur(24.dp.toPx() * (1f - progress))
+                        }
+                        lens(
+                            12.dp.toPx() * progress,
+                            20.dp.toPx() * progress,
+                            chromaticAberration = true,
+                        )
+                    },
+                    highlight = {
+                        // Rim tipis tetap terlihat saat idle supaya bentuk kaca buramnya jelas.
+                        Highlight.Default.copy(
+                            alpha = lerp(0.8f, 1f, dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)),
+                        )
+                    },
+                    shadow = {
+                        Shadow(alpha = 0f)
+                    },
+                    innerShadow = {
+                        val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        InnerShadow(
+                            radius = 8.dp * progress,
+                            alpha = progress * 0.25f,
+                        )
+                    },
+                    layerBlock = {
+                        // Regangan tipis searah gerak, hanya selama ditekan: saat diam kapsul selalu utuh.
+                        val press = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        val stretch = tanh(abs(dampedDragAnimation.velocity) / 8f) * CAPSULE_MAX_STRETCH * press
+                        scaleX = dampedDragAnimation.scaleX * (1f + stretch)
+                        scaleY = dampedDragAnimation.scaleY * (1f - stretch * 0.5f)
+                    },
+                    onDrawSurface = {
+                        val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        val idle = 1f - progress
+                        // Lapisan "frost" + rona aksen; memudar saat ditekan agar lensa bening.
+                        drawRect(Color.White.copy(alpha = if (palette.isDark) 0.08f else 0.35f), alpha = idle)
+                        drawRect(palette.accent.copy(alpha = 0.14f), alpha = idle)
+                    },
+                )
+                .height(capsuleHeight)
+                .fillMaxWidth(1f / tabsCount),
         )
-        val pill = Size(frame.pillHalf.width * 2f, frame.pillHalf.height * 2f)
-        val radius = CornerRadius(pill.minDimension / 2f)
-        drawRoundRect(Color.White.copy(alpha = if (isDark) 0.10f else 0.40f), topLeft, pill, radius, alpha = alpha)
-        drawRoundRect(accent.copy(alpha = 0.14f), topLeft, pill, radius, alpha = alpha)
+
+        // Foreground tetap tajam saat idle. Saat ditahan ia memudar agar isi ribbon terlihat
+        // melalui lensa, tetapi tetap menjadi area gesture utama.
+        CompositionLocalProvider(
+            LocalLiquidBottomTabScale provides { 1f },
+            LocalLiquidBottomTabSelectionProgress provides selectionProgress,
+        ) {
+            Row(
+                Modifier
+                    .graphicsLayer {
+                        translationX = panelOffset
+                        alpha = 1f - dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                    }
+                    .height(barHeight)
+                    .fillMaxWidth()
+                    .padding(4.dp)
+                    .then(dampedDragAnimation.modifier),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
 
@@ -538,6 +478,7 @@ fun RowScope.LiquidBottomTab(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scale = LocalLiquidBottomTabScale.current
     Column(
         modifier
             .semantics {
@@ -547,8 +488,9 @@ fun RowScope.LiquidBottomTab(
             .fillMaxHeight()
             .weight(1f)
             .graphicsLayer {
-                scaleX = NAV_TAB_CONTENT_SCALE
-                scaleY = NAV_TAB_CONTENT_SCALE
+                val targetScale = scale() * NAV_TAB_CONTENT_SCALE
+                scaleX = targetScale
+                scaleY = targetScale
             },
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -556,32 +498,17 @@ fun RowScope.LiquidBottomTab(
     )
 }
 
-/**
- * Warna tab berubah ke aksen mengikuti posisi kapsul, dan isinya membesar selama kapsul ditahan
- * di atasnya. Lapisan warnanya dibuat lewat saveLayer supaya ikon tetap tajam saat membesar.
- */
+/** Crossfade warna dasar tab ke warna aksen mengikuti posisi kapsul pada fase draw. */
 @Composable
 fun Modifier.liquidTabTint(index: Int, to: Color): Modifier {
     val progressOf = LocalLiquidBottomTabSelectionProgress.current
-    val held = LocalLiquidBottomTabPress.current
-    val paint = remember { Paint() }
     return this
-        .graphicsLayer {
-            val scale = 1f + (HELD_CONTENT_SCALE - 1f) * held() * progressOf(index)
-            scaleX = scale
-            scaleY = scale
-        }
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
+            drawContent()
             val progress = progressOf(index).coerceIn(0f, 1f)
-            if (progress <= 0f) {
-                drawContent()
-                return@drawWithContent
-            }
-            drawIntoCanvas { canvas ->
-                canvas.saveLayer(Rect(Offset.Zero, size), paint)
-                drawContent()
+            if (progress > 0f) {
                 drawRect(to.copy(alpha = to.alpha * progress), blendMode = BlendMode.SrcAtop)
-                canvas.restore()
             }
         }
 }
