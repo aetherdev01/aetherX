@@ -1,53 +1,74 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.core.kernel.KernelPreset
-import com.aether.x.ui.icons.RemixIcons
-import androidx.compose.ui.draw.clip
-
 import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.R
 import com.aether.x.core.kernel.CpuCoreInfo
 import com.aether.x.core.kernel.GpuInfo
-import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.aetherCardSurface
-import com.aether.x.ui.components.TweakDropdown
-import com.aether.x.ui.components.TweakSlider
-import kotlinx.coroutines.delay
+import com.aether.x.core.kernel.KernelPreset
+import com.aether.x.core.kernel.KernelPresets
 import com.aether.x.core.locale.str
+import com.aether.x.ui.components.ChoiceItem
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.InfoItem
+import com.aether.x.ui.components.LevelBar
+import com.aether.x.ui.components.LiquidPillOption
+import com.aether.x.ui.components.LiquidPillTabs
+import com.aether.x.ui.components.LoadingRows
+import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.NoteText
+import com.aether.x.ui.components.PopupDialog
+import com.aether.x.ui.components.RefreshButton
+import com.aether.x.ui.components.RollingText
+import com.aether.x.ui.components.SliderItem
+import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.LocalAetherPalette
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun KernelManagerSection(
@@ -56,502 +77,281 @@ fun KernelManagerSection(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalContext.current as? Activity
+    val palette = LocalAetherPalette.current
+
+    // Hasilnya sudah ditampilkan ViewModel sebagai toast; pesannya cukup dihabiskan.
+    LaunchedEffect(state.message) { if (state.message != null) viewModel.consumeMessage() }
 
     state.pendingPresetRequiresAd?.let {
-        PresetAdPromptDialog(
-            freeUsesPerDay = KernelManagerViewModel.PRESET_FREE_USES_PER_DAY,
-            onWatchAd = { activity?.let(viewModel::watchAdForPendingPreset) },
-            onDismiss = viewModel::dismissPendingPresetPrompt,
+        PopupDialog(
+            onDismissRequest = viewModel::dismissPendingPresetPrompt,
+            icon = RemixIcons.Bolt,
+            title = str(R.string.kernel_preset_quota_exhausted_title),
+            message = str(R.string.kernel_preset_quota_exhausted_desc, KernelManagerViewModel.PRESET_FREE_USES_PER_DAY),
+            confirmLabel = str(R.string.kernel_preset_watch_ad),
+            onConfirm = { activity?.let(viewModel::watchAdForPendingPreset) },
+            dismissLabel = str(R.string.kernel_preset_cancel),
         )
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-
-        KernelManagerOverviewCard(state = state, onRefresh = viewModel::refresh)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                state.kernelVersion?.let { str(R.string.kernel_manager_version_format, it) }
+                    ?: str(R.string.kernel_manager_version_unknown),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            RefreshButton(state.loading, str(R.string.kernel_manager_refresh_cd), viewModel::refresh)
+        }
 
         if (state.loading) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            }
+            LoadingRows(6)
             return@Column
         }
 
-        SectionCard(title = stringResource(R.string.kernel_manager_preset_section_title), watermarkIcon = RemixIcons.Tune) {
+        PresetPill(state) { viewModel.applyPreset(it, activity) }
+
+        CpuGroup(state, viewModel, activity)
+
+        state.gpu?.let { gpu -> GpuGroup(gpu, state.revision, viewModel, activity) }
+    }
+}
+
+@Composable
+private fun PresetPill(state: KernelManagerUiState, onApply: (KernelPreset) -> Unit) {
+    val palette = LocalAetherPalette.current
+    val active = remember(state.cpuCores) { KernelPresets.active(state.cpuCores) }
+    val busy = state.applyingPreset != null || state.pendingPresetRequiresAd != null
+    // Pilihan baru ditahan sampai prosesnya selesai, lalu pill kembali mengikuti keadaan kernel.
+    var requested by remember { mutableStateOf<KernelPreset?>(null) }
+    LaunchedEffect(requested, busy) {
+        if (requested != null && !busy) {
+            delay(700)
+            requested = null
+        }
+    }
+    val shown = requested ?: state.applyingPreset ?: active
+
+    Column(Modifier.cardEnterAnimation(0), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LiquidPillTabs(
+            options = listOf(
+                LiquidPillOption(str(R.string.kernel_preset_saver_short), RemixIcons.BatteryStd),
+                LiquidPillOption(str(R.string.kernel_preset_balanced), RemixIcons.Speed),
+                LiquidPillOption(str(R.string.kernel_preset_performance), RemixIcons.Bolt),
+            ),
+            selectedIndex = shown?.ordinal ?: -1,
+            onSelect = { index ->
+                val preset = KernelPreset.entries[index]
+                // Mengetuk preset yang sudah aktif tidak menghabiskan kuota harian.
+                if (!busy && requested == null && preset != active) {
+                    requested = preset
+                    onApply(preset)
+                }
+            },
+            height = 60.dp,
+            enabled = !busy && requested == null,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (state.applyingPreset != null) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             Text(
-                text = stringResource(R.string.kernel_manager_preset_section_desc),
+                str(
+                    when (shown) {
+                        KernelPreset.BATTERY_SAVER -> R.string.kernel_preset_saver_desc
+                        KernelPreset.BALANCED -> R.string.kernel_preset_balanced_desc
+                        KernelPreset.PERFORMANCE -> R.string.kernel_preset_performance_desc
+                        null -> R.string.kernel_preset_custom_desc
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.textSecondary,
+                modifier = Modifier.weight(1f),
             )
-            state.remainingFreePresetUses?.let { remaining ->
-                Text(
-                    text = stringResource(
-                        R.string.kernel_preset_quota_remaining_format,
-                        remaining,
-                        KernelManagerViewModel.PRESET_FREE_USES_PER_DAY,
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PresetChip(
-                    label = stringResource(R.string.kernel_preset_battery_saver),
-                    icon = RemixIcons.BatteryStd,
-                    loading = state.applyingPreset == KernelPreset.BATTERY_SAVER,
-                    enabled = state.applyingPreset == null,
-                    modifier = Modifier.weight(1f),
-                    onClick = { viewModel.applyPreset(KernelPreset.BATTERY_SAVER, activity) },
-                )
-                PresetChip(
-                    label = stringResource(R.string.kernel_preset_balanced),
-                    icon = RemixIcons.Speed,
-                    loading = state.applyingPreset == KernelPreset.BALANCED,
-                    enabled = state.applyingPreset == null,
-                    modifier = Modifier.weight(1f),
-                    onClick = { viewModel.applyPreset(KernelPreset.BALANCED, activity) },
-                )
-                PresetChip(
-                    label = stringResource(R.string.kernel_preset_performance),
-                    icon = RemixIcons.Bolt,
-                    loading = state.applyingPreset == KernelPreset.PERFORMANCE,
-                    enabled = state.applyingPreset == null,
-                    modifier = Modifier.weight(1f),
-                    onClick = { viewModel.applyPreset(KernelPreset.PERFORMANCE, activity) },
+            state.remainingFreePresetUses?.let {
+                RollingText(
+                    str(R.string.kernel_preset_quota_remaining_format, it, KernelManagerViewModel.PRESET_FREE_USES_PER_DAY),
+                    MaterialTheme.typography.labelSmall,
+                    palette.textMuted,
                 )
             }
         }
+    }
+}
 
-        SectionCard(title = stringResource(R.string.kernel_manager_section_cpu), watermarkIcon = RemixIcons.Memory) {
-            Text(
-                text = str(R.string.kernel_manager_atur_governor_serta_batas_frekuensi),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (state.cpuCores.isEmpty()) {
-                Text(
-                    text = str(R.string.kernel_manager_informasi_core_cpu_belum_dapat),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            state.cpuCores.forEachIndexed { index, core ->
-                CpuCoreCard(
-                    core = core,
-                    onFrequencyChange = { minKhz, maxKhz -> viewModel.applyCoreFrequency(core.coreIndex, minKhz, maxKhz, activity) },
-                    onGovernorChange = { governor -> viewModel.applyCoreGovernor(core.coreIndex, governor, activity) },
-                )
-                if (index != state.cpuCores.lastIndex) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
+@Composable
+private fun CpuGroup(state: KernelManagerUiState, viewModel: KernelManagerViewModel, activity: Activity?) {
+    val cores = state.cpuCores
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val reduceMotion = LocalReduceMotionEnabled.current
+    Group(title = str(R.string.kernel_manager_section_cpu), enterIndex = 1) {
+        if (cores.isEmpty()) {
+            GroupItem { NoteText(str(R.string.kernel_manager_informasi_core_cpu_belum_dapat)) }
+            return@Group
+        }
+        val index = selected.coerceIn(0, cores.lastIndex)
+        GroupItem {
+            cores.chunked(4).forEachIndexed { row, rowCores ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowCores.forEachIndexed { column, core ->
+                        val position = row * 4 + column
+                        CoreTile(core, position == index, Modifier.weight(1f)) { selected = position }
+                    }
+                    repeat(4 - rowCores.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
-
-        state.gpu?.let { gpu ->
-            SectionCard(title = stringResource(R.string.kernel_manager_section_gpu), watermarkIcon = RemixIcons.DeveloperBoard) {
-                Text(
-                    text = str(R.string.kernel_manager_kontrol_gpu_hanya_ditampilkan_saat),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GpuRow(
-                    gpu = gpu,
-                    onFrequencyChange = { minKhz, maxKhz -> viewModel.applyGpuFrequency(minKhz, maxKhz, activity) },
-                    onGovernorChange = { governor -> viewModel.applyGpuGovernor(governor, activity) },
-                )
+        AnimatedContent(
+            targetState = index,
+            transitionSpec = {
+                if (reduceMotion) fadeIn() togetherWith fadeOut() else {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally { direction * it / 5 } + fadeIn()) togetherWith
+                        (slideOutHorizontally { -direction * it / 5 } + fadeOut())
+                }
+            },
+            label = "coreControls",
+        ) { position ->
+            val core = cores.getOrNull(position) ?: return@AnimatedContent
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (core.isUnavailable) {
+                    GroupItem { NoteText(str(R.string.kernel_manager_core_unavailable, core.coreIndex)) }
+                } else {
+                    FrequencyItems(core.availableFrequenciesKhz, core.minFreqKhz, core.maxFreqKhz, state.revision) { min, max ->
+                        viewModel.applyCoreFrequency(core.coreIndex, min, max, activity)
+                    }
+                    if (core.availableGovernors.isNotEmpty()) {
+                        ChoiceItem(
+                            label = str(R.string.kernel_manager_governor_label),
+                            description = str(R.string.kernel_manager_governor_desc_format, core.coreIndex),
+                            options = core.availableGovernors,
+                            selected = core.currentGovernor ?: core.availableGovernors.first(),
+                            optionLabel = { it },
+                            onSelect = { viewModel.applyCoreGovernor(core.coreIndex, it, activity) },
+                        )
+                    }
+                }
             }
-        }
-
-        state.message?.let { message ->
-            LaunchedEffect(message) {
-                delay(3000)
-                viewModel.consumeMessage()
-            }
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
         }
     }
 }
 
 @Composable
-private fun KernelManagerOverviewCard(
-    state: KernelManagerUiState,
-    onRefresh: () -> Unit,
-) {
-    val gpuReady = state.gpu?.isUnavailable == false
+private fun CoreTile(core: CpuCoreInfo, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalAetherPalette.current
+    val container by animateColorAsState(if (selected) palette.accent else palette.surfaceAlt, label = "coreBg")
+    val content by animateColorAsState(if (selected) palette.onAccent else palette.textPrimary, label = "coreText")
+    val source = rememberPressScaleInteractionSource()
+    val top = core.availableFrequenciesKhz.maxOrNull()
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = MaterialTheme.shapes.extraLarge)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = RemixIcons.Memory,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = stringResource(R.string.kernel_manager_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = state.kernelVersion?.let {
-                        stringResource(R.string.kernel_manager_version_format, it)
-                    } ?: stringResource(R.string.kernel_manager_version_unknown),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                )
-            }
-            IconButton(onClick = onRefresh, enabled = !state.loading) {
-                Icon(
-                    imageVector = RemixIcons.Refresh,
-                    contentDescription = stringResource(R.string.kernel_manager_refresh_cd),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        Text(
-            text = str(R.string.kernel_manager_summary_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            KernelSummaryMetric(
-                value = state.cpuCores.size.toString(),
-                label = str(R.string.kernel_manager_core_cpu),
-                modifier = Modifier.weight(1f),
-            )
-            KernelSummaryMetric(
-                value = if (gpuReady) str(R.string.kernel_manager_siap) else "—",
-                label = "GPU",
-                modifier = Modifier.weight(1f),
-            )
-            KernelSummaryMetric(
-                value = if (state.kernelVersion.isNullOrBlank()) "—" else str(R.string.kernel_manager_terbaca),
-                label = str(R.string.kernel_manager_versi_kernel),
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun KernelSummaryMetric(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .aetherCardSurface(shape = MaterialTheme.shapes.large)
-            .padding(horizontal = 10.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        modifier
+            .pressScale(source, 0.92f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(container)
+            .selectable(selected, source, LocalIndication.current, role = Role.Tab, onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
+            str(R.string.kernel_manager_core_label, core.coreIndex),
+            style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1,
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+        RollingText(
+            core.currentFreqKhz?.let { "${it / 1000}" } ?: "—",
+            MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            content,
+        )
+        LevelBar(
+            if (top != null && top > 0) (core.currentFreqKhz ?: 0) / top.toFloat() else 0f,
+            color = if (selected) palette.onAccent else palette.accent,
         )
     }
 }
 
 @Composable
-private fun CpuCoreCard(
-    core: CpuCoreInfo,
-    onFrequencyChange: (minKhz: Int?, maxKhz: Int?) -> Unit,
-    onGovernorChange: (governor: String) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CoreIndexBadge(index = core.coreIndex)
-                Text(
-                    text = stringResource(R.string.kernel_manager_core_label, core.coreIndex),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 10.dp),
-                )
-            }
-            Text(
-                text = core.currentFreqKhz?.let { freqMhzLabel(it) } ?: "—",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (core.isUnavailable) {
-            Text(
-                text = stringResource(R.string.kernel_manager_core_unavailable, core.coreIndex),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return
-        }
-
-        if (core.availableFrequenciesKhz.size > 1) {
-            FrequencyRangeSlider(
-                availableFrequenciesKhz = core.availableFrequenciesKhz,
-                currentMinKhz = core.minFreqKhz,
-                currentMaxKhz = core.maxFreqKhz,
-                onChangeFinished = onFrequencyChange,
-            )
-        }
-
-        if (core.availableGovernors.isNotEmpty()) {
-            val selected = core.currentGovernor ?: core.availableGovernors.first()
-            TweakDropdown(
-                label = stringResource(R.string.kernel_manager_governor_label),
-                description = stringResource(R.string.kernel_manager_governor_desc_format, core.coreIndex),
-                options = core.availableGovernors,
-                selected = selected,
-                optionLabel = { it },
-                onOptionSelected = onGovernorChange,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CoreIndexBadge(index: Int) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = index.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-@Composable
-private fun GpuRow(
-    gpu: GpuInfo,
-    onFrequencyChange: (minKhz: Int?, maxKhz: Int?) -> Unit,
-    onGovernorChange: (governor: String) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun GpuGroup(gpu: GpuInfo, revision: Int, viewModel: KernelManagerViewModel, activity: Activity?) {
+    Group(title = str(R.string.kernel_manager_section_gpu), enterIndex = 2) {
         if (gpu.isUnavailable) {
-            Text(
-                text = stringResource(R.string.kernel_manager_gpu_unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = RemixIcons.DeveloperBoard,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = gpu.currentFreqKhz?.let { freqMhzLabel(it) } ?: "—",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        if (gpu.availableFrequenciesKhz.size > 1) {
-            FrequencyRangeSlider(
-                availableFrequenciesKhz = gpu.availableFrequenciesKhz,
-                currentMinKhz = gpu.minFreqKhz,
-                currentMaxKhz = gpu.maxFreqKhz,
-                onChangeFinished = onFrequencyChange,
-            )
-        }
-
-        if (gpu.availableGovernors.isNotEmpty()) {
-            val selected = gpu.currentGovernor ?: gpu.availableGovernors.first()
-            TweakDropdown(
-                label = stringResource(R.string.kernel_manager_gpu_governor_label),
-                description = stringResource(R.string.kernel_manager_gpu_governor_desc),
-                options = gpu.availableGovernors,
-                selected = selected,
-                optionLabel = { it },
-                onOptionSelected = onGovernorChange,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FrequencyRangeSlider(
-    availableFrequenciesKhz: List<Int>,
-    currentMinKhz: Int?,
-    currentMaxKhz: Int?,
-    onChangeFinished: (minKhz: Int?, maxKhz: Int?) -> Unit,
-) {
-    val lastIndex = availableFrequenciesKhz.lastIndex
-    val minIndexDefault = currentMinKhz
-        ?.let { v -> availableFrequenciesKhz.indexOfFirst { it >= v }.takeIf { it >= 0 } }
-        ?: 0
-    val maxIndexDefault = currentMaxKhz
-        ?.let { v -> availableFrequenciesKhz.indexOfLast { it <= v }.takeIf { it >= 0 } }
-        ?: lastIndex
-
-    var minIndex by remember(availableFrequenciesKhz, currentMinKhz) { mutableFloatStateOf(minIndexDefault.toFloat()) }
-    var maxIndex by remember(availableFrequenciesKhz, currentMaxKhz) { mutableFloatStateOf(maxIndexDefault.toFloat()) }
-
-    TweakSlider(
-        label = stringResource(R.string.kernel_manager_freq_min_label),
-        description = stringResource(R.string.kernel_manager_freq_min_desc),
-        valueText = freqMhzLabel(availableFrequenciesKhz[minIndex.toInt()]),
-        value = minIndex,
-        range = 0f..lastIndex.toFloat(),
-        steps = (lastIndex - 1).coerceAtLeast(0),
-        onValueChange = { minIndex = it.coerceAtMost(maxIndex) },
-        onValueChangeFinished = {
-            onChangeFinished(availableFrequenciesKhz[minIndex.toInt()], null)
-        },
-    )
-    TweakSlider(
-        label = stringResource(R.string.kernel_manager_freq_max_label),
-        description = stringResource(R.string.kernel_manager_freq_max_desc),
-        valueText = freqMhzLabel(availableFrequenciesKhz[maxIndex.toInt()]),
-        value = maxIndex,
-        range = 0f..lastIndex.toFloat(),
-        steps = (lastIndex - 1).coerceAtLeast(0),
-        onValueChange = { maxIndex = it.coerceAtLeast(minIndex) },
-        onValueChangeFinished = {
-            onChangeFinished(null, availableFrequenciesKhz[maxIndex.toInt()])
-        },
-    )
-}
-
-@Composable
-private fun freqMhzLabel(khz: Int): String =
-    stringResource(R.string.kernel_manager_freq_mhz_format, khz / 1000)
-
-@Composable
-private fun PresetChip(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    loading: Boolean,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    OutlinedCard(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.aetherCardSurface(shape = MaterialTheme.shapes.large),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.outlinedCardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
+            GroupItem {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(RemixIcons.Info, null, Modifier.size(20.dp), tint = LocalAetherPalette.current.textMuted)
+                    Text(
+                        str(R.string.kernel_manager_gpu_unavailable),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalAetherPalette.current.textSecondary,
+                    )
+                }
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+            return@Group
+        }
+        InfoItem(
+            str(R.string.game_monitor_sekarang),
+            gpu.currentFreqKhz?.let { mhz(it) } ?: "—",
+            RemixIcons.DeveloperBoard,
+        )
+        FrequencyItems(gpu.availableFrequenciesKhz, gpu.minFreqKhz, gpu.maxFreqKhz, revision) { min, max ->
+            viewModel.applyGpuFrequency(min, max, activity)
+        }
+        if (gpu.availableGovernors.isNotEmpty()) {
+            ChoiceItem(
+                label = str(R.string.kernel_manager_gpu_governor_label),
+                description = str(R.string.kernel_manager_gpu_governor_desc),
+                options = gpu.availableGovernors,
+                selected = gpu.currentGovernor ?: gpu.availableGovernors.first(),
+                optionLabel = { it },
+                onSelect = { viewModel.applyGpuGovernor(it, activity) },
             )
         }
     }
 }
 
-/**
- * Muncul saat [KernelManagerViewModel.applyPreset] kena RewardGateResult.
- * RequiresAd — kuota gratis harian sudah habis. onWatchAd null-safe di
- * pemanggil (butuh Activity non-null buat nampilin rewarded ad).
- */
 @Composable
-private fun PresetAdPromptDialog(
-    freeUsesPerDay: Int,
-    onWatchAd: () -> Unit,
-    onDismiss: () -> Unit,
+private fun FrequencyItems(
+    frequencies: List<Int>,
+    currentMin: Int?,
+    currentMax: Int?,
+    revision: Int,
+    onChange: (min: Int?, max: Int?) -> Unit,
 ) {
-    com.aether.x.ui.components.PopupDialog(
-        onDismissRequest = onDismiss,
-        icon = RemixIcons.Bolt,
-        title = stringResource(R.string.kernel_preset_quota_exhausted_title),
-        message = stringResource(R.string.kernel_preset_quota_exhausted_desc, freeUsesPerDay),
-        confirmLabel = stringResource(R.string.kernel_preset_watch_ad),
-        onConfirm = onWatchAd,
-        dismissLabel = stringResource(R.string.kernel_preset_cancel),
+    if (frequencies.size < 2) return
+    val last = frequencies.lastIndex
+    var min by remember(frequencies, currentMin, revision) {
+        mutableFloatStateOf((currentMin?.let { v -> frequencies.indexOfFirst { it >= v }.takeIf { it >= 0 } } ?: 0).toFloat())
+    }
+    var max by remember(frequencies, currentMax, revision) {
+        mutableFloatStateOf((currentMax?.let { v -> frequencies.indexOfLast { it <= v }.takeIf { it >= 0 } } ?: last).toFloat())
+    }
+    val steps = (last - 1).coerceAtLeast(0)
+    SliderItem(
+        label = str(R.string.kernel_manager_freq_min_label),
+        description = "",
+        valueText = mhz(frequencies[min.roundToInt()]),
+        value = min,
+        range = 0f..last.toFloat(),
+        steps = steps,
+        onValueChange = { min = it.coerceAtMost(max) },
+        onValueChangeFinished = { onChange(frequencies[min.roundToInt()], null) },
+    )
+    SliderItem(
+        label = str(R.string.kernel_manager_freq_max_label),
+        description = "",
+        valueText = mhz(frequencies[max.roundToInt()]),
+        value = max,
+        range = 0f..last.toFloat(),
+        steps = steps,
+        onValueChange = { max = it.coerceAtLeast(min) },
+        onValueChangeFinished = { onChange(null, frequencies[max.roundToInt()]) },
     )
 }
+
+@Composable
+private fun mhz(khz: Int): String = str(R.string.kernel_manager_freq_mhz_format, khz / 1000)

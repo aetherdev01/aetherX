@@ -41,6 +41,23 @@ object KernelPresets {
     }
 
     /**
+     * Preset yang cocok dengan keadaan CPU sekarang, null = setelan kustom. Batas minimum hanya
+     * dicek untuk Performa karena layanan vendor sering menaikkannya sesaat.
+     */
+    fun active(cores: List<CpuCoreInfo>): KernelPreset? {
+        val usable = cores.filter { !it.isUnavailable && it.availableFrequenciesKhz.isNotEmpty() }
+        if (usable.isEmpty()) return null
+        return listOf(KernelPreset.PERFORMANCE, KernelPreset.BALANCED, KernelPreset.BATTERY_SAVER).firstOrNull { preset ->
+            usable.all { core ->
+                val governor = pickGovernor(core.availableGovernors, preset)
+                val (min, max) = range(core.availableFrequenciesKhz.sorted(), preset)
+                (governor == null || governor == core.currentGovernor) && core.maxFreqKhz == max &&
+                    (preset != KernelPreset.PERFORMANCE || core.minFreqKhz == min)
+            }
+        }
+    }
+
+    /**
      * Hemat Baterai memakai governor dinamis + batas frekuensi, bukan "powersave" yang mengunci
      * core di frekuensi terendah. null = biarkan governor yang sedang dipakai.
      */

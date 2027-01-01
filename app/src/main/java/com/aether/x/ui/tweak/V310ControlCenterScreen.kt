@@ -8,16 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.BuildConfig
@@ -40,7 +33,13 @@ import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.GameProfileSerializer
 import com.aether.x.data.TweakHistoryRepository
 import com.aether.x.data.TweakHistoryEntry
-import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.ExpandReveal
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.InfoItem
+import com.aether.x.ui.components.NoteText
+import com.aether.x.ui.theme.LocalAetherPalette
+import androidx.compose.material3.Icon
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -136,7 +135,7 @@ fun V310ControlCenterScreen(
             Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: Build.HARDWARE
         } else Build.HARDWARE
     }
-    val cpuFreqPath = remember { File("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor") }
+    val cpuReadable = remember { File("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor").exists() }
     val gpuNodes = remember {
         runCatching {
             File("/sys/class/devfreq").listFiles().orEmpty()
@@ -147,111 +146,147 @@ fun V310ControlCenterScreen(
 
     LaunchedEffect(Unit) { refreshHistory() }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = str(R.string.v310_control_center_pusat_kontrol_aetherx),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+    val palette = LocalAetherPalette.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Group(
+            title = str(R.string.v310_control_center_kompatibilitas_perangkat),
+            trailing = "v${BuildConfig.VERSION_NAME}",
+            enterIndex = 0,
+        ) {
+            InfoItem(str(R.string.v310_control_center_perangkat), "${Build.MANUFACTURER} ${Build.MODEL}", RemixIcons.Devices)
+            InfoItem("SoC", "$socManufacturer · $socModel", RemixIcons.Memory)
+            InfoItem("Android", str(R.string.v310_control_center_api, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), RemixIcons.Info)
+            InfoItem("ABI", Build.SUPPORTED_ABIS.joinToString(", "), RemixIcons.Code)
+            StatusItem(
+                "Root",
+                str(
+                    when {
+                        privilege.rootGranted -> R.string.v310_control_center_diizinkan
+                        privilege.rootAvailable == true -> R.string.v310_control_center_terdeteksi_belum_diizinkan
+                        else -> R.string.advanced_hardware_metrics_card_tidak_tersedia
+                    },
+                ),
+                privilege.rootGranted,
             )
-            Text(
-                text = str(R.string.v310_control_center_v_kompatibilitas_riwayat_dan_cadangan, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            StatusItem(
+                str(R.string.v310_control_center_cpu_interface),
+                str(if (cpuReadable) R.string.v310_control_center_terdeteksi else R.string.v310_control_center_belum_terbaca),
+                cpuReadable,
             )
-        }
-
-        SectionCard(title = str(R.string.v310_control_center_kompatibilitas_perangkat), watermarkIcon = RemixIcons.Devices) {
-            CompatibilityRow(str(R.string.v310_control_center_perangkat), "${Build.MANUFACTURER} ${Build.MODEL}")
-            CompatibilityRow("SoC", "$socManufacturer · $socModel")
-            CompatibilityRow("Android", str(R.string.v310_control_center_api, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
-            CompatibilityRow("ABI", Build.SUPPORTED_ABIS.joinToString(", "))
-            CompatibilityRow("Root", if (privilege.rootGranted) str(R.string.v310_control_center_diizinkan) else if (privilege.rootAvailable == true) str(R.string.v310_control_center_terdeteksi_belum_diizinkan) else str(R.string.advanced_hardware_metrics_card_tidak_tersedia))
-            CompatibilityRow("CPU frequency interface", if (cpuFreqPath.exists()) str(R.string.v310_control_center_terdeteksi) else str(R.string.v310_control_center_belum_terbaca))
-            CompatibilityRow("GPU devfreq node", gpuNodes.firstOrNull() ?: str(R.string.v310_control_center_tidak_terdeteksi_akses_dibatasi))
-            Text(str(R.string.v310_control_center_status_interface_dibaca_dari_file), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            LiquidButton(onClick = onOpenMonitor, modifier = Modifier.fillMaxWidth(), enabled = privilege.rootGranted) {
-                Text(if (privilege.rootGranted) str(R.string.v310_control_center_buka_monitor_hardware_lanjutan) else str(R.string.v310_control_center_monitor_memerlukan_izin_root))
+            StatusItem(
+                str(R.string.v310_control_center_gpu_node),
+                gpuNodes.firstOrNull() ?: str(R.string.v310_control_center_tidak_terdeteksi_akses_dibatasi),
+                gpuNodes.isNotEmpty(),
+            )
+            GroupItem {
+                Text(
+                    str(R.string.v310_control_center_status_interface_dibaca_dari_file),
+                    color = palette.textSecondary, style = MaterialTheme.typography.bodySmall,
+                )
+                LiquidButton(onClick = onOpenMonitor, modifier = Modifier.fillMaxWidth(), enabled = privilege.rootGranted) {
+                    Icon(RemixIcons.MonitorHeart, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                    Text(
+                        str(
+                            if (privilege.rootGranted) R.string.v310_control_center_buka_monitor_hardware_lanjutan
+                            else R.string.v310_control_center_monitor_memerlukan_izin_root,
+                        ),
+                    )
+                }
             }
         }
 
-        SectionCard(title = str(R.string.v310_control_center_riwayat_tweak), watermarkIcon = RemixIcons.History) {
-            Text(str(R.string.v310_control_center_riwayat_lokal_menyimpan_perubahan_yang), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Group(title = str(R.string.v310_control_center_cadangan_profil_game), enterIndex = 1) {
+            GroupItem {
+                Text(
+                    str(R.string.v310_control_center_cadangkan_atau_pindahkan_profil_game),
+                    color = palette.textSecondary, style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LiquidOutlinedButton(
+                        onClick = { exportProfiles.launch("AetherX_game_profiles.json") },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(RemixIcons.FileUpload, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                        Text(str(R.string.v310_control_center_ekspor))
+                    }
+                    LiquidButton(
+                        onClick = { importProfiles.launch(arrayOf("application/json", "text/plain")) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(RemixIcons.FileDownload, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                        Text(str(R.string.v310_control_center_impor))
+                    }
+                }
+                ExpandReveal(importExportMessage != null) {
+                    Text(
+                        importExportMessage.orEmpty(),
+                        color = palette.textPrimary, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
+        Group(
+            title = str(R.string.v310_control_center_riwayat_tweak),
+            trailing = history.size.takeIf { it > 0 }?.toString(),
+            enterIndex = 2,
+        ) {
             if (history.isEmpty()) {
-                Text(str(R.string.v310_control_center_belum_ada_riwayat_perubahan), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                history.take(8).forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                    HistoryRow(item)
+                GroupItem {
+                    Text(
+                        str(R.string.v310_control_center_belum_ada_riwayat_perubahan),
+                        color = palette.textSecondary, style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
-            TextButton(
-                onClick = { historyRepository.clear(); refreshHistory() },
-                enabled = history.isNotEmpty(),
-                modifier = Modifier.align(Alignment.End),
-            ) { Text(str(R.string.v310_control_center_hapus_riwayat)) }
-        }
-
-        SectionCard(title = str(R.string.v310_control_center_cadangan_profil_game), watermarkIcon = RemixIcons.Backup) {
-            Text(str(R.string.v310_control_center_cadangkan_atau_pindahkan_profil_game), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LiquidOutlinedButton(
-                    onClick = { exportProfiles.launch("AetherX_game_profiles.json") },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    androidx.compose.material3.Icon(RemixIcons.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text(str(R.string.v310_control_center_ekspor))
-                }
-                LiquidButton(
-                    onClick = { importProfiles.launch(arrayOf("application/json", "text/plain")) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    androidx.compose.material3.Icon(RemixIcons.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text(str(R.string.v310_control_center_impor))
+            history.take(8).forEach { HistoryRow(it) }
+            ExpandReveal(history.isNotEmpty()) {
+                GroupItem(onClick = { historyRepository.clear(); refreshHistory() }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(RemixIcons.DeleteSweep, contentDescription = null, tint = palette.danger, modifier = Modifier.size(20.dp))
+                        Text(
+                            str(R.string.v310_control_center_hapus_riwayat),
+                            color = palette.danger, style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
                 }
             }
-            importExportMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         }
-
+        NoteText(str(R.string.v310_control_center_riwayat_lokal_menyimpan_perubahan_yang))
     }
 }
 
 @Composable
-private fun CompatibilityRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
-        Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-    }
+private fun StatusItem(label: String, value: String, ok: Boolean) {
+    val palette = LocalAetherPalette.current
+    InfoItem(
+        label, value,
+        if (ok) RemixIcons.CheckCircle else RemixIcons.WarningAmber,
+        if (ok) palette.success else palette.warning,
+    )
 }
 
 @Composable
 private fun HistoryRow(item: TweakHistoryEntry) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(vertical = 5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            androidx.compose.material3.Icon(
-                imageVector = if (item.success) RemixIcons.CheckCircle else RemixIcons.RestartAlt,
+    val palette = LocalAetherPalette.current
+    GroupItem {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                if (item.success) RemixIcons.CheckCircle else RemixIcons.WarningAmber,
                 contentDescription = null,
-                tint = if (item.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(16.dp),
+                tint = if (item.success) palette.success else palette.danger,
+                modifier = Modifier.size(20.dp),
             )
-            Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(item.title, color = palette.textPrimary, style = MaterialTheme.typography.titleSmall)
+                if (item.detail.isNotBlank()) {
+                    Text(item.detail, color = palette.textSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(item.timestamp)),
+                color = palette.textMuted, style = MaterialTheme.typography.labelSmall,
+            )
         }
-        if (item.detail.isNotBlank()) Text(item.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        Text(
-            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(item.timestamp)),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
-

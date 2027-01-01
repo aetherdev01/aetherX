@@ -5,10 +5,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Environment
 import android.os.StatFs
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.aether.x.core.monitor.SystemStatsProvider
-import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.InfoItem
+import com.aether.x.ui.components.LevelBar
+import com.aether.x.ui.theme.LocalAetherPalette
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -43,7 +44,7 @@ private data class AdvancedHardwareSnapshot(
 
 /** Extra live metrics are shown only when the OS exposes a real reading. */
 @Composable
-fun AdvancedHardwareMetricsCard() {
+fun AdvancedHardwareMetricsCard(enterIndex: Int = 0) {
     val context = LocalContext.current
     var snapshot by remember { mutableStateOf(AdvancedHardwareSnapshot()) }
 
@@ -54,59 +55,62 @@ fun AdvancedHardwareMetricsCard() {
         }
     }
 
-    SectionCard(title = str(R.string.advanced_hardware_metrics_title), watermarkIcon = RemixIcons.Memory) {
+    val unavailable = str(R.string.advanced_hardware_metrics_card_tidak_tersedia)
+    Group(title = str(R.string.advanced_hardware_metrics_title), enterIndex = enterIndex) {
         val ramTotal = snapshot.totalRamMb
         val ramUsed = snapshot.usedRamMb
         if (ramTotal != null && ramUsed != null && ramTotal > 0) {
-            MetricPair(
-                label = str(R.string.advanced_hardware_metrics_card_ram_terpakai),
-                value = "${formatGb(ramUsed)} / ${formatGb(ramTotal)} GB",
-            )
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { (ramUsed.toFloat() / ramTotal.toFloat()).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+            UsageItem(
+                str(R.string.advanced_hardware_metrics_card_ram_terpakai),
+                "${formatGb(ramUsed)} / ${formatGb(ramTotal)} GB",
+                ramUsed.toFloat() / ramTotal,
             )
         } else {
-            MetricPair("RAM", str(R.string.advanced_hardware_metrics_card_tidak_tersedia))
+            InfoItem("RAM", unavailable, RemixIcons.Memory)
         }
-
-        val frequencies = snapshot.cpuFrequencyMhz
-        MetricPair(
-            label = str(R.string.advanced_hardware_metrics_card_frekuensi_cpu_terbaca),
-            value = if (frequencies.isNotEmpty()) {
-                str(R.string.advanced_hardware_metrics_card_mhz_core, frequencies.minOrNull(), frequencies.maxOrNull(), frequencies.size)
-            } else str(R.string.advanced_hardware_metrics_card_akses_sysfs_dibatasi),
-        )
-
-        MetricPair(
-            label = str(R.string.advanced_hardware_metrics_card_suhu_terdeteksi),
-            value = snapshot.batteryTemperatureC?.let { "${(it * 10).roundToInt() / 10f} °C" } ?: str(R.string.advanced_hardware_metrics_card_tidak_tersedia),
-        )
 
         val usedStorage = snapshot.usedStorageGb
         val totalStorage = snapshot.totalStorageGb
-        MetricPair(
-            label = str(R.string.advanced_hardware_metrics_card_penyimpanan_internal),
-            value = if (usedStorage != null && totalStorage != null) {
-                "${(usedStorage * 10).roundToInt() / 10f} / ${(totalStorage * 10).roundToInt() / 10f} GB"
-            } else str(R.string.advanced_hardware_metrics_card_tidak_tersedia),
-        )
+        if (usedStorage != null && totalStorage != null && totalStorage > 0f) {
+            UsageItem(
+                str(R.string.advanced_hardware_metrics_card_penyimpanan_internal),
+                "${(usedStorage * 10).roundToInt() / 10f} / ${(totalStorage * 10).roundToInt() / 10f} GB",
+                usedStorage / totalStorage,
+            )
+        } else {
+            InfoItem(str(R.string.advanced_hardware_metrics_card_penyimpanan_internal), unavailable, RemixIcons.SdStorage)
+        }
 
-        Text(
-            str(R.string.advanced_hardware_metrics_sensor_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        val frequencies = snapshot.cpuFrequencyMhz
+        InfoItem(
+            str(R.string.advanced_hardware_metrics_card_frekuensi_cpu_terbaca),
+            if (frequencies.isNotEmpty()) {
+                str(R.string.advanced_hardware_metrics_card_mhz_core, frequencies.min(), frequencies.max(), frequencies.size)
+            } else str(R.string.advanced_hardware_metrics_card_akses_sysfs_dibatasi),
+            RemixIcons.Speed,
+        )
+        InfoItem(
+            str(R.string.advanced_hardware_metrics_card_suhu_terdeteksi),
+            snapshot.batteryTemperatureC?.let { "${(it * 10).roundToInt() / 10f} °C" } ?: unavailable,
+            RemixIcons.Thermostat,
         )
     }
 }
 
 @Composable
-private fun MetricPair(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+private fun UsageItem(label: String, value: String, fraction: Float) {
+    GroupItem {
+        Row(Modifier.fillMaxWidth()) {
+            Text(
+                label, style = MaterialTheme.typography.bodyMedium,
+                color = LocalAetherPalette.current.textSecondary, modifier = Modifier.weight(1f),
+            )
+            Text(
+                value, style = MaterialTheme.typography.bodyMedium,
+                color = LocalAetherPalette.current.textPrimary, fontWeight = FontWeight.SemiBold,
+            )
+        }
+        LevelBar(fraction)
     }
 }
 

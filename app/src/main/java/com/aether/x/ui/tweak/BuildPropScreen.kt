@@ -1,319 +1,251 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.R
 import com.aether.x.core.buildprop.BuildPropBackup
 import com.aether.x.core.buildprop.BuildPropEntry
+import com.aether.x.core.locale.str
+import com.aether.x.ui.components.ChoiceChips
+import com.aether.x.ui.components.EmptyState
+import com.aether.x.ui.components.ExpandReveal
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.LiquidButton
+import com.aether.x.ui.components.LiquidPillOption
+import com.aether.x.ui.components.LiquidPillTabs
+import com.aether.x.ui.components.LoadingRows
+import com.aether.x.ui.components.NoteText
 import com.aether.x.ui.components.PopupDialog
-import com.aether.x.ui.theme.AccentBlue
-import com.aether.x.ui.theme.AccentRed
-import com.aether.x.ui.theme.StrokeSubtle
-import com.aether.x.ui.theme.TextMuted
-import com.aether.x.ui.theme.TextPrimary
-import com.aether.x.ui.theme.TextSecondary
-import com.aether.x.ui.theme.SFProTextFamily
+import com.aether.x.ui.components.SearchField
+import com.aether.x.ui.components.groupItemShape
+import com.aether.x.ui.components.showAetherToast
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.AetherMonoFamily
+import com.aether.x.ui.theme.LocalAetherPalette
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun BuildPropScreen(
     modifier: Modifier = Modifier,
+    bottomPadding: Dp = 0.dp,
     viewModel: BuildPropViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val palette = LocalAetherPalette.current
+    var showBackups by remember { mutableStateOf(false) }
+    var editingKey by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val activity = LocalContext.current as? Activity
-    var showBackupSheet by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    androidx.compose.runtime.LaunchedEffect(state.message) {
-        val message = state.message ?: return@LaunchedEffect
-        viewModel.consumeMessage()
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            context.showAetherToast(it)
+            viewModel.consumeMessage()
+        }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-      Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.buildprop_subtitle_updated),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
-                modifier = Modifier.weight(1f).padding(bottom = 12.dp, end = 8.dp),
+    val partitions = state.snapshots.filter { it.exists }.map { it.partition }
+    Column(modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (partitions.size in 2..4) {
+            LiquidPillTabs(
+                options = partitions.map { LiquidPillOption(it.displayLabel, RemixIcons.SdStorage) },
+                selectedIndex = partitions.indexOf(state.selectedPartition),
+                onSelect = { viewModel.selectPartition(partitions[it]) },
             )
-            IconButton(onClick = { showBackupSheet = true }) {
-                Icon(
-                    imageVector = RemixIcons.History,
-                    contentDescription = stringResource(R.string.buildprop_backups_cd),
-                    tint = AccentBlue,
-                )
+        } else if (partitions.size > 4) {
+            ChoiceChips(partitions, state.selectedPartition, { it.displayLabel }, viewModel::selectPartition)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SearchField(
+                state.searchQuery, viewModel::updateSearchQuery,
+                str(R.string.buildprop_search_hint), Modifier.weight(1f),
+            )
+            IconButton(onClick = { showBackups = true }) {
+                Icon(RemixIcons.History, str(R.string.buildprop_backups_cd), tint = palette.accent)
             }
         }
 
-        val availablePartitions = state.snapshots.filter { it.exists }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            availablePartitions.forEach { snapshot ->
-                FilterChip(
-                    selected = state.selectedPartition == snapshot.partition,
-                    onClick = { viewModel.selectPartition(snapshot.partition) },
-                    label = { Text(snapshot.partition.displayLabel) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AccentBlue.copy(alpha = 0.18f),
-                        selectedLabelColor = AccentBlue,
-                    ),
-                )
+        val entries = state.visibleEntries
+        AnimatedContent(
+            targetState = state.loading to state.selectedPartition,
+            modifier = Modifier.weight(1f),
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "buildpropList",
+        ) { (loading, partition) ->
+            // Partisi yang sedang keluar tidak boleh menggambar daftar partisi baru.
+            if (loading || partition != state.selectedPartition) {
+                LoadingRows(7)
+                return@AnimatedContent
             }
-        }
-
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = viewModel::updateSearchQuery,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.buildprop_search_hint)) },
-            leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            shape = MaterialTheme.shapes.large,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = StrokeSubtle,
-            ),
-        )
-
-        Box(modifier = Modifier.weight(1f).padding(top = 12.dp)) {
-            when {
-                state.loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AccentBlue)
-                    }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = bottomPadding + 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                item(key = "note") {
+                    NoteText(str(R.string.buildprop_subtitle_updated), Modifier.padding(bottom = 10.dp))
                 }
-                state.visibleEntries.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (state.snapshots.none { it.exists }) {
-                                stringResource(R.string.buildprop_no_partitions)
-                            } else {
-                                stringResource(R.string.buildprop_empty)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextMuted,
+                if (entries.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyState(
+                            RemixIcons.Search,
+                            str(if (partitions.isEmpty()) R.string.buildprop_no_partitions else R.string.buildprop_empty),
                         )
                     }
                 }
-                else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        items(state.visibleEntries, key = { it.key + it.lineIndex }) { entry ->
-                            BuildPropRow(
-                                entry = entry,
-                                onRequestEdit = { newValue -> viewModel.requestEdit(entry, newValue) },
-                            )
-                        }
+                itemsIndexed(entries, key = { _, entry -> entry.key + entry.lineIndex }) { index, entry ->
+                    val id = entry.key + entry.lineIndex
+                    PropertyRow(
+                        entry = entry,
+                        modifier = Modifier.animateItem(),
+                        shape = groupItemShape(index, entries.lastIndex),
+                        editing = editingKey == id,
+                        onToggle = { editingKey = if (editingKey == id) null else id },
+                        onSave = {
+                            editingKey = null
+                            viewModel.requestEdit(entry, it)
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    state.pendingEdit?.let { pending ->
+        PopupDialog(
+            onDismissRequest = viewModel::cancelPendingEdit,
+            icon = RemixIcons.WarningAmber,
+            iconTint = MaterialTheme.colorScheme.error,
+            title = str(R.string.buildprop_confirm_edit_title),
+            message = str(R.string.buildprop_confirm_edit_warning),
+            confirmLabel = str(R.string.buildprop_confirm_edit_button),
+            onConfirm = { viewModel.confirmEdit(activity) },
+            confirmIsDestructive = true,
+            dismissLabel = str(R.string.buildprop_action_cancel),
+        ) {
+            Text(
+                str(R.string.buildprop_confirm_edit_diff_format, pending.entry.key, pending.entry.value, pending.newValue),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = AetherMonoFamily,
+                color = palette.textSecondary,
+            )
+        }
+    }
+
+    state.pendingRestore?.let { backup ->
+        PopupDialog(
+            onDismissRequest = viewModel::cancelPendingRestore,
+            icon = RemixIcons.History,
+            title = str(R.string.buildprop_confirm_restore_title),
+            message = if (backup.isSystemless) str(R.string.buildprop_confirm_restore_systemless_warning)
+            else str(R.string.buildprop_confirm_restore_warning, backup.partition.displayLabel),
+            confirmLabel = str(R.string.buildprop_confirm_restore_button),
+            onConfirm = { viewModel.confirmRestore(activity) },
+            dismissLabel = str(R.string.buildprop_action_cancel),
+        )
+    }
+
+    if (showBackups) {
+        BackupListDialog(
+            backups = state.backupsForSelectedPartition,
+            onRestore = {
+                showBackups = false
+                viewModel.requestRestore(it)
+            },
+            onDismiss = { showBackups = false },
+        )
+    }
+}
+
+/** Ketuk baris untuk membuka kolom edit di tempat. */
+@Composable
+private fun PropertyRow(
+    entry: BuildPropEntry,
+    modifier: Modifier,
+    shape: Shape,
+    editing: Boolean,
+    onToggle: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    val palette = LocalAetherPalette.current
+    var draft by rememberSaveable(entry.key, entry.lineIndex, entry.value) { mutableStateOf(entry.value) }
+    GroupItem(modifier, shape, onClick = onToggle) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                entry.key, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary,
+                maxLines = if (editing) 3 else 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                entry.value.ifBlank { str(R.string.buildprop_value_empty) },
+                style = MaterialTheme.typography.bodyMedium, fontFamily = AetherMonoFamily,
+                color = if (entry.value.isBlank()) palette.textMuted else palette.textPrimary,
+                maxLines = if (editing) 6 else 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        ExpandReveal(editing) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = AetherMonoFamily),
+                    shape = MaterialTheme.shapes.large,
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = {
+                        draft = entry.value
+                        onToggle()
+                    }) { Text(str(R.string.buildprop_action_cancel)) }
+                    LiquidButton(onClick = { onSave(draft) }, enabled = draft != entry.value) {
+                        Icon(RemixIcons.Check, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                        Text(str(R.string.buildprop_action_save))
                     }
                 }
             }
         }
-      }
-      SnackbarHost(
-          hostState = snackbarHostState,
-          modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-      )
     }
-
-    state.pendingEdit?.let { pending ->
-        EditConfirmDialog(
-            key = pending.entry.key,
-            oldValue = pending.entry.value,
-            newValue = pending.newValue,
-            onConfirm = { viewModel.confirmEdit(activity) },
-            onDismiss = viewModel::cancelPendingEdit,
-        )
-    }
-
-    state.pendingRestore?.let { backup ->
-        RestoreConfirmDialog(
-            backup = backup,
-            onConfirm = { viewModel.confirmRestore(activity) },
-            onDismiss = viewModel::cancelPendingRestore,
-        )
-    }
-
-    if (showBackupSheet) {
-        BackupListDialog(
-            backups = state.backupsForSelectedPartition,
-            onRestore = { backup ->
-                showBackupSheet = false
-                viewModel.requestRestore(backup)
-            },
-            onDismiss = { showBackupSheet = false },
-        )
-    }
-}
-
-@Composable
-private fun BuildPropRow(
-    entry: BuildPropEntry,
-    onRequestEdit: (String) -> Unit,
-) {
-    var editing by remember(entry.lineIndex) { mutableStateOf(false) }
-    var draftValue by remember(entry.lineIndex, entry.value) { mutableStateOf(entry.value) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = entry.key,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextMuted,
-            fontFamily = SFProTextFamily,
-            maxLines = 1,
-        )
-        if (editing) {
-            OutlinedTextField(
-                value = draftValue,
-                onValueChange = { draftValue = it },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = SFProTextFamily),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = StrokeSubtle,
-                ),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = {
-                    editing = false
-                    draftValue = entry.value
-                }) {
-                    Text(stringResource(R.string.buildprop_action_cancel))
-                }
-                TextButton(onClick = {
-                    editing = false
-                    onRequestEdit(draftValue)
-                }) {
-                    Text(stringResource(R.string.buildprop_action_save))
-                }
-            }
-        } else {
-            Text(
-                text = entry.value.ifBlank { stringResource(R.string.buildprop_value_empty) },
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                fontFamily = SFProTextFamily,
-                maxLines = 2,
-                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)),
-            )
-            TextButton(
-                onClick = { editing = true },
-                modifier = Modifier.padding(top = 2.dp),
-            ) {
-                Text(stringResource(R.string.buildprop_action_edit), color = AccentBlue)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EditConfirmDialog(
-    key: String,
-    oldValue: String,
-    newValue: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    PopupDialog(
-        onDismissRequest = onDismiss,
-        icon = RemixIcons.WarningAmber,
-        iconTint = MaterialTheme.colorScheme.error,
-        title = stringResource(R.string.buildprop_confirm_edit_title),
-        message = stringResource(R.string.buildprop_confirm_edit_warning),
-        confirmLabel = stringResource(R.string.buildprop_confirm_edit_button),
-        onConfirm = onConfirm,
-        confirmIsDestructive = true,
-        dismissLabel = stringResource(R.string.buildprop_action_cancel),
-    ) {
-        Text(
-            text = stringResource(R.string.buildprop_confirm_edit_diff_format, key, oldValue, newValue),
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = SFProTextFamily,
-            color = TextSecondary,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun RestoreConfirmDialog(
-    backup: BuildPropBackup,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    PopupDialog(
-        onDismissRequest = onDismiss,
-        icon = RemixIcons.History,
-        iconTint = AccentBlue,
-        title = stringResource(R.string.buildprop_confirm_restore_title),
-        message = if (backup.isSystemless) {
-            stringResource(R.string.buildprop_confirm_restore_systemless_warning)
-        } else {
-            stringResource(R.string.buildprop_confirm_restore_warning, backup.partition.displayLabel)
-        },
-        confirmLabel = stringResource(R.string.buildprop_confirm_restore_button),
-        onConfirm = onConfirm,
-        dismissLabel = stringResource(R.string.buildprop_action_cancel),
-    )
 }
 
 @Composable
@@ -322,45 +254,32 @@ private fun BackupListDialog(
     onRestore: (BuildPropBackup) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val palette = LocalAetherPalette.current
     PopupDialog(
         onDismissRequest = onDismiss,
         icon = RemixIcons.History,
-        iconTint = AccentBlue,
-        title = stringResource(R.string.buildprop_backups_title),
-        dismissLabel = stringResource(R.string.buildprop_action_close),
+        title = str(R.string.buildprop_backups_title),
+        dismissLabel = str(R.string.buildprop_action_close),
         scrollableContent = true,
     ) {
         if (backups.isEmpty()) {
-            Text(stringResource(R.string.buildprop_backups_empty), color = TextMuted)
-        } else {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                backups.forEach { backup ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.small)
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = java.text.SimpleDateFormat("dd MMM yyyy, HH:mm").format(java.util.Date(backup.timestampMillis)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextPrimary,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (backup.isSystemless) R.string.buildprop_backup_systemless else R.string.buildprop_backup_file,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMuted,
-                            )
-                        }
-                        TextButton(onClick = { onRestore(backup) }) {
-                            Text(stringResource(R.string.buildprop_action_restore))
-                        }
+            Text(str(R.string.buildprop_backups_empty), color = palette.textSecondary)
+            return@PopupDialog
+        }
+        Column(Modifier.fillMaxWidth()) {
+            backups.forEach { backup ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(backup.timestampMillis)),
+                            style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary,
+                        )
+                        Text(
+                            str(if (backup.isSystemless) R.string.buildprop_backup_systemless else R.string.buildprop_backup_file),
+                            style = MaterialTheme.typography.bodySmall, color = palette.textSecondary,
+                        )
                     }
+                    TextButton(onClick = { onRestore(backup) }) { Text(str(R.string.buildprop_action_restore)) }
                 }
             }
         }

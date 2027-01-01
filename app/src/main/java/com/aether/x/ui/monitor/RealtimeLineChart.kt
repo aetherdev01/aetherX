@@ -9,7 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.pulseAlpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +24,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,6 +45,11 @@ fun RealtimeLineChart(
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val safeMax = maxValue.coerceAtLeast(1f)
     val fractions = listOf(1f, 0.75f, 0.5f, 0.25f, 0f)
+
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(700)) }
+    val pulse = pulseAlpha(0.4f)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -103,35 +115,37 @@ fun RealtimeLineChart(
                     return@Canvas
                 }
 
-                val linePath = Path()
-                val fillPath = Path()
-                val stepX = width / (values.size - 1).coerceAtLeast(1)
-                values.forEachIndexed { index, value ->
-                    val x = stepX * index
-                    val y = yFor(value)
-                    if (index == 0) {
-                        linePath.moveTo(x, y)
-                        fillPath.moveTo(x, height)
-                        fillPath.lineTo(x, y)
-                    } else {
-                        linePath.lineTo(x, y)
-                        fillPath.lineTo(x, y)
+                // Titik dihubungkan kurva halus; grafik terbuka dari kiri saat pertama tampil.
+                val stepX = width / (values.size - 1)
+                val linePath = Path().apply {
+                    moveTo(0f, yFor(values.first()))
+                    for (index in 1..values.lastIndex) {
+                        val fromX = stepX * (index - 1)
+                        val midX = fromX + stepX / 2f
+                        cubicTo(midX, yFor(values[index - 1]), midX, yFor(values[index]), stepX * index, yFor(values[index]))
                     }
                 }
-                fillPath.lineTo(stepX * (values.size - 1), height)
-                fillPath.close()
-                drawPath(fillPath, color = lineColor.copy(alpha = 0.12f), style = Fill)
-                drawPath(
-                    path = linePath,
-                    color = lineColor,
-                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-                values.forEachIndexed { index, value ->
-                    drawCircle(
-                        color = lineColor,
-                        radius = if (index == values.lastIndex) 3.dp.toPx() else 1.6.dp.toPx(),
-                        center = Offset(stepX * index, yFor(value)),
+                val fillPath = Path().apply {
+                    addPath(linePath)
+                    lineTo(width, height)
+                    lineTo(0f, height)
+                    close()
+                }
+                clipRect(right = width * reveal.value) {
+                    drawPath(
+                        fillPath,
+                        Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.32f), lineColor.copy(alpha = 0f))),
                     )
+                    drawPath(
+                        path = linePath,
+                        color = lineColor,
+                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
+                }
+                if (reveal.value >= 1f) {
+                    val end = Offset(width, yFor(values.last()))
+                    drawCircle(lineColor.copy(alpha = 0.25f * pulse), 8.dp.toPx() * pulse, end)
+                    drawCircle(lineColor, 3.5.dp.toPx(), end)
                 }
             }
         }

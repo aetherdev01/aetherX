@@ -30,11 +30,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,13 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -87,11 +80,14 @@ import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.CpuGovernor
 import com.aether.x.ui.appmanager.AppManagerScreen
 import com.aether.x.ui.components.LiquidOutlinedButton
-import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.ChoiceItem
+import com.aether.x.ui.components.GaugeRing
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.PageEdge
+import com.aether.x.ui.components.RollingText
+import com.aether.x.ui.components.SliderItem
 import com.aether.x.ui.components.StatusPill
-import com.aether.x.ui.components.TweakDropdown
-import com.aether.x.ui.components.TweakSlider
-import com.aether.x.ui.components.TweakSwitch
+import com.aether.x.ui.components.SwitchItem
 import com.aether.x.ui.components.cardEnterAnimation
 import com.aether.x.ui.components.pressScale
 import com.aether.x.ui.components.rememberPressScaleInteractionSource
@@ -279,13 +275,12 @@ fun TweakScreen(
                     // Tinggi navbar ditaruh sebagai padding bawah DI DALAM area scroll,
                     // jadi konten bisa tembus ke belakang navbar tanpa strip kosong.
                     .padding(
-                        // Profil game mengatur jarak tepinya sendiri supaya tidak dobel.
-                        start = if (route == TweakSubTab.GAME_PROFILE) 0.dp else Spacing.screen,
-                        end = if (route == TweakSubTab.GAME_PROFILE) 0.dp else Spacing.screen,
+                        start = route.edgePadding,
+                        end = route.edgePadding,
                         top = Spacing.sm,
                         // Dashboard: the grid has its own bottom contentPadding, so no outer
                         // padding here — otherwise the grid is cut flat above the navbar.
-                        bottom = if (route == TweakSubTab.DASHBOARD || route == TweakSubTab.GAME_PROFILE) 0.dp
+                        bottom = if (route == TweakSubTab.DASHBOARD || route in SELF_PADDED_ROUTES) 0.dp
                         else Spacing.lg + contentPadding.calculateBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -351,6 +346,7 @@ fun TweakScreen(
                 if (route == TweakSubTab.GAME_MONITOR) {
                     GameMonitorScreen(
                         rootGranted = privilegeStatus.rootGranted,
+                        bottomPadding = contentPadding.calculateBottomPadding(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -383,6 +379,7 @@ fun TweakScreen(
                 if (route == TweakSubTab.APP_MANAGER) {
 
                     AppManagerScreen(
+                        bottomPadding = contentPadding.calculateBottomPadding(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -393,6 +390,7 @@ fun TweakScreen(
                 if (route == TweakSubTab.BUILD_PROP) {
 
                     BuildPropScreen(
+                        bottomPadding = contentPadding.calculateBottomPadding(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -419,23 +417,17 @@ fun TweakScreen(
                     return@Column
                 }
 
-                Box(Modifier.cardEnterAnimation(0)) {
-                    TweakOverviewCard(
-                        rootGranted = privilegeStatus.rootGranted,
-                        activeCount = state.activeTweakCount,
-                        totalCount = if (privilegeStatus.rootGranted) TOTAL_TWEAKS else BASIC_TWEAKS,
-                    )
-                }
+                TweakOverview(
+                    rootGranted = privilegeStatus.rootGranted,
+                    activeCount = state.activeTweakCount,
+                    totalCount = if (privilegeStatus.rootGranted) TOTAL_TWEAKS else BASIC_TWEAKS,
+                )
+                RamCleanerCard(enterIndex = 1)
 
-                // Alat pembersih diletakkan setelah ringkasan, sebelum kontrol
-                // agar alur layar dimulai dari status lalu tindakan yang umum.
-                Box(Modifier.cardEnterAnimation(1)) { RamCleanerCard() }
-
-                SectionCard(title = stringResource(R.string.tweak_section_touch), modifier = Modifier.cardEnterAnimation(2), watermarkIcon = RemixIcons.TouchApp) {
-
-                    TweakSlider(
-                        label = stringResource(R.string.tweak_pointer_speed),
-                        description = stringResource(R.string.tweak_pointer_speed_desc),
+                Group(title = str(R.string.tweak_section_touch), enterIndex = 2) {
+                    SliderItem(
+                        label = str(R.string.tweak_pointer_speed),
+                        description = str(R.string.tweak_pointer_speed_desc),
                         valueText = state.pointerSpeed.toString(),
                         value = state.pointerSpeed.toFloat(),
                         range = -7f..7f,
@@ -443,44 +435,44 @@ fun TweakScreen(
                         onValueChange = viewModel::onPointerSpeedChange,
                         onValueChangeFinished = { viewModel.onPointerSpeedChangeFinished(activity) },
                     )
-                    TweakSwitch(
-                        label = stringResource(R.string.tweak_touch_boost),
-                        description = stringResource(R.string.tweak_touch_boost_desc),
+                    SwitchItem(
+                        label = str(R.string.tweak_touch_boost),
+                        description = str(R.string.tweak_touch_boost_desc),
                         checked = state.touchBoost,
-                        onCheckedChange = { checked -> viewModel.onTouchBoostChange(checked, activity) },
+                        onCheckedChange = { viewModel.onTouchBoostChange(it, activity) },
                         icon = RemixIcons.TouchApp,
                     )
                 }
 
-                SectionCard(title = stringResource(R.string.tweak_section_display_game), modifier = Modifier.cardEnterAnimation(3), watermarkIcon = RemixIcons.Monitor) {
-                    TweakSwitch(
-                        label = stringResource(R.string.tweak_force_refresh),
-                        description = stringResource(R.string.tweak_force_refresh_desc) + " (${state.displayInfo.maxRefreshRate.toInt()}Hz)",
+                Group(title = str(R.string.tweak_section_display_game), enterIndex = 3) {
+                    SwitchItem(
+                        label = str(R.string.tweak_force_refresh),
+                        description = str(R.string.tweak_force_refresh_desc) + " (${state.displayInfo.maxRefreshRate.toInt()}Hz)",
                         checked = state.forceMaxRefreshRate,
-                        onCheckedChange = { checked -> viewModel.onForceRefreshChange(checked, activity) },
+                        onCheckedChange = { viewModel.onForceRefreshChange(it, activity) },
                         icon = RemixIcons.Bolt,
                     )
-                    TweakSwitch(
-                        label = stringResource(R.string.tweak_rotation_lock),
-                        description = stringResource(R.string.tweak_rotation_lock_desc),
+                    SwitchItem(
+                        label = str(R.string.tweak_rotation_lock),
+                        description = str(R.string.tweak_rotation_lock_desc),
                         checked = state.rotationLockEnabled,
-                        onCheckedChange = { checked -> viewModel.onRotationLockChange(checked, activity) },
+                        onCheckedChange = { viewModel.onRotationLockChange(it, activity) },
                         icon = RemixIcons.RestartAlt,
                     )
-                    TweakSwitch(
-                        label = stringResource(R.string.tweak_game_mode),
-                        description = stringResource(R.string.tweak_game_mode_desc),
+                    SwitchItem(
+                        label = str(R.string.tweak_game_mode),
+                        description = str(R.string.tweak_game_mode_desc),
                         checked = state.gameModeEnabled,
-                        onCheckedChange = { checked -> viewModel.onGameModeChange(checked, activity) },
+                        onCheckedChange = { viewModel.onGameModeChange(it, activity) },
                         icon = RemixIcons.NotificationsOff,
                     )
                 }
 
                 if (privilegeStatus.rootGranted) {
-                    SectionCard(title = stringResource(R.string.tweak_section_root_cpu), modifier = Modifier.cardEnterAnimation(4), watermarkIcon = RemixIcons.Memory) {
-                        TweakDropdown(
-                            label = stringResource(R.string.tweak_cpu_governor),
-                            description = stringResource(R.string.tweak_cpu_governor_desc),
+                    Group(title = str(R.string.tweak_section_root_cpu), enterIndex = 4) {
+                        ChoiceItem(
+                            label = str(R.string.tweak_cpu_governor),
+                            description = str(R.string.tweak_cpu_governor_desc),
                             options = listOf(
                                 CpuGovernor.SCHEDUTIL,
                                 CpuGovernor.PERFORMANCE,
@@ -489,61 +481,60 @@ fun TweakScreen(
                                 CpuGovernor.UNIVERSAL,
                             ),
                             selected = state.cpuGovernor,
-                            optionLabel = { governor -> cpuGovernorLabel(governor) },
-                            onOptionSelected = { governor -> viewModel.onCpuGovernorChange(governor, activity) },
+                            optionLabel = { cpuGovernorLabel(it) },
+                            onSelect = { viewModel.onCpuGovernorChange(it, activity) },
                             icon = RemixIcons.Speed,
                         )
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_ram_priority),
-                            description = stringResource(R.string.tweak_ram_priority_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_ram_priority),
+                            description = str(R.string.tweak_ram_priority_desc),
                             checked = state.ramPriorityMode,
-                            onCheckedChange = { checked -> viewModel.onRamPriorityModeChange(checked, activity) },
+                            onCheckedChange = { viewModel.onRamPriorityModeChange(it, activity) },
                             icon = RemixIcons.Memory,
                         )
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_gpu_performance),
-                            description = stringResource(R.string.tweak_gpu_performance_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_gpu_performance),
+                            description = str(R.string.tweak_gpu_performance_desc),
                             checked = state.gpuPerformanceMode,
-                            onCheckedChange = { checked -> viewModel.onGpuPerformanceModeChange(checked, activity) },
+                            onCheckedChange = { viewModel.onGpuPerformanceModeChange(it, activity) },
                             icon = RemixIcons.DeveloperBoard,
                         )
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_thermal_throttle),
-                            description = stringResource(R.string.tweak_thermal_throttle_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_thermal_throttle),
+                            description = str(R.string.tweak_thermal_throttle_desc),
                             checked = state.thermalThrottleOverride,
-                            onCheckedChange = { checked -> viewModel.onThermalThrottleOverrideChange(checked, activity) },
+                            onCheckedChange = { viewModel.onThermalThrottleOverrideChange(it, activity) },
                             icon = RemixIcons.Thermostat,
                         )
                     }
 
-                    SectionCard(title = stringResource(R.string.tweak_section_root_system), modifier = Modifier.cardEnterAnimation(5), watermarkIcon = RemixIcons.Terminal) {
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_io_scheduler_boost),
-                            description = stringResource(R.string.tweak_io_scheduler_boost_desc),
+                    Group(title = str(R.string.tweak_section_root_system), enterIndex = 5) {
+                        SwitchItem(
+                            label = str(R.string.tweak_io_scheduler_boost),
+                            description = str(R.string.tweak_io_scheduler_boost_desc),
                             checked = state.ioSchedulerBoost,
-                            onCheckedChange = { checked -> viewModel.onIoSchedulerBoostChange(checked, activity) },
+                            onCheckedChange = { viewModel.onIoSchedulerBoostChange(it, activity) },
                             icon = RemixIcons.SdStorage,
                         )
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_vm_heap_boost),
-                            description = stringResource(R.string.tweak_vm_heap_boost_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_vm_heap_boost),
+                            description = str(R.string.tweak_vm_heap_boost_desc),
                             checked = state.vmHeapBoost,
-                            onCheckedChange = { checked -> viewModel.onVmHeapBoostChange(checked, activity) },
-                            icon = RemixIcons.Memory,
+                            onCheckedChange = { viewModel.onVmHeapBoostChange(it, activity) },
+                            icon = RemixIcons.Layers,
                         )
-
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_doze_disabled),
-                            description = stringResource(R.string.tweak_doze_disabled_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_doze_disabled),
+                            description = str(R.string.tweak_doze_disabled_desc),
                             checked = state.dozeDisabled,
-                            onCheckedChange = { checked -> viewModel.onDozeDisabledChange(checked, activity) },
+                            onCheckedChange = { viewModel.onDozeDisabledChange(it, activity) },
                             icon = RemixIcons.BatteryChargingFull,
                         )
-                        TweakSwitch(
-                            label = stringResource(R.string.tweak_kill_background_apps),
-                            description = stringResource(R.string.tweak_kill_background_apps_desc),
+                        SwitchItem(
+                            label = str(R.string.tweak_kill_background_apps),
+                            description = str(R.string.tweak_kill_background_apps_desc),
                             checked = state.killBackgroundApps,
-                            onCheckedChange = { checked -> viewModel.onKillBackgroundAppsChange(checked, activity) },
+                            onCheckedChange = { viewModel.onKillBackgroundAppsChange(it, activity) },
                             icon = RemixIcons.CleaningServices,
                         )
                     }
@@ -600,52 +591,46 @@ private val TweakUiState.activeTweakCount: Int
 private const val TOTAL_TWEAKS = 12
 private const val BASIC_TWEAKS = 5
 
+/** Halaman dengan daftar berkelompok memakai tepi tipis; halaman lain tetap seperti semula. */
+private val GROUPED_ROUTES = setOf(
+    TweakSubTab.TWEAK, TweakSubTab.V310_CENTER, TweakSubTab.KERNEL_MANAGER, TweakSubTab.ROOT_MONITOR,
+    TweakSubTab.KERNEL_TOOLS, TweakSubTab.GAME_MONITOR, TweakSubTab.APP_MANAGER, TweakSubTab.BUILD_PROP,
+)
+
+/** Halaman yang menaruh tinggi navbar di dalam daftarnya sendiri. */
+private val SELF_PADDED_ROUTES = setOf(
+    TweakSubTab.GAME_PROFILE, TweakSubTab.GAME_MONITOR, TweakSubTab.APP_MANAGER, TweakSubTab.BUILD_PROP,
+)
+
+private val TweakSubTab.edgePadding: Dp
+    get() = when (this) {
+        // Profil game mengatur jarak tepinya sendiri supaya tidak dobel.
+        TweakSubTab.GAME_PROFILE -> 0.dp
+        in GROUPED_ROUTES -> PageEdge
+        else -> Spacing.screen
+    }
+
 @Composable
-private fun TweakOverviewCard(rootGranted: Boolean, activeCount: Int, totalCount: Int) {
+private fun TweakOverview(rootGranted: Boolean, activeCount: Int, totalCount: Int) {
     val palette = LocalAetherPalette.current
-    val colors = MaterialTheme.colorScheme
-    val progress by animateFloatAsState(
-        targetValue = (activeCount / totalCount.toFloat()).coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
-        label = "tweakProgress",
-    )
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
-            .padding(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).cardEnterAnimation(0),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Box(
-            modifier = Modifier.size(78.dp).drawBehind {
-                val stroke = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
-                val inset = stroke.width / 2
-                val arc = Size(size.width - stroke.width, size.height - stroke.width)
-                drawArc(palette.accent.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
-                if (progress > 0.005f) drawArc(palette.accent, -90f, 360f * progress, false, Offset(inset, inset), arc, style = stroke)
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            AnimatedContent(
-                targetState = activeCount,
-                transitionSpec = {
-                    val up = targetState > initialState
-                    (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
-                        (slideOutVertically { if (up) -it else it } + fadeOut())
-                },
-                label = "tweakCount",
-            ) { count ->
-                Text("$count", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
-            }
+        GaugeRing(activeCount / totalCount.toFloat()) {
+            RollingText(
+                "$activeCount",
+                MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                palette.textPrimary,
+            )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = stringResource(R.string.tweak_active_summary, activeCount, totalCount),
+                text = str(R.string.tweak_active_summary, activeCount, totalCount),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
+                color = palette.textPrimary,
             )
             Text(
                 text = str(
@@ -653,12 +638,12 @@ private fun TweakOverviewCard(rootGranted: Boolean, activeCount: Int, totalCount
                     else R.string.tweak_kontrol_sistem_tertentu_memerlukan_akses,
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
+                color = palette.textSecondary,
             )
             StatusPill(
                 text = str(if (rootGranted) R.string.tweak_root_aktif else R.string.tweak_tanpa_root),
-                containerColor = palette.bg.copy(alpha = 0.55f),
-                contentColor = colors.onSurface,
+                containerColor = palette.surface,
+                contentColor = palette.textPrimary,
                 dotColor = if (rootGranted) palette.accent else palette.warning,
             )
         }

@@ -34,6 +34,8 @@ data class KernelManagerUiState(
     val gpu: GpuInfo? = null,
     val kernelVersion: String? = null,
     val message: String? = null,
+    /** Naik tiap pembacaan ulang, supaya slider kembali ke nilai asli kalau kernel menolak. */
+    val revision: Int = 0,
     val applyingPreset: KernelPreset? = null,
     /** Non-null kalau preset ini kena kuota gratis habis & butuh nonton
      * iklan dulu — lihat KDoc [KernelManagerViewModel.applyPreset]. */
@@ -66,7 +68,7 @@ class KernelManagerViewModel(application: Application) : AndroidViewModel(applic
     private suspend fun reload(executor: ShellExecutor) {
         val cores = reader.readCpuCores(executor)
         val gpu = reader.readGpuInfo(executor)
-        _state.update { it.copy(cpuCores = cores, gpu = gpu) }
+        _state.update { it.copy(cpuCores = cores, gpu = gpu, revision = it.revision + 1) }
     }
 
     /** Jalur bersama semua kontrol manual: tulis lewat uji coba, catat riwayat, baca ulang. */

@@ -166,6 +166,8 @@ fun LiquidBottomTabs(
     barHeight: Dp = 60.dp,
     /** true bila berada di halaman yang bisa di-scroll: geseran vertikal tidak memilih tab. */
     yieldToVerticalScroll: Boolean = false,
+    /** 0 = kapsul tersembunyi karena tidak ada tab yang terpilih. */
+    capsuleAlpha: () -> Float = { 1f },
     content: @Composable RowScope.() -> Unit,
 ) {
     if (tabsCount <= 0) return
@@ -291,10 +293,10 @@ fun LiquidBottomTabs(
         }
 
         val selectionProgress: (Int) -> Float = { index ->
-            (1f - abs(dampedDragAnimation.value - index.toFloat())).coerceIn(0f, 1f)
+            (1f - abs(dampedDragAnimation.value - index.toFloat())).coerceIn(0f, 1f) * capsuleAlpha()
         }
         val baseSelectionProgress: (Int) -> Float = { index ->
-            if (dampedDragAnimation.value.fastRoundToInt() == index) 1f else 0f
+            if (dampedDragAnimation.value.fastRoundToInt() == index) capsuleAlpha() else 0f
         }
 
         // Keep the draw callback in sync with rotation/layout changes without recreating the spring.
@@ -385,6 +387,7 @@ fun LiquidBottomTabs(
             Modifier
                 .padding(horizontal = 4.dp)
                 .graphicsLayer {
+                    alpha = maxOf(capsuleAlpha(), dampedDragAnimation.pressProgress).fastCoerceIn(0f, 1f)
                     translationX = if (isLtr) {
                         dampedDragAnimation.value * tabWidth + panelOffset
                     } else {
