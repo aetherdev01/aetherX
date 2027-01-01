@@ -6,11 +6,14 @@ data class RootModule(
     val id: String,
     val name: String,
     val version: String,
+    val versionCode: Long,
     val author: String,
     val description: String,
     val enabled: Boolean,
     val pendingRemoval: Boolean,
     val pendingUpdate: Boolean,
+    /** Alamat info versi terbaru dari pembuat modul; null bila tidak disediakan. */
+    val updateJson: String?,
 )
 
 data class RootModuleList(val manager: String?, val modules: List<RootModule>)
@@ -48,11 +51,13 @@ object RootModules {
                 id = current,
                 name = props["name"].orEmpty().ifBlank { current },
                 version = props["version"].orEmpty(),
+                versionCode = props["versionCode"]?.toLongOrNull() ?: 0L,
                 author = props["author"].orEmpty(),
                 description = props["description"].orEmpty(),
                 enabled = 'D' !in flags,
                 pendingRemoval = 'R' in flags,
                 pendingUpdate = 'U' in flags,
+                updateJson = props["updateJson"]?.takeIf { it.startsWith("https://") },
             )
             props.clear()
         }
@@ -83,7 +88,7 @@ object RootModules {
           [ -f "@d/remove" ] && f="@{f}R"
           [ -f "@d/update" ] && f="@{f}U"
           echo "##MOD|@{d##*/}|@f"
-          grep -E '^(name|version|author|description)=' "@d/module.prop"
+          grep -E '^(name|version|versionCode|author|description|updateJson)=' "@d/module.prop"
           echo
         done
     """.trimIndent().replace('@', '$')

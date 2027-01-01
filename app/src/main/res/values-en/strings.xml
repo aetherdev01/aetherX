@@ -706,7 +706,7 @@
     <string name="drawer_section_main">Main</string>
     <string name="drawer_section_gaming">Gaming</string>
     <string name="drawer_section_tools">Tools</string>
-    <string name="drawer_section_root">Root only</string>
+    <string name="drawer_section_root">Extra</string>
     <string name="setup_title">Setup</string>
     <string name="setup_subtitle">Allow the access AetherX needs.</string>
     <string name="setup_verify_again">Check again</string>
@@ -769,7 +769,6 @@
     <string name="charge_method_desc">Change this if charging does not stop at the limit.</string>
     <string name="charge_unsupported">This kernel does not offer charging controls.</string>
     <string name="charge_note">These controls work while the AetherX notification is active. After a restart, charging is normal until AetherX is running again.</string>
-    <string name="modules_manager">%1$s · %2$d modules</string>
     <string name="modules_empty">No modules installed.</string>
     <string name="modules_reboot_note">Module changes take effect after a restart.</string>
     <string name="modules_open_power">Open Power Menu</string>
@@ -829,4 +828,20 @@
     <string name="game_monitor_durasi_jam">%1$dh %2$dm</string>
     <string name="game_monitor_durasi_menit">%1$dm %2$ds</string>
     <string name="game_monitor_durasi_detik">%1$ds</string>
+    <string name="modules_installed">Installed</string>
+    <string name="modules_updates_title">Updates available</string>
+    <string name="modules_update">Update</string>
+    <string name="modules_check_updates">Check for updates</string>
+    <string name="modules_checking_updates">Checking for updates…</string>
+    <string name="modules_updates_found">Updates found: %1$d</string>
+    <string name="modules_updates_none">No updates found</string>
+    <string name="modules_updates_failed">Checks failed: %1$d</string>
+    <string name="modules_no_update_info">This module does not provide update info.</string>
+    <string name="flash_downloading">Downloading update…</string>
+    <string name="flash_error_download">The update could not be downloaded. Check your connection, then try again.</string>
+    <string name="flash_error_wrong_module">The downloaded file belongs to a different module, so it was not installed.</string>
+    <string name="flash_about">About this module</string>
+    <string name="flash_changelog">What changed</string>
+    <string name="flash_log_lines">Log · lines: %1$d</string>
+    <string name="flash_jump_latest">Jump to latest line</string>
 </resources>

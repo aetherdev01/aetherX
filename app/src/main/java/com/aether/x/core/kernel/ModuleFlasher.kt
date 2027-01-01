@@ -2,29 +2,39 @@ package com.aether.x.core.kernel
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import com.aether.x.AetherXApp
 import com.aether.x.R
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class FlashPhase { CHECKING, READY, RUNNING, SUCCESS, FAILED }
+enum class FlashPhase { CHECKING, DOWNLOADING, READY, RUNNING, SUCCESS, FAILED }
 
-data class ZipModule(val name: String, val version: String, val author: String, val description: String)
+data class ZipModule(val id: String, val name: String, val version: String, val author: String, val description: String)
 
 data class FlashState(
     val phase: FlashPhase,
     val module: ZipModule? = null,
     val lines: List<String> = emptyList(),
     @StringRes val error: Int? = null,
+    /** Nama yang ditampilkan sebelum isi .zip terbaca. */
+    val title: String = "",
+    /** Kemajuan unduhan 0..1, atau null bila ukurannya tidak diketahui. */
+    val progress: Float? = null,
+    val installedVersion: String? = null,
+    val changelog: String? = null,
+    val startedAtMs: Long = 0L,
+    val finishedAtMs: Long = 0L,
 ) {
-    val busy: Boolean get() = phase == FlashPhase.CHECKING || phase == FlashPhase.RUNNING
+    val busy: Boolean get() = phase != FlashPhase.READY && phase != FlashPhase.SUCCESS && phase != FlashPhase.FAILED
 }
 
 /**
@@ -67,15 +77,53 @@ object ModuleFlasher {
         }
     }
 
+    private val downloadToken = AtomicInteger()
+
+    /** Unduh pembaruan modul, lalu tampilkan konfirmasi yang sama seperti memilih .zip sendiri. */
+    fun downloadUpdate(context: Context, installed: RootModule, update: ModuleUpdate) {
+        if (busy) return
+        val token = downloadToken.incrementAndGet()
+        val base = FlashState(FlashPhase.DOWNLOADING, title = installed.name, installedVersion = installed.version)
+        _state.value = base
+        val app = context.applicationContext
+        AetherXApp.launchInAppScope {
+            // Berkas sendiri per unduhan: unduhan yang dibatalkan tidak bisa menimpa yang baru.
+            val part = File(app.cacheDir, "flash_download_$token.zip")
+            val active = { downloadToken.get() == token }
+            val downloaded = ModuleUpdates.download(update.zipUrl, part, active) { progress ->
+                _state.update { if (active() && it?.phase == FlashPhase.DOWNLOADING) it.copy(progress = progress) else it }
+            }
+            val module = if (downloaded) readModule(part) else null
+            val changelog = if (module?.id == installed.id) ModuleUpdates.changelog(update) else null
+            val error = when {
+                !downloaded -> R.string.flash_error_download
+                module == null -> R.string.flash_error_not_module
+                module.id != installed.id -> R.string.flash_error_wrong_module
+                else -> null
+            }
+            if (active()) {
+                val zip = zipFile(app)
+                zip.delete()
+                _state.value = when {
+                    error != null -> FlashState(FlashPhase.FAILED, error = error)
+                    !part.renameTo(zip) -> FlashState(FlashPhase.FAILED, error = R.string.flash_error_read)
+                    else -> base.copy(phase = FlashPhase.READY, module = module, changelog = changelog)
+                }
+            }
+            part.delete()
+        }
+    }
+
     fun install(context: Context) {
         val ready = _state.value?.takeIf { it.phase == FlashPhase.READY } ?: return
-        if (!_state.compareAndSet(ready, ready.copy(phase = FlashPhase.RUNNING))) return
+        if (!_state.compareAndSet(ready, ready.copy(phase = FlashPhase.RUNNING, startedAtMs = SystemClock.elapsedRealtime()))) return
         val zip = zipFile(context.applicationContext)
         AetherXApp.launchInAppScope {
             val code = runCatching { run(zip) }.getOrNull()
             zip.delete()
             _state.update {
                 it?.copy(
+                    finishedAtMs = SystemClock.elapsedRealtime(),
                     phase = if (code == 0) FlashPhase.SUCCESS else FlashPhase.FAILED,
                     error = when (code) {
                         0 -> null
@@ -88,9 +136,10 @@ object ModuleFlasher {
         }
     }
 
-    /** Tutup hasil atau batalkan sebelum memasang. Tidak berlaku selama pemasangan berjalan. */
+    /** Tutup hasil, atau batalkan unduhan dan konfirmasi. Tidak berlaku selama pemasangan berjalan. */
     fun close(context: Context) {
-        if (busy) return
+        if (busy && _state.value?.phase != FlashPhase.DOWNLOADING) return
+        downloadToken.incrementAndGet()
         zipFile(context.applicationContext).delete()
         _state.value = null
     }
@@ -139,6 +188,7 @@ object ModuleFlasher {
                 .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
             val id = props["id"].orEmpty().ifBlank { return@use null }
             ZipModule(
+                id = id,
                 name = props["name"].orEmpty().ifBlank { id },
                 version = props["version"].orEmpty(),
                 author = props["author"].orEmpty(),

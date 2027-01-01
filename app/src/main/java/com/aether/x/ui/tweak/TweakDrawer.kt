@@ -3,7 +3,6 @@ package com.aether.x.ui.tweak
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -29,7 +27,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +48,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.aether.x.ui.components.LocalHapticEnabled
+import com.aether.x.ui.components.performIfEnabled
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.aether.x.BuildConfig
 import com.aether.x.R
 import com.aether.x.ui.components.pressScale
@@ -124,30 +156,177 @@ internal fun TweakDrawerContent(
         R.string.drawer_section_tools to ToolItems,
         R.string.drawer_section_root to if (rootGranted) RootItems else emptyList(),
     )
+    val visibleTabs = groups.flatMap { it.second }
+    val scroll = rememberScrollState()
+    val slide = remember { DrawerSlideState() }
+    val currentTabs by rememberUpdatedState(visibleTabs)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled by rememberUpdatedState(LocalHapticEnabled.current)
+
+    val fingerY = slide.fingerY?.plus(scroll.value)
+    val hovered = fingerY?.let { slide.nearest(it, visibleTabs) }
+    val highlighted = hovered ?: selected
+
+    LaunchedEffect(hovered) {
+        if (hovered != null) haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.TextHandleMove)
+    }
+    // Daftar lebih panjang dari layar: gulir sendiri saat jari menahan kapsul di dekat tepi.
+    LaunchedEffect(slide.fingerY != null) {
+        while (slide.fingerY != null) {
+            withFrameNanos { }
+            val finger = slide.fingerY ?: break
+            val edge = scroll.viewportSize * 0.14f
+            val overshoot = when {
+                finger < edge -> finger - edge
+                finger > scroll.viewportSize - edge -> finger - (scroll.viewportSize - edge)
+                else -> 0f
+            }
+            if (overshoot != 0f) scroll.scrollBy((overshoot * 0.16f).coerceIn(-22f, 22f))
+        }
+    }
+
+    val backdrop = rememberLayerBackdrop()
     Column(
         modifier = Modifier
             .fillMaxHeight()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DrawerHeader(rootGranted, onlineUserCount)
-        var order = 0
-        groups.forEach { (title, items) ->
-            if (items.isNotEmpty()) {
-                Text(
-                    text = stringResource(title),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 4.dp),
-                )
-                items.forEach { tab ->
-                    DrawerItem(tab, selected == tab, isOpen, order++) { onSelect(tab) }
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Kapsul langsung bisa digeser; baris lain ditahan dulu supaya scroll tetap jalan.
+                    val grabbed = slide.bounds[currentSelected]
+                        ?.takeIf { currentSelected in currentTabs && down.position.y in it.top..it.bottom }
+                    val start = if (grabbed != null) down else awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                    val first = awaitVerticalTouchSlopOrCancellation(start.id) { change, _ -> change.consume() }
+                        ?: return@awaitEachGesture
+                    try {
+                        slide.fingerY = first.position.y - scroll.value
+                        val finished = verticalDrag(first.id) { change ->
+                            change.consume()
+                            slide.fingerY = change.position.y - scroll.value
+                        }
+                        val target = slide.fingerY?.let { slide.nearest(it + scroll.value, currentTabs) }
+                        if (finished && target != null && target != currentSelected) currentOnSelect(target)
+                    } finally {
+                        slide.fingerY = null
+                    }
                 }
+            },
+        ) {
+            val anchor = slide.bounds[highlighted]?.takeIf { highlighted in visibleTabs }
+            if (anchor != null) {
+                DrawerCapsule(slide, anchor, fingerY, visibleTabs, isOpen, backdrop, glass = false)
+            }
+            Column(Modifier.layerBackdrop(backdrop), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DrawerHeader(rootGranted, onlineUserCount)
+                var order = 0
+                groups.forEach { (title, items) ->
+                    if (items.isNotEmpty()) {
+                        Text(
+                            text = stringResource(title),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                        items.forEach { tab ->
+                            key(tab) {
+                                DrawerItem(
+                                    tab, selected == tab, highlighted == tab, isOpen, order++,
+                                    Modifier.onGloballyPositioned { slide.bounds[tab] = it.boundsInParent() },
+                                ) { onSelect(tab) }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Spacing.lg))
+            }
+            if (anchor != null) {
+                DrawerCapsule(slide, anchor, fingerY, visibleTabs, isOpen, backdrop, glass = true)
             }
         }
-        Spacer(Modifier.height(Spacing.lg))
+    }
+}
+
+/** Posisi setiap baris menu dan jari yang sedang menggeser kapsul (relatif ke area yang terlihat). */
+private class DrawerSlideState {
+    val bounds = mutableStateMapOf<TweakSubTab, Rect>()
+    var fingerY by mutableStateOf<Float?>(null)
+
+    fun nearest(y: Float, tabs: List<TweakSubTab>): TweakSubTab? =
+        tabs.filter { it in bounds }.minByOrNull { abs(bounds.getValue(it).center.y - y) }
+}
+
+/**
+ * Kapsul pilihan. Saat diam hanya warna di belakang baris; saat digeser, lapisan [glass]
+ * di atas baris membiaskan isinya seperti kapsul navbar.
+ */
+@Composable
+private fun DrawerCapsule(
+    slide: DrawerSlideState,
+    anchor: Rect,
+    fingerY: Float?,
+    tabs: List<TweakSubTab>,
+    drawerOpen: Boolean,
+    backdrop: Backdrop,
+    glass: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val dragging = fingerY != null
+    val target = if (fingerY == null) anchor.top else {
+        val placed = tabs.mapNotNull { slide.bounds[it] }
+        (fingerY - anchor.height / 2).coerceIn(placed.minOf { it.top }, placed.maxOf { it.top })
+    }
+    val top = animateFloatAsState(
+        target,
+        when {
+            reduceMotion -> snap()
+            dragging -> spring(dampingRatio = 0.9f, stiffness = 2200f)
+            else -> spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "drawerCapsuleTop",
+    )
+    val press by animateFloatAsState(
+        if (dragging) 1f else 0f, spring(0.6f, Spring.StiffnessMediumLow), label = "drawerCapsulePress",
+    )
+    val shown by animateFloatAsState(if (drawerOpen) 1f else 0f, label = "drawerCapsuleAlpha")
+    if (glass && press <= 0.01f) return
+
+    val shape = RoundedCornerShape(18.dp)
+    val tint = colors.primary.copy(alpha = 0.16f)
+    val place = Modifier
+        .offset { IntOffset(0, top.value.roundToInt()) }
+        .fillMaxWidth()
+        .height(with(density) { anchor.height.toDp() })
+        .graphicsLayer {
+            alpha = if (glass) press.coerceIn(0f, 1f) else shown
+            scaleX = 1f + 0.03f * press
+            scaleY = 1f + 0.14f * press
+        }
+    if (!glass) {
+        Box(place.background(tint, shape))
+    } else {
+        Box(
+            place
+                .background(colors.background, shape)
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { shape },
+                    effects = {
+                        val amount = press.coerceIn(0f, 1f)
+                        lens(10.dp.toPx() * amount, 16.dp.toPx() * amount, chromaticAberration = true)
+                    },
+                    highlight = { Highlight.Default.copy(alpha = press.coerceIn(0f, 1f)) },
+                    onDrawSurface = { drawRect(tint) },
+                ),
+        )
     }
 }
 
@@ -206,14 +385,24 @@ private fun DrawerChip(icon: ImageVector, text: String, modifier: Modifier = Mod
     }
 }
 
-/** Baris menu: masuk berurutan saat drawer dibuka, latar dan penanda beranimasi saat dipilih. */
+/** Baris menu: masuk berurutan saat drawer dibuka. Latar pilihannya digambar [DrawerCapsule]. */
 @Composable
-private fun DrawerItem(tab: TweakSubTab, selected: Boolean, drawerOpen: Boolean, order: Int, onClick: () -> Unit) {
+private fun DrawerItem(
+    tab: TweakSubTab,
+    selected: Boolean,
+    highlighted: Boolean,
+    drawerOpen: Boolean,
+    order: Int,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val source = rememberPressScaleInteractionSource()
-    val container by animateColorAsState(if (selected) colors.primary.copy(alpha = 0.16f) else colors.primary.copy(alpha = 0f), label = "drawerItemBg")
-    val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant, label = "drawerItemTint")
-    val marker by animateDpAsState(if (selected) 20.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "drawerMarker")
+    val tint by animateColorAsState(if (highlighted) colors.primary else colors.onSurfaceVariant, label = "drawerItemTint")
+    val text by animateColorAsState(if (highlighted) colors.primary else colors.onSurface, label = "drawerItemText")
+    val iconScale by animateFloatAsState(
+        if (highlighted) 1.14f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "drawerItemIcon",
+    )
     val reveal by animateFloatAsState(
         if (drawerOpen || LocalReduceMotionEnabled.current) 1f else 0f,
         // Baris bawah memakai pegas lebih lambat sehingga menu tampak mengalir turun.
@@ -221,7 +410,7 @@ private fun DrawerItem(tab: TweakSubTab, selected: Boolean, drawerOpen: Boolean,
         label = "drawerReveal",
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .graphicsLayer {
                 alpha = reveal
                 translationX = (1f - reveal) * -28.dp.toPx()
@@ -229,22 +418,20 @@ private fun DrawerItem(tab: TweakSubTab, selected: Boolean, drawerOpen: Boolean,
             .pressScale(source, 0.97f)
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(container)
             .selectable(selected, interactionSource = source, indication = LocalIndication.current, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(tab.icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(tab.icon, null, tint = tint, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
         Text(
             stringResource(tab.label),
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) colors.primary else colors.onSurface,
+            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
+            color = text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Box(Modifier.width(4.dp).height(marker).clip(CircleShape).background(colors.primary))
     }
 }

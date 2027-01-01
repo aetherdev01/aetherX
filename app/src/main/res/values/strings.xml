@@ -706,7 +706,7 @@
     <string name="drawer_section_main">Utama</string>
     <string name="drawer_section_gaming">Game</string>
     <string name="drawer_section_tools">Alat</string>
-    <string name="drawer_section_root">Khusus root</string>
+    <string name="drawer_section_root">Extra</string>
     <string name="setup_title">Persiapan</string>
     <string name="setup_subtitle">Beri akses yang dibutuhkan AetherX.</string>
     <string name="setup_verify_again">Periksa ulang</string>
@@ -769,7 +769,6 @@
     <string name="charge_method_desc">Ganti kalau pengisian tidak berhenti di batasnya.</string>
     <string name="charge_unsupported">Kernel ini tidak menyediakan kontrol pengisian daya.</string>
     <string name="charge_note">Kontrol ini bekerja selama notifikasi AetherX aktif. Pengisian kembali normal setelah HP dimulai ulang sampai AetherX berjalan lagi.</string>
-    <string name="modules_manager">%1$s · %2$d modul</string>
     <string name="modules_empty">Belum ada modul terpasang.</string>
     <string name="modules_reboot_note">Perubahan modul berlaku setelah HP dimulai ulang.</string>
     <string name="modules_open_power">Buka Menu Daya</string>
@@ -829,4 +828,20 @@
     <string name="game_monitor_durasi_jam">%1$dj %2$dm</string>
     <string name="game_monitor_durasi_menit">%1$dm %2$dd</string>
     <string name="game_monitor_durasi_detik">%1$dd</string>
+    <string name="modules_installed">Terpasang</string>
+    <string name="modules_updates_title">Pembaruan tersedia</string>
+    <string name="modules_update">Perbarui</string>
+    <string name="modules_check_updates">Periksa pembaruan</string>
+    <string name="modules_checking_updates">Memeriksa pembaruan…</string>
+    <string name="modules_updates_found">%1$d modul bisa diperbarui</string>
+    <string name="modules_updates_none">Tidak ada pembaruan</string>
+    <string name="modules_updates_failed">Gagal memeriksa %1$d modul</string>
+    <string name="modules_no_update_info">Pembuat modul ini tidak menyediakan info pembaruan.</string>
+    <string name="flash_downloading">Mengunduh pembaruan…</string>
+    <string name="flash_error_download">Pembaruan gagal diunduh. Cek koneksi internet, lalu coba lagi.</string>
+    <string name="flash_error_wrong_module">Berkas yang diunduh milik modul lain, jadi tidak dipasang.</string>
+    <string name="flash_about">Tentang modul</string>
+    <string name="flash_changelog">Yang berubah</string>
+    <string name="flash_log_lines">Log · %1$d baris</string>
+    <string name="flash_jump_latest">Ke baris terbaru</string>
 </resources>

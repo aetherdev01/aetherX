@@ -595,6 +595,7 @@ private const val BASIC_TWEAKS = 5
 private val GROUPED_ROUTES = setOf(
     TweakSubTab.TWEAK, TweakSubTab.V310_CENTER, TweakSubTab.KERNEL_MANAGER, TweakSubTab.ROOT_MONITOR,
     TweakSubTab.KERNEL_TOOLS, TweakSubTab.GAME_MONITOR, TweakSubTab.APP_MANAGER, TweakSubTab.BUILD_PROP,
+    TweakSubTab.ROOT_MODULES,
 )
 
 /** Halaman yang menaruh tinggi navbar di dalam daftarnya sendiri. */
