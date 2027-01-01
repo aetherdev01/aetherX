@@ -1,5 +1,12 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.LiquidOutlinedButton
+import com.aether.x.core.kernel.ModuleFlasher
+import com.aether.x.core.kernel.FlashPhase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +40,9 @@ import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
+/** Sebagian pengelola berkas melaporkan .zip sebagai berkas biner umum. */
+private val ZIP_TYPES = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+
 /** Daftar modul Magisk, KernelSU, dan APatch. Semua perubahan baru berlaku setelah restart. */
 @Composable
 internal fun RootModulesScreen(onOpenPower: () -> Unit, modifier: Modifier = Modifier) {
@@ -53,7 +63,16 @@ internal fun RootModulesScreen(onOpenPower: () -> Unit, modifier: Modifier = Mod
         }
     }
 
-    LaunchedEffect(Unit) {
+    val context = LocalContext.current
+    val flash by ModuleFlasher.state.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) ModuleFlasher.open(context, uri)
+    }
+    flash?.let { ModuleFlashDialog(it, onOpenPower) }
+
+    val flashed = flash?.phase == FlashPhase.SUCCESS
+    LaunchedEffect(flashed) {
+        if (flashed) changed = true
         list = PrivilegeManager.getExecutorAwaitingConnection()?.let { RootModules.list(it) }
             ?: RootModuleList(null, emptyList())
     }
@@ -95,8 +114,15 @@ internal fun RootModulesScreen(onOpenPower: () -> Unit, modifier: Modifier = Mod
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            LiquidButton(
+                onClick = { picker.launch(ZIP_TYPES) },
+                enabled = flash?.busy != true,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(if (flash?.phase == FlashPhase.CHECKING) R.string.flash_checking else R.string.flash_pick))
+            }
             if (changed) {
-                LiquidButton(onClick = onOpenPower, modifier = Modifier.fillMaxWidth()) {
+                LiquidOutlinedButton(onClick = onOpenPower, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.modules_open_power))
                 }
             }

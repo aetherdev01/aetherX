@@ -1,5 +1,6 @@
 package com.aether.x.core.ads
 
+import com.aether.x.core.kernel.ModuleFlasher
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import com.aether.x.core.kernel.KernelTrial
@@ -25,8 +26,8 @@ class InterstitialAdGate(
     suspend fun maybeShow(activity: Activity, isMember: Boolean) {
         if (isMember) return
 
-        // Hitung mundur uji coba kernel tidak boleh tertutup iklan.
-        if (KernelTrial.active || activity.isFinishing || activity.isDestroyed) return
+        // Hitung mundur uji coba kernel dan pemasangan modul tidak boleh tertutup iklan.
+        if (KernelTrial.active || ModuleFlasher.state.value != null || activity.isFinishing || activity.isDestroyed) return
 
         if (!adManager.isReady) {
             // Jangan menunda aksi user; minta preload dan pakai di trigger berikutnya.

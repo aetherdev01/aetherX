@@ -842,4 +842,18 @@
     <string name="zram_applied">ZRAM updated.</string>
     <string name="zram_low_memory">Not enough free RAM to move the ZRAM contents. Close some apps and try again.</string>
     <string name="zram_failed">The kernel rejected the ZRAM change. AetherX tried to restore the previous settings.</string>
+    <string name="flash_pick">Install module from .zip</string>
+    <string name="flash_checking">Checking file…</string>
+    <string name="flash_install">Install</string>
+    <string name="flash_confirm_warning">Modules run with full root access. Only install from sources you trust.</string>
+    <string name="flash_running">Installing. Do not close the app.</string>
+    <string name="flash_success">Installed. Restart your phone to activate it.</string>
+    <string name="flash_failed">Could not install module</string>
+    <string name="flash_error_failed">Installation failed. See the messages below.</string>
+    <string name="flash_error_read">The file could not be read. Check your free storage, then choose it again.</string>
+    <string name="flash_error_not_module">This file is not a root module: module.prop is missing or incomplete.</string>
+    <string name="flash_error_root">Root access is not available.</string>
+    <string name="flash_error_no_installer">No Magisk, KernelSU or APatch installer was found.</string>
+    <string name="flash_copy_log">Copy log</string>
+    <string name="flash_close">Close</string>
 </resources>

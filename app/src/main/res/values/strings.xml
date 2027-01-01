@@ -842,4 +842,18 @@
     <string name="zram_applied">ZRAM diperbarui.</string>
     <string name="zram_low_memory">RAM kosong tidak cukup untuk memindahkan isi ZRAM. Tutup beberapa aplikasi, lalu coba lagi.</string>
     <string name="zram_failed">Kernel menolak perubahan ZRAM. Setelan lama dicoba dipasang lagi.</string>
+    <string name="flash_pick">Pasang modul dari .zip</string>
+    <string name="flash_checking">Memeriksa berkas…</string>
+    <string name="flash_install">Pasang</string>
+    <string name="flash_confirm_warning">Modul berjalan dengan akses root penuh. Pasang hanya dari sumber yang kamu percaya.</string>
+    <string name="flash_running">Memasang. Jangan tutup aplikasi.</string>
+    <string name="flash_success">Terpasang. Mulai ulang HP untuk mengaktifkannya.</string>
+    <string name="flash_failed">Modul tidak bisa dipasang</string>
+    <string name="flash_error_failed">Pemasangan gagal. Lihat pesan di bawah.</string>
+    <string name="flash_error_read">Berkas tidak bisa dibaca. Cek ruang penyimpanan, lalu pilih lagi.</string>
+    <string name="flash_error_not_module">Berkas ini bukan modul root: module.prop tidak ditemukan atau tidak lengkap.</string>
+    <string name="flash_error_root">Akses root tidak tersedia.</string>
+    <string name="flash_error_no_installer">Pemasang Magisk, KernelSU, atau APatch tidak ditemukan.</string>
+    <string name="flash_copy_log">Salin log</string>
+    <string name="flash_close">Tutup</string>
 </resources>
