@@ -90,15 +90,18 @@ fun AetherToggle(
     ) {
         drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2f))
         val inset = 4.dp.toPx()
-        val thumbHeight = size.height - inset * 2f
+        val held = press.coerceAtLeast(0f)
         val moving = (4f * position * (1f - position)).coerceIn(0f, 1f)
-        val thumbWidth = thumbHeight + 6.dp.toPx() * press.coerceIn(0f, 1f) + 8.dp.toPx() * moving
+        val restSize = size.height - inset * 2f
+        val thumbWidth = restSize + 6.dp.toPx() * held + 8.dp.toPx() * moving
         val left = inset + (size.width - inset * 2f - thumbWidth) * position.coerceIn(-0.06f, 1.06f)
-        drawRoundRect(
-            thumb,
-            Offset(left, inset),
-            Size(thumbWidth, thumbHeight),
-            CornerRadius(thumbHeight / 2f),
+        // Saat ditahan tombol menjadi tetes kaca yang menonjol melewati jalur.
+        drawLiquidThumb(
+            center = Offset(left + thumbWidth / 2f, size.height / 2f),
+            thumb = Size(thumbWidth + 10.dp.toPx() * held, restSize + 14.dp.toPx() * held),
+            body = track,
+            solid = thumb,
+            press = press,
         )
     }
 }

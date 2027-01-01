@@ -40,11 +40,11 @@ import kotlin.math.roundToInt
 import kotlin.math.tanh
 
 private val TrackRest = 26.dp
-private val TrackPressed = 36.dp
+private val TrackPressed = 30.dp
 
 /**
  * Slider jalur tebal. Geserannya relatif terhadap posisi awal (nilai tidak melompat saat disentuh),
- * jalur menebal selama ditekan, dan ujungnya meregang seperti karet saat ditarik melewati batas.
+ * pegangannya membesar menjadi tetes kaca selama ditekan, dan ujungnya meregang seperti karet saat ditarik melewati batas.
  * Geseran vertikal tetap milik halaman.
  */
 @Composable
@@ -180,13 +180,16 @@ fun AetherSlider(
             }
         }
 
-        val gripHeight = track * lerp(0.5f, 0.6f, press)
-        val gripWidth = lerp(4.dp.toPx(), 6.dp.toPx(), press)
-        drawRoundRect(
-            palette.onAccent,
-            Offset(fill - rest / 2f - gripWidth / 2f, center.y - gripHeight / 2f),
-            Size(gripWidth, gripHeight),
-            CornerRadius(gripWidth / 2f),
+        // Pegangan: garis tipis saat diam, membesar menjadi tetes kaca yang menyatu dengan jalur.
+        drawLiquidThumb(
+            center = Offset(fill - rest / 2f, center.y),
+            thumb = Size(
+                lerp(4.dp.toPx(), 52.dp.toPx(), press).coerceAtLeast(1f),
+                lerp(track * 0.5f, 42.dp.toPx(), press).coerceAtLeast(1f),
+            ),
+            body = palette.accent,
+            solid = palette.onAccent,
+            press = press,
         )
     }
 }
