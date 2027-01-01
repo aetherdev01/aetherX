@@ -28,6 +28,9 @@ data class InstalledGameEntry(
 
 object GameProfileCatalog {
 
+    /** Ikon tampil paling besar sekitar 76dp; bitmap lebih besar hanya memberatkan scroll. */
+    private const val MAX_ICON_PX = 256
+
     suspend fun loadInstalledGames(context: Context): List<InstalledGameEntry> =
         withContext(Dispatchers.IO) {
             val pm = context.packageManager
@@ -84,8 +87,8 @@ object GameProfileCatalog {
     }
 
     internal fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
-        val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 108
-        val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 108
+        val width = (drawable.intrinsicWidth.takeIf { it > 0 } ?: 108).coerceAtMost(MAX_ICON_PX)
+        val height = (drawable.intrinsicHeight.takeIf { it > 0 } ?: 108).coerceAtMost(MAX_ICON_PX)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)

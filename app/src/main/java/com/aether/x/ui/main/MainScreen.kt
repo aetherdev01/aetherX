@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.aether.x.ui.icons.RemixIcons
+import androidx.compose.ui.draw.drawWithContent
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.activity.compose.BackHandler
@@ -217,7 +218,10 @@ fun MainScreen(
             AetherBottomNavBar(
                 items = navBarItems,
                 contentBackdrop = contentBackdrop,
-                modifier = Modifier.graphicsLayer { translationY = barHidden * (size.height + 48.dp.toPx()) },
+                modifier = Modifier
+                    // Navbar yang sudah tersembunyi tidak digambar, jadi blur kacanya tidak ikut dihitung saat scroll.
+                    .drawWithContent { if (barHidden < 0.999f) drawContent() }
+                    .graphicsLayer { translationY = barHidden * (size.height + 48.dp.toPx()) },
                 selectedIndex = navItems.indexOf(selectedTab),
                 onSelect = { index ->
                     val tab = navItems[index]

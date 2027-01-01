@@ -1,5 +1,9 @@
 package com.aether.x.ui.components
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.runtime.State
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -441,14 +445,15 @@ fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier
 }
 
 @Composable
-fun animatedFraction(target: Float): Float {
-    val value by animateFloatAsState(
-        target.coerceIn(0f, 1f),
-        if (LocalReduceMotionEnabled.current) snap() else spring(0.8f, Spring.StiffnessLow),
-        label = "fraction",
-    )
-    return value.coerceIn(0f, 1f)
-}
+fun animatedFraction(target: Float): Float = animatedFractionState(target).value.coerceIn(0f, 1f)
+
+/** Versi State: dibaca di fase draw supaya animasi tidak memicu recompose. */
+@Composable
+private fun animatedFractionState(target: Float): State<Float> = animateFloatAsState(
+    target.coerceIn(0f, 1f),
+    if (LocalReduceMotionEnabled.current) snap() else spring(0.8f, Spring.StiffnessLow),
+    label = "fraction",
+)
 
 @Composable
 fun GaugeRing(
@@ -459,9 +464,10 @@ fun GaugeRing(
     color: Color = LocalAetherPalette.current.accent,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shown = animatedFraction(fraction)
+    val animated = animatedFractionState(fraction)
     Box(
         modifier.size(size).drawBehind {
+            val shown = animated.value.coerceIn(0f, 1f)
             val line = Stroke(stroke.toPx(), cap = StrokeCap.Round)
             val corner = Offset(line.width / 2, line.width / 2)
             val arc = Size(this.size.width - line.width, this.size.height - line.width)
@@ -475,10 +481,15 @@ fun GaugeRing(
 
 @Composable
 fun LevelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = LocalAetherPalette.current.accent) {
-    val shown = animatedFraction(fraction)
-    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(color.copy(alpha = 0.16f))) {
-        Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(color))
-    }
+    val animated = animatedFractionState(fraction)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)).drawBehind {
+            val width = size.width * animated.value.coerceIn(0f, 1f)
+            val left = if (rtl) size.width - width else 0f
+            drawRoundRect(color, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2f))
+        },
+    )
 }
 
 /** Tombol muat ulang; ikonnya berputar selama [loading]. */
@@ -487,34 +498,35 @@ fun RefreshButton(loading: Boolean, description: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = !loading) {
         val spin = loading && !LocalReduceMotionEnabled.current
         val angle = if (spin) {
-            val value by rememberInfiniteTransition(label = "refresh").animateFloat(
+            rememberInfiniteTransition(label = "refresh").animateFloat(
                 0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "refreshAngle",
             )
-            value
-        } else 0f
+        } else null
         Icon(
             RemixIcons.Refresh, description, tint = LocalAetherPalette.current.accent,
-            modifier = Modifier.graphicsLayer { rotationZ = angle },
+            modifier = Modifier.graphicsLayer { rotationZ = angle?.value ?: 0f },
         )
     }
 }
 
 /** Alpha berdenyut untuk kerangka muat dan titik "sedang berjalan". */
 @Composable
-fun pulseAlpha(from: Float = 0.35f): Float {
-    if (LocalReduceMotionEnabled.current) return 1f
-    val value by rememberInfiniteTransition(label = "pulse").animateFloat(
+fun pulseAlpha(from: Float = 0.35f): Float = pulseAlphaState(from)?.value ?: 1f
+
+@Composable
+private fun pulseAlphaState(from: Float): State<Float>? {
+    if (LocalReduceMotionEnabled.current) return null
+    return rememberInfiniteTransition(label = "pulse").animateFloat(
         from, 1f, infiniteRepeatable(tween(750), RepeatMode.Reverse), label = "pulseAlpha",
     )
-    return value
 }
 
 @Composable
 fun LoadingRows(count: Int = 5, modifier: Modifier = Modifier) {
     val palette = LocalAetherPalette.current
-    val pulse = pulseAlpha(0.4f)
+    val pulse = pulseAlphaState(0.4f)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(GroupCorner)).graphicsLayer { alpha = pulse },
+        modifier.fillMaxWidth().clip(RoundedCornerShape(GroupCorner)).graphicsLayer { alpha = pulse?.value ?: 1f },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         repeat(count) { index ->

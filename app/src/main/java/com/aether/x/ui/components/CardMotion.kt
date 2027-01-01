@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
@@ -66,7 +65,11 @@ fun Modifier.pressScale(
         ),
         label = "pressScale",
     )
-    return this.scale(scale)
+    // Dibaca saat menggambar: kartu tidak recompose di tiap frame.
+    return this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 @Composable

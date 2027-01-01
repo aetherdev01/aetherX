@@ -1,10 +1,8 @@
 package com.aether.x.ui.dashboard
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -25,8 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -259,13 +259,19 @@ private fun DeviceHero(rootGranted: Boolean, deviceName: String, info: DeviceInf
 
 @Composable
 private fun PulsingDot(color: Color) {
-    val pulse = if (LocalReduceMotionEnabled.current) null else
-        rememberInfiniteTransition(label = "status").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(1600)), label = "pulse",
-        )
+    // Berdenyut beberapa kali lalu diam; animasi tanpa henti memaksa seluruh layar digambar ulang.
+    val pulse = remember { Animatable(1f) }
+    val reduceMotion = LocalReduceMotionEnabled.current
+    LaunchedEffect(color, reduceMotion) {
+        pulse.snapTo(1f)
+        if (!reduceMotion) repeat(3) {
+            pulse.snapTo(0f)
+            pulse.animateTo(1f, tween(1600))
+        }
+    }
     Box(
         Modifier.size(10.dp).drawBehind {
-            pulse?.value?.let { drawCircle(color.copy(alpha = (1f - it) * 0.5f), radius = size.minDimension * (0.5f + it * 0.7f)) }
+            pulse.value.let { if (it < 1f) drawCircle(color.copy(alpha = (1f - it) * 0.5f), radius = size.minDimension * (0.5f + it * 0.7f)) }
             drawCircle(color, radius = size.minDimension * 0.4f)
         },
     )
@@ -287,11 +293,13 @@ private fun HeroChip(icon: ImageVector, text: String) {
 @Composable
 private fun GaugeCard(modifier: Modifier, icon: ImageVector, label: String, fraction: Float?, detail: String) {
     val colors = MaterialTheme.colorScheme
-    val animated by animateFloatAsState(
+    val animated = animateFloatAsState(
         (fraction ?: 0f).coerceIn(0f, 1f),
         if (LocalReduceMotionEnabled.current) snap() else spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow),
         label = "gauge",
     )
+    // Teks hanya berubah saat angka bulatnya berubah, bukan di tiap frame.
+    val percent by remember { derivedStateOf { (animated.value * 100).roundToInt() } }
     Column(
         modifier = modifier.aetherCardSurface(TileShape).padding(horizontal = 8.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -303,12 +311,13 @@ private fun GaugeCard(modifier: Modifier, icon: ImageVector, label: String, frac
                 val inset = stroke.width / 2
                 val arc = Size(size.width - stroke.width, size.height - stroke.width)
                 drawArc(colors.primary.copy(alpha = 0.16f), 135f, 270f, false, Offset(inset, inset), arc, style = stroke)
-                if (animated > 0.005f) drawArc(colors.primary, 135f, 270f * animated, false, Offset(inset, inset), arc, style = stroke)
+                val shown = animated.value
+                if (shown > 0.005f) drawArc(colors.primary, 135f, 270f * shown, false, Offset(inset, inset), arc, style = stroke)
             },
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (fraction == null) "—" else "${(animated * 100).roundToInt()}%",
+                if (fraction == null) "—" else "$percent%",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface,
             )
         }

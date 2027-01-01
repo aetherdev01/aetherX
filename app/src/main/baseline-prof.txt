@@ -1,0 +1,13 @@
+# Kode UI yang dikompilasi ART sejak awal, supaya scroll dan animasi pertama tidak berjalan lewat JIT.
+# Compose dan Material 3 sudah membawa profilnya sendiri.
+Lcom/aether/x/ui/**;
+Lcom/aether/x/MainActivity;
+Lcom/aether/x/core/locale/**;
+Lcom/kyant/backdrop/**;
+Lcom/kyant/shapes/**;
+HSPLcom/aether/x/ui/**->**(**)**
+HSPLcom/aether/x/MainActivity;->**(**)**
+HSPLcom/aether/x/MainActivityKt;->**(**)**
+HSPLcom/aether/x/core/locale/**->**(**)**
+HSPLcom/kyant/backdrop/**->**(**)**
+HSPLcom/kyant/shapes/**->**(**)**

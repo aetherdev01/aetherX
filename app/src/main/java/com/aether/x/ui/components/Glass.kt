@@ -34,8 +34,6 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 
 private const val GLASS_LENS_HEIGHT_DP = 7f
 private const val GLASS_LENS_AMOUNT_DP = 8f
@@ -241,8 +239,6 @@ fun AetherBackground(
     val p = LocalAetherPalette.current
     val accent = p.accent
     val bg = p.bg
-    val cardHaze = rememberHazeState(blurEnabled = true)
-    val backdropHaze = rememberHazeState(blurEnabled = true)
     // One recorded backdrop source is shared by all Backdrop-based liquid controls.
     val liquidBackdrop = rememberLayerBackdrop()
 
@@ -255,15 +251,10 @@ fun AetherBackground(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(liquidBackdrop)
-                .hazeSource(cardHaze)
-                .hazeSource(backdropHaze, zIndex = 0f)
-                .background(bg)
-                ,
+                .background(bg),
         )
         Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(
-                LocalCardHaze provides cardHaze,
-                LocalBackdropHaze provides backdropHaze,
                 LocalAmbientGridBackdrop provides ambientGridBackdrop,
                 LocalAetherLiquidBackdrop provides liquidBackdrop,
             ) {
