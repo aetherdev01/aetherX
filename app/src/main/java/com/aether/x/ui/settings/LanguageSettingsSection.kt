@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,9 @@ import com.aether.x.R
 import com.aether.x.core.locale.AppLanguage
 import com.aether.x.core.locale.LocaleManager
 import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.LiquidPillOption
+import com.aether.x.ui.components.LiquidPillTabs
+import kotlinx.coroutines.delay
 
 /**
  * Pilihan bahasa aplikasi: Indonesia / English.
@@ -35,24 +39,26 @@ fun LanguageSettingsSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(LocaleManager.current(context)) }
 
+    // Activity baru dibuat ulang setelah kapsul selesai bergeser, supaya animasinya tidak terpotong.
+    LaunchedEffect(selected) {
+        if (selected != LocaleManager.current(context)) {
+            delay(420)
+            LocaleManager.set(context, selected)
+            context.findActivity()?.recreate()
+        }
+    }
+
     SectionCard(
         title = stringResource(R.string.settings_language_title),
         watermarkIcon = RemixIcons.Translate,
         modifier = modifier,
+        canCollapse = false,
     ) {
-        SettingGroup(label = stringResource(R.string.settings_language_label)) {
-            ChoiceRow {
-                AppLanguage.entries.forEach { language ->
-                    ChoicePill(language.nativeName, selected == language) {
-                        if (selected != language) {
-                            selected = language
-                            LocaleManager.set(context, language)
-                            context.findActivity()?.recreate()
-                        }
-                    }
-                }
-            }
-        }
+        LiquidPillTabs(
+            options = AppLanguage.entries.map { LiquidPillOption(it.nativeName) },
+            selectedIndex = AppLanguage.entries.indexOf(selected),
+            onSelect = { index -> selected = AppLanguage.entries[index] },
+        )
         Text(
             text = stringResource(R.string.settings_language_hint),
             style = MaterialTheme.typography.bodySmall,

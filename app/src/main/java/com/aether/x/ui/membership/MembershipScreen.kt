@@ -1,31 +1,24 @@
 package com.aether.x.ui.membership
 
-import com.aether.x.ui.components.PageHeader
-import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,10 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,22 +47,17 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aether.x.ui.components.LiquidButton
-import com.aether.x.ui.components.withoutBottom
 import com.aether.x.R
-import com.aether.x.ui.components.PopupDialog
-import com.aether.x.ui.dashboard.DailyBonusCard
-import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.LiquidButton
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.cardEnterAnimation
-import com.aether.x.ui.theme.AccentAmber
-import com.aether.x.ui.theme.AccentAmberContainer
+import com.aether.x.ui.components.withoutBottom
+import com.aether.x.ui.dashboard.DailyBonusCard
+import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.AccentBlue
 import com.aether.x.ui.theme.AccentGreen
-import com.aether.x.ui.theme.AccentGreenContainer
 import com.aether.x.ui.theme.AccentRed
-import com.aether.x.ui.theme.AetherViolet
 import com.aether.x.ui.theme.Spacing
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -339,6 +324,9 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
     }
 }
 
+/** Aksen bawaan AetherX versi terang, supaya teks hitam terbaca di kedua mode. */
+private val BrandAccent = Color(0xFFADD28A)
+
 /** Kartu harga tunggal: "1 Bulan — Rp15.000 /bulan". */
 @Composable
 private fun MembershipPlanCard(modifier: Modifier = Modifier) {
@@ -346,7 +334,8 @@ private fun MembershipPlanCard(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .aetherCardSurface(shape = shape, accent = AetherViolet)
+            .clip(shape)
+            .background(BrandAccent)
             .padding(horizontal = Spacing.lg, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -355,18 +344,18 @@ private fun MembershipPlanCard(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.membership_pro_plan_monthly_label),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.Black,
             )
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(AetherViolet),
+                    .background(Color.Black.copy(alpha = 0.12f)),
             ) {
                 Text(
                     text = stringResource(R.string.membership_pro_plan_monthly_badge),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF140C33),
+                    color = Color.Black,
                     modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp),
                 )
             }
@@ -376,12 +365,12 @@ private fun MembershipPlanCard(modifier: Modifier = Modifier) {
                 text = stringResource(R.string.membership_pro_plan_monthly_price),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = AetherViolet,
+                color = Color.Black,
             )
             Text(
                 text = stringResource(R.string.membership_pro_plan_price_unit),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.Black,
                 modifier = Modifier.padding(start = 2.dp, bottom = 3.dp),
             )
         }

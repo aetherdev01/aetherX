@@ -1,5 +1,10 @@
 package com.aether.x
 
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -163,7 +168,14 @@ private fun AetherXRoot(
             .background(MaterialTheme.colorScheme.background)
             .hazeSource(rootHaze),
     ) {
-    NavHost(navController = navController, startDestination = startDestination) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = { fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 8 } },
+        exitTransition = { fadeOut(tween(200)) },
+        popEnterTransition = { fadeIn(tween(300)) },
+        popExitTransition = { fadeOut(tween(220)) + slideOutHorizontally(tween(320)) { it / 8 } },
+    ) {
         composable(AetherXRoutes.SPLASH_MAIN) {
             // Splash memakai tema aplikasi yang sudah dipilih user (terang/gelap + aksen).
             SplashScreen(

@@ -10,80 +10,48 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberBackdrop
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -128,145 +96,6 @@ fun LiquidToggle(
     enabled: Boolean = true,
 ) {
     androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
-}
-@Composable
-private fun ToggleFromBackdrop(
-    selected: () -> Boolean,
-    onSelect: (Boolean) -> Unit,
-    backdrop: Backdrop,
-    modifier: Modifier = Modifier,
-    enabled: Boolean,
-) {
-    val isLightTheme = !LocalAetherPalette.current.isDark
-    val style = LocalAetherStyle.current
-    val glass = style.glassLevel.coerceIn(0f, 1f)
-    val accentColor = LocalAetherPalette.current.accent
-    val baseTrack = if (isLightTheme) Color(0xFF787878).copy(0.2f) else Color(0xFF787880).copy(0.36f)
-    val trackColor = baseTrack.copy(alpha = baseTrack.alpha * (0.72f + 0.28f * glass))
-
-    val density = LocalDensity.current
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val dragWidth = with(density) { 20f.dp.toPx() }
-    val animationScope = rememberCoroutineScope()
-    val selectedState = rememberUpdatedState(selected)
-    val onSelectState = rememberUpdatedState(onSelect)
-    val enabledState = rememberUpdatedState(enabled)
-    val currentSelected = remember { { selectedState.value() } }
-    var didDrag by remember { mutableStateOf(false) }
-    var fraction by remember { mutableFloatStateOf(if (selected()) 1f else 0f) }
-    val dampedDragAnimation = remember(animationScope) {
-        DampedDragAnimation(
-            animationScope = animationScope,
-            initialValue = fraction,
-            valueRange = 0f..1f,
-            visibilityThreshold = 0.001f,
-            initialScale = 1f,
-            pressedScale = 1.5f,
-            onDragStarted = {},
-            onDragStopped = {
-                if (enabledState.value) {
-                    if (didDrag) {
-                        fraction = if (targetValue >= 0.5f) 1f else 0f
-                        onSelectState.value(fraction == 1f)
-                        didDrag = false
-                    } else {
-                        fraction = if (currentSelected()) 0f else 1f
-                        onSelectState.value(fraction == 1f)
-                    }
-                }
-            },
-            onDrag = { _, dragAmount ->
-                if (!didDrag) didDrag = dragAmount.x != 0f
-                val delta = dragAmount.x / dragWidth
-                fraction = if (isLtr) (fraction + delta).fastCoerceIn(0f, 1f)
-                else (fraction - delta).fastCoerceIn(0f, 1f)
-            },
-        )
-    }
-    LaunchedEffect(dampedDragAnimation) {
-        snapshotFlow { fraction }.collectLatest { dampedDragAnimation.updateValue(it) }
-    }
-    LaunchedEffect(dampedDragAnimation) {
-        snapshotFlow { currentSelected() }.collectLatest { isSelected ->
-            val target = if (isSelected) 1f else 0f
-            if (target != fraction) {
-                fraction = target
-                dampedDragAnimation.animateToValue(target)
-            }
-        }
-    }
-
-    val trackBackdrop = rememberLayerBackdrop()
-    Box(modifier, contentAlignment = Alignment.CenterStart) {
-        Box(
-            Modifier
-                .layerBackdrop(trackBackdrop)
-                .clip(Capsule())
-                .background(lerp(trackColor, accentColor, dampedDragAnimation.value))
-                .size(64.dp, 28.dp),
-        )
-        Box(
-            Modifier
-                .graphicsLayer {
-                    val progress = dampedDragAnimation.value
-                    val paddingPx = 2f.dp.toPx()
-                    translationX = if (isLtr) lerp(paddingPx, paddingPx + dragWidth, progress)
-                    else lerp(-paddingPx, -(paddingPx + dragWidth), progress)
-                }
-                .semantics {
-                    role = Role.Switch
-                    if (!enabledState.value) disabled()
-                }
-                .then(if (enabled) dampedDragAnimation.modifier else Modifier)
-                .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(
-                        backdrop,
-                        rememberBackdrop(trackBackdrop) { drawBackdrop ->
-                            val progress = dampedDragAnimation.pressProgress
-                            val scaleX = lerp(2f / 3f, 0.75f, progress)
-                            val scaleY = lerp(0f, 0.75f, progress)
-                            scale(scaleX, scaleY) { drawBackdrop() }
-                        },
-                    ),
-                    shape = { Capsule() },
-                    effects = {
-                        val progress = dampedDragAnimation.pressProgress
-                        if (style.blur > 0.01f) {
-                            blur((2f + 15f * style.blur.coerceIn(0f, 1f)).dp.toPx() * (1f - progress))
-                        }
-                        // Always keep a small clean refraction at rest; press progress only
-                        // strengthens the optical edge, independent of Liquid Glass tint level.
-                        val lensScale = 0.72f + 0.28f * progress
-                        lens(5f.dp.toPx() * lensScale, 8f.dp.toPx() * lensScale, chromaticAberration = true)
-                    },
-                    highlight = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Highlight.Ambient.copy(
-                            width = Highlight.Ambient.width / 1.5f,
-                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = progress,
-                        )
-                    },
-                    shadow = { Shadow(radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f)) },
-                    innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(radius = 4f.dp * progress, alpha = progress)
-                    },
-                    layerBlock = {
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 50f
-                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                    },
-                    onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
-                        drawRect(Color.White.copy(alpha = 0.78f * (1f - progress)))
-                    },
-                )
-                .size(40.dp, 24.dp),
-        )
-    }
 }
 
 /** Liquid Button adapted from the repository's interactive capsule button. */
@@ -398,30 +227,4 @@ private fun LiquidActionButton(
     ) {
         CompositionLocalProvider(LocalContentColor provides resolvedContentColor) { content() }
     }
-}
-
-/**
- * Repository-style Liquid Slider. The upstream capsule thumb and spring animation are retained;
- * AetherX adds stepped values and the finish callback used by existing settings screens.
- */
-@Composable
-fun LiquidSlider(
-    value: () -> Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    visibilityThreshold: Float = 0.001f,
-    modifier: Modifier = Modifier,
-    steps: Int = 0,
-    activeColor: Color? = null,
-    inactiveColor: Color? = null,
-    onValueChangeFinished: (() -> Unit)? = null,
-) {
-    androidx.compose.material3.Slider(
-        value = value(),
-        onValueChange = onValueChange,
-        modifier = modifier,
-        valueRange = valueRange,
-        steps = steps,
-        onValueChangeFinished = onValueChangeFinished,
-    )
 }

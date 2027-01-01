@@ -4,11 +4,9 @@
     <string name="app_name">AetherX</string>
     <string name="setup_method_root_desc">AetherX needs superuser approval to run the supported system controls. The request will appear from a root manager such as Magisk, KernelSU, or APatch. Review the request before approving it.</string>
     <string name="setup_status_granted">Active</string>
-    <string name="setup_status_not_granted">Not active</string>
     <string name="setup_status_checking">Checking…</string>
     <string name="setup_battery_optimization_title">Allow background activity</string>
     <string name="setup_battery_optimization_desc">On some devices, battery saver can stop AetherX processes while the app isn\'t visible. This exception is optional, but it can help root services and monitoring keep running more consistently. You can change it back anytime in system settings.</string>
-    <string name="setup_battery_optimization_action">Set exception</string>
     <string name="setup_page_access_title">Root Access</string>
     <string name="setup_method_write_settings">Modify system settings</string>
     <string name="setup_method_write_settings_desc">Grants Android permission to write certain settings supported by AetherX. This permission doesn\'t replace Root and doesn\'t run tweaks by itself.</string>
@@ -69,9 +67,7 @@
     <string name="membership_pro_description">Membership Pro subscription: Rp15,000 per month. Buy membership through Sociabuzz to get activation instructions.</string>
     <string name="membership_pro_cta">Buy Membership</string>
     <string name="membership_pro_purchase_url">https://sociabuzz.com/aetheerdev22/tribe</string>
-    <string name="membership_pro_open_failed">No app can open the membership page.</string>
     <string name="membership_device_id_copy_cd">Copy Device ID</string>
-    <string name="membership_device_id_copied">Device ID copied</string>
     <string name="membership_logout_button">Log out from This Device</string>
     <string name="membership_logout_confirm_title">Log out of membership?</string>
     <string name="membership_logout_confirm_message">Membership status is hidden until the code is entered again. The same code can be reused anytime.</string>
@@ -109,9 +105,6 @@
     <string name="tweak_user_id_pending">Connecting…</string>
     <string name="tweak_menu_open_cd">Open navigation menu</string>
     <string name="tweak_section_touch">Input Driver</string>
-    <string name="dashboard_section_game_activity">Game Activity</string>
-    <string name="dashboard_game_activity_last_used">Last used</string>
-    <string name="dashboard_game_activity_empty">No recognized games installed yet</string>
     <string name="ram_cleaner_title">RAM Cleaner</string>
     <string name="ram_cleaner_loading">Reading RAM…</string>
     <string name="ram_cleaner_usage_format">%1$s / %2$s used</string>
@@ -260,21 +253,8 @@
     <string name="tweak_kill_background_toast">Background apps cleared</string>
     <string name="tweak_game_launch_failed">Failed to open the game, try opening it manually from the launcher.</string>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_appearance_system">Follow System</string>
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
-    <string name="fps_monitor_enable">Show FPS Monitor</string>
-    <string name="fps_monitor_locked_desc">This feature is temporarily locked and can\'t be used yet. Coming soon.</string>
-    <string name="fps_monitor_permission_needed">Requires the \"Display over other apps\" permission. Tap the switch above to open the permission settings.</string>
-    <string name="fps_monitor_style_label">Display Style</string>
-    <string name="fps_monitor_style_rog">ROG Style</string>
-    <string name="fps_monitor_style_rog_desc">A full card (FPS, CPU, GPU, temperature) that can be dragged anywhere.</string>
-    <string name="fps_monitor_style_classic">Classic</string>
-    <string name="fps_monitor_style_classic_desc">A compact single-line pill fixed at the bottom-left corner of the screen.</string>
-    <string name="fps_monitor_position_locked_hint">The Classic style is always locked to the bottom-left corner and can\'t be moved.</string>
-    <string name="fps_monitor_position_draggable_hint">Hold and drag the panel on screen to move it. The position is saved automatically.</string>
-    <string name="fps_monitor_gpu_disclaimer">GPU readings depend on the device chipset and show \"-\" if unsupported.</string>
-    <string name="fps_monitor_accuracy_disclaimer">FPS is read directly from the running game (not the screen Hz) and needs active Root access to be accurate.</string>
     <string name="fps_monitor_notification_channel">FPS Monitor Overlay</string>
     <string name="fps_monitor_notification_title">AetherX FPS Monitor active</string>
     <string name="overlay_notification_action_stop">Turn off</string>
@@ -317,7 +297,6 @@
     <string name="about_version">v%1$s</string>
     <string name="about_link_telegram_url">https://t.me/get01projects</string>
     <string name="about_link_youtube_url">https://youtube.com/@aetherdevofficial?si=JrYQSWzKgoKRSydR</string>
-    <string name="about_link_open_failed">No app can open this link</string>
     <string name="crosshair_card_title">Crosshair</string>
     <string name="crosshair_card_subtitle">An on-screen reference point for aligning your view</string>
     <string name="crosshair_permission_needed">Requires the \"Display over other apps\" permission. Tap the switch above to open the permission settings.</string>
@@ -464,7 +443,6 @@
     <string name="game_library_sesi">Session %1$s</string>
     <string name="game_library_baru_dimainkan_lewat_aetherx">Recently played via AetherX</string>
     <string name="game_library_game_terpasang">Installed game</string>
-    <string name="game_library_game_tidak_memiliki_aktivitas_untuk">This game has no launchable activity.</string>
     <string name="game_library_mainkan">Play %1$s</string>
     <string name="game_library_atur_profil">Set up %1$s profile</string>
     <string name="game_library_hapus_dari_favorit">Remove from favorites</string>
@@ -472,9 +450,6 @@
     <string name="game_profile_akses_root_dibutuhkan">ROOT ACCESS REQUIRED</string>
     <string name="game_profile_game_terdeteksi">Games detected</string>
     <string name="game_profile_profil_disetel">Profiles set</string>
-    <string name="game_profile_sedang_aktif">Currently active</string>
-    <string name="game_profile_pilih_game">Choose a game</string>
-    <string name="game_profile_tersedia">%1$s available</string>
     <string name="game_profile_personalisasi_preset_dan_kontrol_perform">Customize presets and performance controls for each game.</string>
     <string name="game_profile_profil_game_aktif">GAME PROFILE ACTIVE</string>
     <string name="game_profile_menunggu_game">WAITING FOR GAME</string>
@@ -526,8 +501,6 @@
     <string name="tweak_menghubungkan">Connecting…</string>
     <string name="tweak_monitor_game">Game Monitor</string>
     <string name="tweak_pusat_kontrol">Control Center</string>
-    <string name="tweak_tweak_performance">Tweak &amp; Performance</string>
-    <string name="tweak_atur_respons_sentuhan_layar_cpu">Adjust touch response, display, CPU, memory, and system behavior in groups that are easier to understand.</string>
     <string name="tweak_root_aktif">ROOT ACTIVE</string>
     <string name="tweak_tanpa_root">NO ROOT</string>
     <string name="tweak_kontrol_kernel_yang_didukung_perangkat">Kernel controls supported by your device are ready to use.</string>
@@ -548,7 +521,6 @@
     <string name="tweak_doze_disable">Doze disable → %1$s</string>
     <string name="tweak_reset_tweak">Reset tweaks</string>
     <string name="tweak_mengembalikan_konfigurasi_utama">Restoring main configuration</string>
-    <string name="tweak_konfigurasi_tweak">Tweak configuration</string>
     <string name="v310_control_center_profil_berhasil_diekspor">Profiles exported successfully (%1$s)</string>
     <string name="v310_control_center_ekspor_gagal_coba_pilih_lokasi">Export failed. Try choosing another location.</string>
     <string name="v310_control_center_ekspor_profil">Export profiles</string>
@@ -629,20 +601,6 @@
     <string name="daily_bonus_bonus_diterima_kredit_preset_kernel">Bonus received: +%1$s kernel preset credits</string>
     <string name="daily_bonus_bonus_hari_ini_sudah_diklaim">Today\'s bonus has already been claimed</string>
     <string name="daily_bonus_tonton_iklan_sampai_selesai_untuk">Watch the ad to the end to get the bonus</string>
-    <string name="dashboard_monitor_cards_perangkat_android">Android device</string>
-    <string name="dashboard_monitor_cards_mendeteksi_perangkat">Detecting device…</string>
-    <string name="dashboard_monitor_cards_mendeteksi_perangkat_2">Detecting device...</string>
-    <string name="dashboard_monitor_cards_api_core">API %1$s · %2$s cores</string>
-    <string name="dashboard_monitor_cards_root_on">ROOT ON</string>
-    <string name="dashboard_monitor_cards_root_off">ROOT OFF</string>
-    <string name="dashboard_monitor_cards_baterai">Battery</string>
-    <string name="dashboard_monitor_cards_core">%1$s cores · %2$s</string>
-    <string name="dashboard_monitor_cards_refresh_rate">Refresh rate</string>
-    <string name="dashboard_monitor_cards_chipset">Chipset</string>
-    <string name="dashboard_monitor_cards_tidak_diketahui">Unknown</string>
-    <string name="dashboard_monitor_cards_akses">Access</string>
-    <string name="dashboard_monitor_cards_root_aktif">Root active</string>
-    <string name="dashboard_monitor_cards_no_root">No Root</string>
     <string name="about_kenali_aplikasi_fitur_dan_pengembang">Get to know the app, its features, and the developer behind AetherX.</string>
     <string name="about_performa_dan_kontrol_dalam_satu">Performance and control,\nall in one place.</string>
     <string name="about_di_balik_aetherx">Behind AetherX</string>
@@ -701,7 +659,6 @@
     <string name="v310_error_profile_format">Invalid profile format</string>
     <string name="settings_group_language">LANGUAGE</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_language_label">App language</string>
     <string name="settings_language_hint">Your choice applies immediately to all app text, including notifications and widgets.</string>
     <string name="power_reboot_desc">Restart the device normally</string>
     <string name="power_reboot_confirm_title">Reboot device?</string>
@@ -738,7 +695,6 @@
     <string name="app_manager_usage_tip">Use an app menu to stop its process or clear its cache. The switch freezes an app; turn it back on when you need it.</string>
     <string name="label_latest">LATEST</string>
     <string name="game_library_title">Game Library</string>
-    <string name="game_profile_title">Game Profile</string>
     <string name="kernel_tools_title">Kernel Tools</string>
     <string name="kernel_tools_io_scheduler_title">I/O Scheduler</string>
     <string name="kernel_tools_read_ahead_label">Read-ahead %1$s</string>
@@ -750,8 +706,6 @@
     <string name="settings_group_appearance">APPEARANCE</string>
     <string name="settings_group_interaction">INTERACTION</string>
     <string name="settings_group_system">SYSTEM</string>
-    <string name="dashboard_monitor_cards_storage">Storage</string>
-    <string name="dashboard_monitor_cards_charging">Charging</string>
     <string name="daily_bonus_day_short">D%1$d</string>
     <string name="splash_server_no_response_continue">The server did not respond; the remaining steps will still be attempted.</string>
     <string name="splash_registration_skipped_using_saved_id">Skipped for now; using the saved local ID.</string>
@@ -768,13 +722,10 @@
     <string name="kernel_history_preset">Kernel preset</string>
 
     <!-- AetherX Liquid Glass dashboard -->
-    <string name="dashboard_title">Dashboard</string>
     <string name="dashboard_android_device">Android device</string>
-    <string name="dashboard_device_status">DEVICE STATUS</string>
     <string name="dashboard_memory">Memory</string>
     <string name="dashboard_storage">Storage</string>
     <string name="dashboard_quick_controls">Quick controls</string>
-    <string name="dashboard_quick_controls_subtitle">Your most-used AetherX tools</string>
     <string name="dashboard_performance">Performance</string>
     <string name="dashboard_performance_desc">System tweaks</string>
     <string name="dashboard_game_profile">Game profile</string>
@@ -786,22 +737,12 @@
     <string name="dashboard_cpu_controls">CPU controls</string>
     <string name="dashboard_root_required">Root required</string>
     <string name="dashboard_device_information">Device information</string>
-    <string name="dashboard_device_information_subtitle">Hardware and software details</string>
-    <string name="dashboard_android">Android</string>
     <string name="dashboard_chipset">Chipset</string>
     <string name="dashboard_cpu_cores">CPU cores</string>
-    <string name="dashboard_refresh_rate">Display refresh rate</string>
     <string name="dashboard_cpu_abi">CPU ABI</string>
-    <string name="dashboard_battery_temperature">Battery temperature</string>
     <string name="dashboard_kernel">Kernel</string>
-    <string name="dashboard_power_thermal">Power &amp; thermal</string>
-    <string name="dashboard_power_thermal_subtitle">Battery and temperature sensors</string>
     <string name="dashboard_battery">Battery</string>
-    <string name="dashboard_battery_level">Current charge level</string>
-    <string name="dashboard_temperature">Temperature</string>
-    <string name="dashboard_battery_sensor">Battery sensor</string>
     <string name="dashboard_recent_games">Recent games</string>
-    <string name="dashboard_recent_games_subtitle">Quickly return to your games</string>
     <string name="dashboard_no_recent_games">No recent games</string>
     <string name="dashboard_games_appear_here">Games launched through AetherX will appear here.</string>
     <string name="dashboard_launch">Launch</string>
@@ -813,4 +754,27 @@
     <string name="nav_tab_game">Game</string>
     <string name="health_title">Device Health</string>
     <string name="health_desc">Battery, thermal, and ping test without root</string>
+    <string name="appearance_glass_solid">Solid</string>
+    <string name="tweak_reset_partial">Some tweaks could not be reverted. Restart the device to restore them.</string>
+    <string name="tweak_active_summary">%1$d of %2$d tweaks active</string>
+    <string name="nav_game_library">Game Library</string>
+    <string name="drawer_section_main">Main</string>
+    <string name="drawer_section_gaming">Gaming</string>
+    <string name="drawer_section_tools">Tools</string>
+    <string name="drawer_section_root">Root only</string>
+    <string name="splash_tagline">Kernel and performance control</string>
+    <string name="setup_title">Setup</string>
+    <string name="setup_subtitle">Allow the access AetherX needs.</string>
+    <string name="setup_verify_again">Check again</string>
+    <string name="setup_supporting_title">Supporting permissions</string>
+    <string name="setup_extra_title">Optional</string>
+    <string name="setup_low_end_title">Light mode for slower phones</string>
+    <string name="setup_low_end_desc">Less blur and animation to keep the app responsive.</string>
+    <string name="setup_safety_note">Change CPU, GPU and kernel settings carefully. Unsuitable values can affect heat, battery life and stability.</string>
+    <string name="setup_limited_note">Without root you can still open AetherX, but kernel controls and system tweaks stay locked.</string>
+    <string name="setup_open_limited">Continue without root</string>
+    <string name="setup_open_app">Open AetherX</string>
+    <string name="setup_allow">Allow</string>
+    <string name="settings_group_performance">Performance</string>
+    <string name="settings_performance_title">App performance</string>
 </resources>

@@ -1,19 +1,19 @@
 package com.aether.x.ui.components
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.aether.x.ui.icons.RemixIcons
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,18 +21,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.Spacing
 
 /**
@@ -62,23 +70,38 @@ fun SectionCard(
     val shape = RoundedCornerShape(28.dp)
     val collapsible = LocalCollapsibleCards.current && canCollapse && title != null
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
+    val showContent = !collapsible || expanded
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "cardChevron",
+    )
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = shape, accent = accent)
-            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
-            .padding(Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
-    ) {
+    // Kartu sudah di-clip oleh aetherCardSurface, jadi ripple header ikut lengkung sudut kartu.
+    Column(modifier = modifier.fillMaxWidth().aetherCardSurface(shape = shape, accent = accent)) {
         if (title != null) {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable(enabled = collapsible) { expanded = !expanded },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = collapsible, role = Role.Button) { expanded = !expanded }
+                    .padding(
+                        start = Spacing.xl,
+                        end = Spacing.xl,
+                        top = Spacing.xl,
+                        bottom = if (collapsible) Spacing.xl else Spacing.cardGap,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 if (watermarkIcon != null) {
-                    IconBadge(watermarkIcon, container = accent.copy(alpha = 0.16f), tint = accent)
+                    IconBadge(
+                        watermarkIcon,
+                        shape = RoundedCornerShape(16.dp),
+                        size = 44.dp,
+                        container = accent.copy(alpha = 0.16f),
+                        tint = accent,
+                    )
                 }
                 Text(
                     text = title,
@@ -89,15 +112,33 @@ fun SectionCard(
                 )
                 if (collapsible) {
                     Icon(
-                        if (expanded) RemixIcons.ExpandLess else RemixIcons.ChevronRight,
+                        RemixIcons.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
                     )
                 }
             }
         }
-        if (!collapsible || expanded) {
-            content()
+        AnimatedVisibility(
+            visible = showContent,
+            enter = if (reduceMotion) EnterTransition.None else
+                expandVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(tween(260, delayMillis = 60)),
+            exit = if (reduceMotion) ExitTransition.None else
+                shrinkVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)) + fadeOut(tween(140)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = Spacing.xl,
+                        end = Spacing.xl,
+                        top = if (title == null) Spacing.xl else Spacing.line,
+                        bottom = Spacing.xl,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.cardGap),
+                content = content,
+            )
         }
     }
 }

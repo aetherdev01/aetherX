@@ -313,20 +313,6 @@ class AetherXPreferences(private val context: Context) {
         context.dataStore.edit { it[Keys.DARK_MODE] = value.name }
     }
 
-    suspend fun setAccentPreset(value: AccentPreset) {
-        context.dataStore.edit {
-            it[Keys.ACCENT_PRESET] = value.name
-            it.remove(Keys.CUSTOM_ACCENT_ARGB)
-        }
-    }
-
-    suspend fun setCustomAccentArgb(value: Long?) {
-        context.dataStore.edit { prefs ->
-            if (value == null) prefs.remove(Keys.CUSTOM_ACCENT_ARGB)
-            else prefs[Keys.CUSTOM_ACCENT_ARGB] = value and 0xFFFFFFFFL
-        }
-    }
-
     suspend fun setAppFont(value: AppFont) {
         context.dataStore.edit { it[Keys.APP_FONT] = value.name }
     }

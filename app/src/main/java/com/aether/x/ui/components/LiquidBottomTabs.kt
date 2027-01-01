@@ -164,6 +164,8 @@ fun LiquidBottomTabs(
     tabsCount: Int,
     modifier: Modifier = Modifier,
     barHeight: Dp = 60.dp,
+    /** true bila berada di halaman yang bisa di-scroll: geseran vertikal tidak memilih tab. */
+    yieldToVerticalScroll: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     if (tabsCount <= 0) return
@@ -221,6 +223,13 @@ fun LiquidBottomTabs(
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = CAPSULE_PRESSED_SCALE,
+                yieldToVerticalScroll = yieldToVerticalScroll,
+                onDragCancelled = {
+                    capsuleTravel.travel(this, currentIndex.toFloat(), settle = true)
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
+                    }
+                },
                 onDragStarted = { position ->
                     val width = tabWidthState.value.coerceAtLeast(1f)
                     val column = (position.x / width).toInt().coerceIn(0, tabsCount - 1)

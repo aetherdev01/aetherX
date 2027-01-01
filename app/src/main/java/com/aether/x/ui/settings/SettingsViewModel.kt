@@ -12,7 +12,6 @@ import com.aether.x.R
 import com.aether.x.core.notification.AetherXNotifier
 import com.aether.x.core.overlay.CrosshairOverlayService
 import com.aether.x.core.overlay.FpsMonitorOverlayService
-import com.aether.x.data.AccentPreset
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.AppPreferences
 import com.aether.x.data.CrosshairStyle
@@ -106,14 +105,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setDarkModePref(value: DarkModePref) {
         viewModelScope.launch { preferences.setDarkModePref(value) }
-    }
-
-    fun setAccentPreset(value: AccentPreset) {
-        viewModelScope.launch { preferences.setAccentPreset(value) }
-    }
-
-    fun setCustomAccentArgb(value: Long) {
-        viewModelScope.launch { preferences.setCustomAccentArgb(value) }
     }
 
     fun setBlurStrength(value: Int) {

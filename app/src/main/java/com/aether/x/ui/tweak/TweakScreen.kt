@@ -1,41 +1,53 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.ui.icons.RemixIcons
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,48 +57,56 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import android.app.Activity
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.aether.x.ui.components.LiquidOutlinedButton
-import com.aether.x.ui.components.withoutBottom
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aether.x.BuildConfig
 import com.aether.x.R
+import com.aether.x.core.locale.str
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.CpuGovernor
 import com.aether.x.ui.appmanager.AppManagerScreen
-
+import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.aetherCardSurface
 import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.TweakDropdown
 import com.aether.x.ui.components.TweakSlider
 import com.aether.x.ui.components.TweakSwitch
+import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
+import com.aether.x.ui.components.withoutBottom
 import com.aether.x.ui.dashboard.DashboardViewModel
 import com.aether.x.ui.dashboard.KernelStyleDashboard
 import com.aether.x.ui.dashboard.RamCleanerCard
-import com.aether.x.ui.monitor.RootMonitorSection
+import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.monitor.GameMonitorScreen
+import com.aether.x.ui.monitor.RootMonitorSection
+import com.aether.x.ui.theme.LocalAetherPalette
+import com.aether.x.ui.theme.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.Spacing
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import com.aether.x.core.locale.str
-
+import kotlinx.coroutines.launch
 
 @Composable
 fun TweakScreen(
@@ -99,7 +119,6 @@ fun TweakScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val privilegeStatus by PrivilegeManager.status.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
 
@@ -141,10 +160,26 @@ fun TweakScreen(
         }
     }
 
+    // Pesan gagal/berhasil tampil sebagai banner kaca di atas layar, lalu hilang sendiri.
+    var bannerText by remember { mutableStateOf("") }
+    var bannerVisible by remember { mutableStateOf(false) }
     LaunchedEffect(state.message) {
         state.message?.let {
+            bannerText = it
+            bannerVisible = true
             viewModel.consumeMessage()
         }
+    }
+    LaunchedEffect(bannerVisible, bannerText) {
+        if (bannerVisible) {
+            delay(3_600L)
+            bannerVisible = false
+        }
+    }
+
+    val homeRoute = remember(startRoute) { TweakSubTab.valueOf(startRoute) }
+    BackHandler(enabled = drawerState.isOpen || selectedSubTab != homeRoute) {
+        if (drawerState.isOpen) coroutineScope.launch { drawerState.close() } else selectedSubTab = homeRoute
     }
 
     LaunchedEffect(selectedSubTab) {
@@ -157,33 +192,35 @@ fun TweakScreen(
     }
 
     LaunchedEffect(privilegeStatus.rootGranted) {
-        val needsRoot = selectedSubTab == TweakSubTab.KERNEL_MANAGER ||
-            selectedSubTab == TweakSubTab.BUILD_PROP ||
-            selectedSubTab == TweakSubTab.ROOT_MONITOR ||
-            selectedSubTab == TweakSubTab.APP_MANAGER ||
-            selectedSubTab == TweakSubTab.POWER ||
-            selectedSubTab == TweakSubTab.KERNEL_TOOLS ||
-            selectedSubTab == TweakSubTab.TERMINAL
-        val shouldReset = needsRoot && !privilegeStatus.rootGranted
+        val shouldReset = selectedSubTab.needsRoot && !privilegeStatus.rootGranted
         if (shouldReset) {
             selectedSubTab = TweakSubTab.DASHBOARD
             if (drawerState.isOpen) drawerState.close()
         }
     }
 
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val drawerOpening = drawerState.targetValue == DrawerValue.Open
+    val drawerProgress by animateFloatAsState(
+        targetValue = if (drawerOpening && !reduceMotion) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
+        label = "drawerPush",
+    )
+
     ModalNavigationDrawer(
         drawerState = drawerState,
-
         gesturesEnabled = true,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxHeight(),
+                drawerShape = RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
+                drawerContainerColor = MaterialTheme.colorScheme.background,
+                modifier = Modifier.fillMaxHeight().widthIn(max = 320.dp),
             ) {
                 TweakDrawerContent(
                     selected = selectedSubTab,
-                    showRootOnlyItems = privilegeStatus.rootGranted,
+                    rootGranted = privilegeStatus.rootGranted,
                     onlineUserCount = onlineUserCount,
+                    isOpen = drawerOpening,
                     onSelect = { tab ->
                         selectedSubTab = tab
                         coroutineScope.launch { drawerState.close() }
@@ -192,56 +229,67 @@ fun TweakScreen(
             }
         },
     ) {
+        Box(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
+                // Halaman mundur sedikit saat drawer terbuka.
+                .graphicsLayer {
+                    val scale = 1f - 0.05f * drawerProgress
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = 28.dp.toPx() * drawerProgress
+                }
                 .padding(contentPadding.withoutBottom())
                 // Terminal Root must resize above the software keyboard so the
                 // command field and run button remain visible while typing.
                 .then(if (selectedSubTab == TweakSubTab.TERMINAL) Modifier.imePadding() else Modifier),
         ) {
+            TweakHeader(
+                title = if (selectedSubTab == TweakSubTab.DASHBOARD) stringResource(R.string.app_name) else stringResource(selectedSubTab.label),
+                showLogo = selectedSubTab == TweakSubTab.DASHBOARD,
+                userId = state.userId,
+                isMembershipActive = state.isMembershipActive,
+                onRetryUserId = viewModel::retryResolveUserIdIfMissing,
+                onMenuClick = { coroutineScope.launch { drawerState.open() } },
+                showPowerButton = privilegeStatus.rootGranted,
+                onPowerClick = { selectedSubTab = TweakSubTab.POWER },
+            )
+            AnimatedContent(
+                targetState = selectedSubTab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    if (reduceMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        // Maju dari kanan, kembali dari kiri sesuai urutan menu.
+                        val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                        (fadeIn(tween(260, delayMillis = 50)) +
+                            slideInHorizontally(spring(0.9f, Spring.StiffnessMediumLow)) { direction * it / 7 } +
+                            scaleIn(tween(300), initialScale = 0.97f)) togetherWith
+                            (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -direction * it / 12 })
+                    }
+                },
+                label = "tweakRoute",
+            ) { route ->
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .then(
-
-                        if (selectedSubTab == TweakSubTab.DASHBOARD ||
-                            selectedSubTab == TweakSubTab.GAME_PROFILE ||
-                            selectedSubTab == TweakSubTab.GAME_MONITOR ||
-                            selectedSubTab == TweakSubTab.GAME_LIBRARY ||
-                            selectedSubTab == TweakSubTab.APP_MANAGER ||
-                            selectedSubTab == TweakSubTab.BUILD_PROP ||
-                            selectedSubTab == TweakSubTab.TERMINAL
-                        ) {
-                            Modifier
-                        } else {
-                            Modifier.verticalScroll(rememberScrollState())
-                        },
-                    )
+                    .fillMaxSize()
+                    .then(if (route.ownsScroll) Modifier else Modifier.verticalScroll(rememberScrollState()))
                     // Tinggi navbar ditaruh sebagai padding bawah DI DALAM area scroll,
                     // jadi konten bisa tembus ke belakang navbar tanpa strip kosong.
                     .padding(
                         start = Spacing.screen,
                         end = Spacing.screen,
-                        top = Spacing.lg,
+                        top = Spacing.sm,
                         // Dashboard: the grid has its own bottom contentPadding, so no outer
                         // padding here — otherwise the grid is cut flat above the navbar.
-                        bottom = if (selectedSubTab == TweakSubTab.DASHBOARD) 0.dp
+                        bottom = if (route == TweakSubTab.DASHBOARD) 0.dp
                         else Spacing.lg + contentPadding.calculateBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
-
-                TweakHeader(
-                    userId = state.userId,
-                    isMembershipActive = state.isMembershipActive,
-                    onRetryUserId = viewModel::retryResolveUserIdIfMissing,
-                    onMenuClick = { coroutineScope.launch { drawerState.open() } },
-                    showPowerButton = privilegeStatus.rootGranted,
-                    onPowerClick = { selectedSubTab = TweakSubTab.POWER },
-                )
-
-                if (selectedSubTab == TweakSubTab.DASHBOARD) {
+                if (route == TweakSubTab.DASHBOARD) {
                     KernelStyleDashboard(
                         info = dashboardState.deviceInfo,
                         rootGranted = privilegeStatus.rootGranted,
@@ -261,19 +309,19 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.DEVICE_HEALTH) {
+                if (route == TweakSubTab.DEVICE_HEALTH) {
                     DeviceHealthScreen()
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.V310_CENTER) {
+                if (route == TweakSubTab.V310_CENTER) {
                     V310ControlCenterScreen(
                         onOpenMonitor = { selectedSubTab = TweakSubTab.ROOT_MONITOR },
                     )
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.GAME_LIBRARY) {
+                if (route == TweakSubTab.GAME_LIBRARY) {
                     GameLibraryScreen(
                         modifier = Modifier.fillMaxSize(),
                         onConfigureGame = { packageName ->
@@ -284,7 +332,7 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.GAME_MONITOR) {
+                if (route == TweakSubTab.GAME_MONITOR) {
                     GameMonitorScreen(
                         rootGranted = privilegeStatus.rootGranted,
                         modifier = Modifier
@@ -294,7 +342,7 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.GAME_PROFILE) {
+                if (route == TweakSubTab.GAME_PROFILE) {
                     GameProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -303,19 +351,19 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.KERNEL_MANAGER) {
+                if (route == TweakSubTab.KERNEL_MANAGER) {
 
                     KernelManagerSection()
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.ROOT_MONITOR) {
+                if (route == TweakSubTab.ROOT_MONITOR) {
 
                     RootMonitorSection()
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.APP_MANAGER) {
+                if (route == TweakSubTab.APP_MANAGER) {
 
                     AppManagerScreen(
                         modifier = Modifier
@@ -325,7 +373,7 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.BUILD_PROP) {
+                if (route == TweakSubTab.BUILD_PROP) {
 
                     BuildPropScreen(
                         modifier = Modifier
@@ -335,17 +383,17 @@ fun TweakScreen(
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.POWER) {
+                if (route == TweakSubTab.POWER) {
                     PowerMenuScreen()
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.KERNEL_TOOLS) {
+                if (route == TweakSubTab.KERNEL_TOOLS) {
                     KernelToolsSection()
                     return@Column
                 }
 
-                if (selectedSubTab == TweakSubTab.TERMINAL) {
+                if (route == TweakSubTab.TERMINAL) {
                     TerminalScreen(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -354,13 +402,19 @@ fun TweakScreen(
                     return@Column
                 }
 
-                TweakOverviewCard(rootGranted = privilegeStatus.rootGranted)
+                Box(Modifier.cardEnterAnimation(0)) {
+                    TweakOverviewCard(
+                        rootGranted = privilegeStatus.rootGranted,
+                        activeCount = state.activeTweakCount,
+                        totalCount = if (privilegeStatus.rootGranted) TOTAL_TWEAKS else BASIC_TWEAKS,
+                    )
+                }
 
                 // Alat pembersih diletakkan setelah ringkasan, sebelum kontrol
                 // agar alur layar dimulai dari status lalu tindakan yang umum.
-                RamCleanerCard()
+                Box(Modifier.cardEnterAnimation(1)) { RamCleanerCard() }
 
-                SectionCard(title = stringResource(R.string.tweak_section_touch), watermarkIcon = RemixIcons.TouchApp) {
+                SectionCard(title = stringResource(R.string.tweak_section_touch), modifier = Modifier.cardEnterAnimation(2), watermarkIcon = RemixIcons.TouchApp) {
 
                     TweakSlider(
                         label = stringResource(R.string.tweak_pointer_speed),
@@ -381,7 +435,7 @@ fun TweakScreen(
                     )
                 }
 
-                SectionCard(title = stringResource(R.string.tweak_section_display_game), watermarkIcon = RemixIcons.RestartAlt) {
+                SectionCard(title = stringResource(R.string.tweak_section_display_game), modifier = Modifier.cardEnterAnimation(3), watermarkIcon = RemixIcons.Monitor) {
                     TweakSwitch(
                         label = stringResource(R.string.tweak_force_refresh),
                         description = stringResource(R.string.tweak_force_refresh_desc) + " (${state.displayInfo.maxRefreshRate.toInt()}Hz)",
@@ -394,7 +448,7 @@ fun TweakScreen(
                         description = stringResource(R.string.tweak_rotation_lock_desc),
                         checked = state.rotationLockEnabled,
                         onCheckedChange = { checked -> viewModel.onRotationLockChange(checked, activity) },
-                        icon = RemixIcons.PhoneAndroid,
+                        icon = RemixIcons.RestartAlt,
                     )
                     TweakSwitch(
                         label = stringResource(R.string.tweak_game_mode),
@@ -406,7 +460,7 @@ fun TweakScreen(
                 }
 
                 if (privilegeStatus.rootGranted) {
-                    SectionCard(title = stringResource(R.string.tweak_section_root_cpu), watermarkIcon = RemixIcons.Memory) {
+                    SectionCard(title = stringResource(R.string.tweak_section_root_cpu), modifier = Modifier.cardEnterAnimation(4), watermarkIcon = RemixIcons.Memory) {
                         TweakDropdown(
                             label = stringResource(R.string.tweak_cpu_governor),
                             description = stringResource(R.string.tweak_cpu_governor_desc),
@@ -445,7 +499,7 @@ fun TweakScreen(
                         )
                     }
 
-                    SectionCard(title = stringResource(R.string.tweak_section_root_system), watermarkIcon = RemixIcons.Terminal) {
+                    SectionCard(title = stringResource(R.string.tweak_section_root_system), modifier = Modifier.cardEnterAnimation(5), watermarkIcon = RemixIcons.Terminal) {
                         TweakSwitch(
                             label = stringResource(R.string.tweak_io_scheduler_boost),
                             description = stringResource(R.string.tweak_io_scheduler_boost_desc),
@@ -496,7 +550,15 @@ fun TweakScreen(
                     )
                 }
             }
-            SnackbarHost(hostState = snackbarHostState)
+            }
+        }
+        TweakMessageBanner(
+            text = bannerText,
+            visible = bannerVisible,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = contentPadding.calculateTopPadding() + Spacing.sm, start = Spacing.lg, end = Spacing.lg),
+        )
         }
     }
 }
@@ -510,230 +572,112 @@ private fun cpuGovernorLabel(governor: CpuGovernor): String = when (governor) {
     CpuGovernor.UNIVERSAL -> stringResource(R.string.tweak_cpu_governor_universal)
 }
 
-private enum class TweakSubTab { DASHBOARD, TWEAK, GAME_LIBRARY, GAME_PROFILE, GAME_MONITOR, V310_CENTER, KERNEL_MANAGER, APP_MANAGER, BUILD_PROP, ROOT_MONITOR, POWER, KERNEL_TOOLS, TERMINAL, DEVICE_HEALTH }
+/** Jumlah tweak tersimpan yang sedang aktif. */
+private val TweakUiState.activeTweakCount: Int
+    get() = listOf(
+        pointerSpeed != 0, touchBoost, forceMaxRefreshRate, rotationLockEnabled, gameModeEnabled,
+        cpuGovernor != CpuGovernor.UNIVERSAL, ramPriorityMode, thermalThrottleOverride,
+        gpuPerformanceMode, ioSchedulerBoost, vmHeapBoost, dozeDisabled,
+    ).count { it }
+
+private const val TOTAL_TWEAKS = 12
+private const val BASIC_TWEAKS = 5
 
 @Composable
-private fun TweakDrawerContent(
-    selected: TweakSubTab,
-    showRootOnlyItems: Boolean,
-    onlineUserCount: Int,
-    onSelect: (TweakSubTab) -> Unit,
-) {
-    val selectedColors = NavigationDrawerItemDefaults.colors(
-        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
-        selectedIconColor = MaterialTheme.colorScheme.primary,
-        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+private fun TweakOverviewCard(rootGranted: Boolean, activeCount: Int, totalCount: Int) {
+    val palette = LocalAetherPalette.current
+    val colors = MaterialTheme.colorScheme
+    val progress by animateFloatAsState(
+        targetValue = (activeCount / totalCount.toFloat()).coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
+        label = "tweakProgress",
     )
-
-    Column(
+    Row(
         modifier = Modifier
-            .fillMaxHeight()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.md),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        Box(
+            modifier = Modifier.size(78.dp).drawBehind {
+                val stroke = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
+                val inset = stroke.width / 2
+                val arc = Size(size.width - stroke.width, size.height - stroke.width)
+                drawArc(palette.accent.copy(alpha = 0.18f), 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
+                if (progress > 0.005f) drawArc(palette.accent, -90f, 360f * progress, false, Offset(inset, inset), arc, style = stroke)
+            },
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 17.dp, vertical = 19.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp),
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_aetherx_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(42.dp),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "KERNEL PERFORMANCE MANAGER",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+            AnimatedContent(
+                targetState = activeCount,
+                transitionSpec = {
+                    val up = targetState > initialState
+                    (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
+                        (slideOutVertically { if (up) -it else it } + fadeOut())
+                },
+                label = "tweakCount",
+            ) { count ->
+                Text("$count", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
             }
         }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = 2.dp),
-            shape = RoundedCornerShape(15.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(RemixIcons.People, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        if (showRootOnlyItems) "Root access available" else "Basic access",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        if (onlineUserCount >= 0) str(R.string.tweak_sedang_online, onlineUserCount)
-                        else str(R.string.tweak_menghubungkan),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
-                    Box(Modifier.size(9.dp).padding(2.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                }
-            }
-        }
-
-        DrawerSectionLabel("MAIN")
-        DrawerItem(stringResource(R.string.nav_dashboard), RemixIcons.SpaceDashboard,
-            selected == TweakSubTab.DASHBOARD, selectedColors) { onSelect(TweakSubTab.DASHBOARD) }
-        DrawerItem(stringResource(R.string.nav_tweak), RemixIcons.Tune,
-            selected == TweakSubTab.TWEAK, selectedColors) { onSelect(TweakSubTab.TWEAK) }
-
-        DrawerSectionLabel("GAMING")
-        DrawerItem("Game Library", RemixIcons.VideogameAsset,
-            selected == TweakSubTab.GAME_LIBRARY, selectedColors) { onSelect(TweakSubTab.GAME_LIBRARY) }
-        DrawerItem(stringResource(R.string.nav_game_profile), RemixIcons.SportsEsports,
-            selected == TweakSubTab.GAME_PROFILE, selectedColors) { onSelect(TweakSubTab.GAME_PROFILE) }
-        DrawerItem(str(R.string.tweak_monitor_game), RemixIcons.MonitorHeart,
-            selected == TweakSubTab.GAME_MONITOR, selectedColors) { onSelect(TweakSubTab.GAME_MONITOR) }
-
-        DrawerSectionLabel("TOOLS")
-        DrawerItem(str(R.string.tweak_pusat_kontrol), RemixIcons.Tune,
-            selected == TweakSubTab.V310_CENTER, selectedColors) { onSelect(TweakSubTab.V310_CENTER) }
-
-        DrawerItem(str(R.string.health_title), RemixIcons.BatteryChargingFull,
-            selected == TweakSubTab.DEVICE_HEALTH, selectedColors) { onSelect(TweakSubTab.DEVICE_HEALTH) }
-
-        if (showRootOnlyItems) {
-            DrawerSectionLabel("ROOT TOOLS")
-            DrawerItem(stringResource(R.string.nav_app_manager), RemixIcons.Apps,
-                selected == TweakSubTab.APP_MANAGER, selectedColors) { onSelect(TweakSubTab.APP_MANAGER) }
-            DrawerItem(stringResource(R.string.kernel_manager_title), RemixIcons.DeveloperBoard,
-                selected == TweakSubTab.KERNEL_MANAGER, selectedColors) { onSelect(TweakSubTab.KERNEL_MANAGER) }
-            DrawerItem(stringResource(R.string.nav_build_prop), RemixIcons.Code,
-                selected == TweakSubTab.BUILD_PROP, selectedColors) { onSelect(TweakSubTab.BUILD_PROP) }
-            DrawerItem(stringResource(R.string.nav_root_monitor), RemixIcons.MonitorHeart,
-                selected == TweakSubTab.ROOT_MONITOR, selectedColors) { onSelect(TweakSubTab.ROOT_MONITOR) }
-            DrawerItem(stringResource(R.string.nav_kernel_tools), RemixIcons.Build,
-                selected == TweakSubTab.KERNEL_TOOLS, selectedColors) { onSelect(TweakSubTab.KERNEL_TOOLS) }
-            DrawerItem(stringResource(R.string.nav_terminal), RemixIcons.Terminal,
-                selected == TweakSubTab.TERMINAL, selectedColors) { onSelect(TweakSubTab.TERMINAL) }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.tweak_active_summary, activeCount, totalCount),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurface,
+            )
+            Text(
+                text = str(
+                    if (rootGranted) R.string.tweak_kontrol_kernel_yang_didukung_perangkat
+                    else R.string.tweak_kontrol_sistem_tertentu_memerlukan_akses,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            StatusPill(
+                text = str(if (rootGranted) R.string.tweak_root_aktif else R.string.tweak_tanpa_root),
+                containerColor = palette.bg.copy(alpha = 0.55f),
+                contentColor = colors.onSurface,
+                dotColor = if (rootGranted) palette.accent else palette.warning,
+            )
         }
     }
 }
 
 @Composable
-private fun DrawerSectionLabel(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 25.dp, end = 16.dp, top = 15.dp, bottom = 5.dp),
-    )
-}
-
-@Composable
-private fun DrawerItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    colors: androidx.compose.material3.NavigationDrawerItemColors,
-    onClick: () -> Unit,
-) {
-    NavigationDrawerItem(
-        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        icon = { Icon(icon, contentDescription = null) },
-        selected = selected,
-        onClick = onClick,
-        colors = colors,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-    )
-}
-
-@Composable
-private fun TweakOverviewCard(rootGranted: Boolean) {
-    val accent = MaterialTheme.colorScheme.primary
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(26.dp), accent = accent)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+private fun TweakMessageBanner(text: String, visible: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(spring(0.7f, Spring.StiffnessMediumLow)) { -it * 2 } + fadeIn() + scaleIn(initialScale = 0.9f),
+        exit = slideOutVertically(tween(220)) { -it * 2 } + fadeOut(tween(180)),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shadowElevation = 8.dp,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(accent.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center,
+            Row(
+                Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = RemixIcons.Tune,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(26.dp),
-                )
+                Icon(RemixIcons.Info, null, Modifier.size(20.dp))
+                Text(text, style = MaterialTheme.typography.bodyMedium)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = str(R.string.tweak_tweak_performance),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = str(R.string.tweak_atur_respons_sentuhan_layar_cpu),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            StatusPill(
-                text = if (rootGranted) str(R.string.tweak_root_aktif) else str(R.string.tweak_tanpa_root),
-                containerColor = if (rootGranted) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (rootGranted) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = if (rootGranted) {
-                    str(R.string.tweak_kontrol_kernel_yang_didukung_perangkat)
-                } else {
-                    str(R.string.tweak_kontrol_sistem_tertentu_memerlukan_akses)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
 
 @Composable
 private fun TweakHeader(
+    title: String,
+    showLogo: Boolean,
     userId: String?,
     isMembershipActive: Boolean,
     onRetryUserId: () -> Unit,
@@ -742,76 +686,64 @@ private fun TweakHeader(
     onPowerClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.weight(1f, fill = false),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onMenuClick) {
-                Icon(
-                    imageVector = RemixIcons.Menu,
-                    contentDescription = stringResource(R.string.tweak_menu_open_cd),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-            Spacer(modifier = Modifier.width(Spacing.sm))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_aetherx_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                )
-                Column {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 26.sp,
-                        maxLines = 1,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        HeaderButton(RemixIcons.Menu, stringResource(R.string.tweak_menu_open_cd), onMenuClick)
+        AnimatedContent(
+            targetState = title to showLogo,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                (slideInVertically { it / 2 } + fadeIn(tween(220))) togetherWith
+                    (slideOutVertically { -it / 2 } + fadeOut(tween(140)))
+            },
+            label = "tweakTitle",
+        ) { (text, logo) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (logo) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_aetherx_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(26.dp),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                     )
                 }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-        if (showPowerButton) {
-            IconButton(onClick = onPowerClick) {
-                Icon(
-                    imageVector = RemixIcons.PowerSettingsNew,
-                    contentDescription = stringResource(R.string.nav_power_menu),
-                    tint = MaterialTheme.colorScheme.primary,
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
-        if (userId != null) {
+        StatusPill(
+            text = if (userId != null) stringResource(R.string.tweak_user_id_format, userId) else stringResource(R.string.tweak_user_id_pending),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = if (userId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            leadingIcon = if (isMembershipActive && userId != null) RemixIcons.WorkspacePremium else null,
+            modifier = Modifier.clip(CircleShape).clickable(enabled = userId == null, onClick = onRetryUserId),
+        )
+        if (showPowerButton) {
+            HeaderButton(RemixIcons.PowerSettingsNew, stringResource(R.string.nav_power_menu), onPowerClick)
+        }
+    }
+}
 
-            StatusPill(
-                text = stringResource(R.string.tweak_user_id_format, userId),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                leadingIcon = if (isMembershipActive) RemixIcons.WorkspacePremium else null,
-                leadingIconTint = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            StatusPill(
-                text = stringResource(R.string.tweak_user_id_pending),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable(onClick = onRetryUserId),
-            )
-        }
-        }
+@Composable
+private fun HeaderButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val source = rememberPressScaleInteractionSource()
+    Box(
+        modifier = Modifier
+            .pressScale(source, 0.88f)
+            .size(44.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, description, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
     }
 }

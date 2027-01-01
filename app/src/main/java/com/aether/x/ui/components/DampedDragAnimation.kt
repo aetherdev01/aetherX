@@ -30,7 +30,15 @@ class DampedDragAnimation(
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
+    /** true: geseran vertikal diserahkan ke scroll halaman, pilihan tidak berubah. */
+    private val yieldToVerticalScroll: Boolean = false,
+    private val onDragCancelled: DampedDragAnimation.() -> Unit = {},
 ) {
+    private var yielded = false
+    private var locked = true
+    private var travelX = 0f
+    private var travelY = 0f
+
     // Spring posisi, velocity, dan skala mengikuti tuning referensi Kyant0.
     private val valueAnimationSpec = spring(1f, 600f, visibilityThreshold)
     private val velocityAnimationSpec = spring(0.5f, 300f, visibilityThreshold * 10f)
@@ -61,18 +69,41 @@ class DampedDragAnimation(
     val modifier: Modifier = Modifier.pointerInput(Unit) {
         inspectDragGestures(
             onDragStart = { down ->
+                yielded = false
+                locked = !yieldToVerticalScroll
+                travelX = 0f
+                travelY = 0f
                 onDragStarted(down.position)
                 press()
             },
             onDragEnd = {
-                onDragStopped()
-                release()
+                if (!yielded) {
+                    onDragStopped()
+                    release()
+                }
             },
             onDragCancel = {
-                onDragStopped()
-                release()
+                if (!yielded) {
+                    if (yieldToVerticalScroll) onDragCancelled() else onDragStopped()
+                    release()
+                }
             },
         ) { change, dragAmount ->
+            if (yielded) return@inspectDragGestures
+            if (!locked) {
+                // Tentukan arah geseran dulu sebelum mengambil alih dari scroll halaman.
+                travelX += abs(dragAmount.x)
+                travelY += abs(dragAmount.y)
+                val slop = viewConfiguration.touchSlop
+                if (travelY > slop && travelY > travelX) {
+                    yielded = true
+                    onDragCancelled()
+                    release()
+                    return@inspectDragGestures
+                }
+                if (travelX <= slop) return@inspectDragGestures
+                locked = true
+            }
             onDrag(size, dragAmount)
             if (dragAmount != Offset.Zero) change.consume()
         }

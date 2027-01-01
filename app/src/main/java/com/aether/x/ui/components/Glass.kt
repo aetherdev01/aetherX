@@ -1,68 +1,42 @@
 package com.aether.x.ui.components
 
-import androidx.compose.ui.graphics.compositeOver
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.WindowManager
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
-// Refraction for shared glass surfaces. Keep this gentler than a full-screen
-// page-turn lens so compact cards remain visually calm and readable.
 private const val GLASS_LENS_HEIGHT_DP = 7f
 private const val GLASS_LENS_AMOUNT_DP = 8f
 
@@ -139,8 +113,7 @@ fun Modifier.glassPanel(
 }
 
 /**
- * Ambient grid background (tanpa warna dasar). Dipakai oleh [AetherBackground] dan
- * [AmbientGridBlurLayer], sehingga backdrop yang dibaca elemen Liquid Glass selalu identik.
+ * Ambient grid background (tanpa warna dasar). Dipakai oleh [AetherBackground].
  */
 fun DrawScope.drawAetherGridLayers(
     w: Float,
@@ -255,57 +228,6 @@ fun DrawScope.drawAetherGridLayers(
 class AmbientGridBackdrop(val motion: State<Float>)
 
 val LocalAmbientGridBackdrop = staticCompositionLocalOf<AmbientGridBackdrop?> { null }
-
-/**
- * Salinan lapisan grid ambient yang di-BLUR sungguhan (RenderEffect bawaan Compose, API 31+),
- * tanpa Haze dan tanpa bergantung pada flag blur OS. Grid ambient digambar ulang persis
- * pada posisi layar yang sama dengan latar asli, lalu di-blur dan dipotong ke [shape].
- * Pakai sebagai latar kaca (mis. navbar); beri tint tipis di atasnya.
- */
-@Composable
-fun AmbientGridBlurLayer(
-    blurRadius: Dp,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    alpha: Float = 1f,
-) {
-    val backdrop = LocalAmbientGridBackdrop.current
-    val p = LocalAetherPalette.current
-    val accent = p.accent
-    val soft = p.accentSoft
-    val accentMid = lerp(accent, soft, 0.52f)
-    val bg = p.bg
-    val dark = p.isDark
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    var rootSize by remember { mutableStateOf(Size.Zero) }
-    Box(
-        modifier = modifier
-            .onGloballyPositioned { c ->
-                origin = c.positionInRoot()
-                rootSize = c.findRootCoordinates().size.toSize()
-            }
-            .clip(shape)
-            .graphicsLayer {
-                this.alpha = alpha
-                val r = blurRadius.toPx()
-                renderEffect = BlurEffect(r, r, TileMode.Clamp)
-            }
-            .drawBehind {
-                drawRect(bg)
-                val rs = rootSize
-                if (rs.width > 0f && rs.height > 0f) {
-                    val o = origin
-                    withTransform({ translate(-o.x, -o.y) }) {
-                        drawAetherGridLayers(
-                            rs.width, rs.height,
-                            backdrop?.motion?.value ?: 0.5f,
-                            accent, soft, accentMid, dark,
-                        )
-                    }
-                }
-            },
-    )
-}
 
 /**
  * Latar app minimal dengan warna dasar dan dua light field statis beraksen biru.

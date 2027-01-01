@@ -1,12 +1,22 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.ui.icons.RemixIcons
-import androidx.compose.ui.draw.clip
-
-import androidx.compose.foundation.background
-
 import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,46 +31,59 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.R
 import com.aether.x.core.apps.InstalledGameEntry
+import com.aether.x.core.locale.str
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.GameMode
 import com.aether.x.data.GameProfile
+import com.aether.x.ui.components.IconBadge
+import com.aether.x.ui.components.LiquidOutlinedButton
+import com.aether.x.ui.components.LiquidPillOption
+import com.aether.x.ui.components.LiquidPillTabs
 import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.aetherCardSurface
 import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.TweakSwitch
+import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
+import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.AccentBlue
 import com.aether.x.ui.theme.AccentGreen
+import com.aether.x.ui.theme.LocalAetherPalette
+import com.aether.x.ui.theme.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.StrokeSubtle
-import com.aether.x.ui.theme.SurfaceCardAlt
 import com.aether.x.ui.theme.TextMuted
 import com.aether.x.ui.theme.TextPrimary
 import com.aether.x.ui.theme.TextSecondary
-import com.aether.x.core.locale.str
 
 @Composable
 fun GameProfileScreen(
@@ -78,18 +101,30 @@ fun GameProfileScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Box(modifier = modifier.fillMaxSize().padding(contentPadding)) {
-        if (state.selectedPackage == null) {
-            GameProfileListPane(
-                state = state,
-                onSearchQueryChange = viewModel::onSearchQueryChange,
-                onSelectGame = viewModel::selectGame,
-            )
-        } else {
-            GameProfileDetailPane(
-                state = state,
-                viewModel = viewModel,
-                onBack = viewModel::clearSelection,
-            )
+        val reduceMotion = LocalReduceMotionEnabled.current
+        BackHandler(enabled = state.selectedPackage != null, onBack = viewModel::clearSelection)
+        AnimatedContent(
+            targetState = state.selectedPackage != null,
+            transitionSpec = {
+                if (reduceMotion) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    val direction = if (targetState) 1 else -1
+                    (slideInHorizontally(spring(0.9f, Spring.StiffnessMediumLow)) { direction * it / 4 } + fadeIn(tween(240))) togetherWith
+                        (slideOutHorizontally(tween(240)) { -direction * it / 8 } + fadeOut(tween(160)))
+                }
+            },
+            label = "gameProfilePane",
+        ) { showDetail ->
+            if (showDetail) {
+                GameProfileDetailPane(state = state, viewModel = viewModel, onBack = viewModel::clearSelection)
+            } else {
+                GameProfileListPane(
+                    state = state,
+                    onSearchQueryChange = viewModel::onSearchQueryChange,
+                    onSelectGame = viewModel::selectGame,
+                )
+            }
         }
     }
 }
@@ -153,185 +188,114 @@ private fun GameProfileListPane(
     onSelectGame: (String) -> Unit,
 ) {
     val configuredProfiles = state.profiles.values.count { countEnabledTweaks(it) > 0 }
+    val colors = MaterialTheme.colorScheme
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GameProfileHeaderCard(isActive = state.activeGameProfilePackage != null)
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ProfileMetric(
-                value = state.installedGames.size.toString(),
-                label = str(R.string.game_profile_game_terdeteksi),
-                modifier = Modifier.weight(1f),
-            )
-            ProfileMetric(
-                value = configuredProfiles.toString(),
-                label = str(R.string.game_profile_profil_disetel),
-                modifier = Modifier.weight(1f),
-            )
-            ProfileMetric(
-                value = if (state.activeGameProfilePackage != null) "1" else "0",
-                label = str(R.string.game_profile_sedang_aktif),
-                modifier = Modifier.weight(1f),
+        item(key = "header") {
+            GameProfileHeaderCard(
+                isActive = state.activeGameProfilePackage != null,
+                detected = state.installedGames.size,
+                configured = configuredProfiles,
+                modifier = Modifier.cardEnterAnimation(0),
             )
         }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aetherCardSurface(shape = MaterialTheme.shapes.large)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                imageVector = RemixIcons.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 1.dp).size(18.dp),
+        item(key = "search") {
+            TextField(
+                value = state.searchQuery,
+                onValueChange = onSearchQueryChange,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).cardEnterAnimation(1),
+                placeholder = { Text(stringResource(R.string.game_profile_search_hint)) },
+                leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
             )
+        }
+        when {
+            state.loadingGames -> item(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            }
+            state.filteredGames.isEmpty() -> item(key = "empty") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconBadge(RemixIcons.SportsEsports, size = 64.dp)
+                    Text(stringResource(R.string.game_profile_empty_list), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+            else -> items(state.filteredGames, key = { it.packageName }) { entry ->
+                GameListRow(
+                    entry = entry,
+                    isActive = entry.packageName == state.activeGameProfilePackage,
+                    configuredTweakCount = state.profiles[entry.packageName]?.let { countEnabledTweaks(it) } ?: 0,
+                    onClick = { onSelectGame(entry.packageName) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
+        }
+        item(key = "note") {
             Text(
                 text = stringResource(R.string.game_profile_scope_disclaimer),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = str(R.string.game_profile_pilih_game),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = str(R.string.game_profile_tersedia, state.filteredGames.size),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.game_profile_search_hint)) },
-            leadingIcon = { Icon(RemixIcons.Search, contentDescription = null) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            shape = MaterialTheme.shapes.large,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = StrokeSubtle,
-            ),
-        )
-
-        Box(modifier = Modifier.weight(1f).padding(top = 2.dp)) {
-            when {
-                state.loadingGames -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AccentBlue)
-                    }
-                }
-                state.filteredGames.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = RemixIcons.SportsEsports,
-                                contentDescription = null,
-                                tint = TextMuted,
-                                modifier = Modifier.size(32.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.game_profile_empty_list),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextMuted,
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.filteredGames, key = { it.packageName }) { entry ->
-                            GameListRow(
-                                entry = entry,
-                                isActive = entry.packageName == state.activeGameProfilePackage,
-                                configuredTweakCount = state.profiles[entry.packageName]?.let { profile ->
-                                    countEnabledTweaks(profile)
-                                } ?: 0,
-                                onClick = { onSelectGame(entry.packageName) },
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun GameProfileHeaderCard(isActive: Boolean) {
+private fun GameProfileHeaderCard(isActive: Boolean, detected: Int, configured: Int, modifier: Modifier = Modifier) {
+    val palette = LocalAetherPalette.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .aetherCardSurface(shape = MaterialTheme.shapes.extraLarge)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .clip(RoundedCornerShape(30.dp))
+            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = RemixIcons.SportsEsports,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(RemixIcons.SportsEsports, shape = RoundedCornerShape(18.dp), container = palette.accent, tint = palette.onAccent)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = str(R.string.game_profile_title),
+                    text = stringResource(if (isActive) R.string.game_profile_profil_game_aktif else R.string.game_profile_menunggu_game),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = palette.textPrimary,
                 )
                 Text(
-                    text = str(R.string.game_profile_personalisasi_preset_dan_kontrol_perform),
+                    text = stringResource(R.string.game_profile_personalisasi_preset_dan_kontrol_perform),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.textSecondary,
                 )
             }
         }
-        StatusPill(
-            text = if (isActive) str(R.string.game_profile_profil_game_aktif) else str(R.string.game_profile_menunggu_game),
-            containerColor = if (isActive) AccentGreen.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (isActive) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-            leadingIcon = if (isActive) RemixIcons.Bolt else RemixIcons.Info,
-            leadingIconTint = if (isActive) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row {
+            ProfileMetric(detected, stringResource(R.string.game_profile_game_terdeteksi), Modifier.weight(1f))
+            ProfileMetric(configured, stringResource(R.string.game_profile_profil_disetel), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ProfileMetric(value: Int, label: String, modifier: Modifier = Modifier) {
+    val shown by animateIntAsState(value, tween(700), label = "profileMetric")
+    Column(modifier = modifier) {
+        Text("$shown", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -341,81 +305,36 @@ private fun GameListRow(
     isActive: Boolean,
     configuredTweakCount: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val source = rememberPressScaleInteractionSource()
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            bitmap = entry.icon,
-            contentDescription = null,
-            modifier = Modifier
-                .size(44.dp)
-                .clip(MaterialTheme.shapes.small),
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 14.dp),
-        ) {
-            Text(
-                text = entry.label,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-                maxLines = 1,
-            )
-
-            Text(
-                text = entry.packageName,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-                maxLines = 1,
-            )
-            if (isActive) {
-                StatusPill(
-                    text = stringResource(R.string.game_profile_active_badge),
-                    containerColor = AccentGreen.copy(alpha = 0.16f),
-                    contentColor = AccentGreen,
-                    dotColor = AccentGreen,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                Text(
-                    text = if (configuredTweakCount > 0) {
-                        stringResource(R.string.game_profile_configured_badge, configuredTweakCount)
-                    } else {
-                        str(R.string.game_profile_profil_default_belum_disesuaikan)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (configuredTweakCount > 0) AccentBlue else TextMuted,
-                    modifier = Modifier.padding(top = 3.dp),
-                    maxLines = 1,
-                )
-            }
-        }
-        Icon(
-            imageVector = RemixIcons.ChevronRight,
-            contentDescription = null,
-            tint = TextMuted,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
-
-@Composable
-private fun ProfileMetric(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
         modifier = modifier
-            .aetherCardSurface(shape = MaterialTheme.shapes.medium)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+            .fillMaxWidth()
+            .pressScale(source, 0.97f)
+            .aetherCardSurface(shape = RoundedCornerShape(24.dp))
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        Image(bitmap = entry.icon, contentDescription = null, modifier = Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(entry.label, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = when {
+                    isActive -> stringResource(R.string.game_profile_active_badge)
+                    configuredTweakCount > 0 -> stringResource(R.string.game_profile_configured_badge, configuredTweakCount)
+                    else -> stringResource(R.string.game_profile_profil_default_belum_disesuaikan)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isActive || configuredTweakCount > 0) colors.primary else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(RemixIcons.ChevronRight, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -617,57 +536,16 @@ private fun GameModeSelector(
     selected: GameMode,
     onSelect: (GameMode) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        GameModeChip(
-            label = stringResource(R.string.game_profile_mode_low),
-            isSelected = selected == GameMode.LOW,
-            onClick = { onSelect(GameMode.LOW) },
-            modifier = Modifier.weight(1f),
-        )
-        GameModeChip(
-            label = stringResource(R.string.game_profile_mode_mid),
-            isSelected = selected == GameMode.MID,
-            onClick = { onSelect(GameMode.MID) },
-            modifier = Modifier.weight(1f),
-        )
-        GameModeChip(
-            label = stringResource(R.string.game_profile_mode_boost),
-            isSelected = selected == GameMode.BOOST,
-            onClick = { onSelect(GameMode.BOOST) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun GameModeChip(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(if (isSelected) AccentBlue.copy(alpha = 0.18f) else SurfaceCardAlt)
-            .border(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) AccentBlue else StrokeSubtle,
-                shape = MaterialTheme.shapes.large,
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (isSelected) AccentBlue else TextSecondary,
-        )
-    }
+    val modes = listOf(GameMode.LOW, GameMode.MID, GameMode.BOOST)
+    LiquidPillTabs(
+        options = listOf(
+            LiquidPillOption(stringResource(R.string.game_profile_mode_low)),
+            LiquidPillOption(stringResource(R.string.game_profile_mode_mid)),
+            LiquidPillOption(stringResource(R.string.game_profile_mode_boost)),
+        ),
+        selectedIndex = modes.indexOf(selected).coerceAtLeast(0),
+        onSelect = { onSelect(modes[it]) },
+    )
 }
 
 @Composable

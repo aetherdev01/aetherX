@@ -1,5 +1,6 @@
 package com.aether.x.core.monitor
 
+import kotlinx.coroutines.flow.first
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -76,6 +77,8 @@ class GameProfileMonitorService : Service() {
     private val rootCpuFallback = RootProcCpuReader()
 
     private var activeProfilePackage: String? = null
+    private var activeProfile: GameProfile? = null
+    private var bootChecked = false
     private var hasConfiguredProfiles = false
     private var activeRecordedGamePackage: String? = null
     private var gameMissPolls = 0
@@ -217,6 +220,7 @@ class GameProfileMonitorService : Service() {
         serviceScope.launch {
 
             activeProfilePackage = preferences.getActiveGameProfilePackage()
+            activeProfile = activeProfilePackage?.let { preferences.getGameProfiles()[it] }
             hasConfiguredProfiles = preferences.getGameProfiles().isNotEmpty()
 
             while (true) {
@@ -238,6 +242,8 @@ class GameProfileMonitorService : Service() {
 
         val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return
 
+        reapplyAfterBoot(executor)
+
         val foregroundPackage = foregroundAppReader.readForegroundPackage(executor)
         trackGameSession(executor, foregroundPackage)
 
@@ -247,7 +253,7 @@ class GameProfileMonitorService : Service() {
             // Perekaman riwayat tetap berjalan walau user belum membuat profil tweak.
             val current = activeProfilePackage
             if (current != null) {
-                repository.resetRootTweaksOnly(executor, packageName = current)
+                restoreGlobalTweaks(executor, current)
                 activeProfilePackage = null
                 preferences.setActiveGameProfilePackage(null)
             }
@@ -261,19 +267,32 @@ class GameProfileMonitorService : Service() {
             foregroundPackage != null && profiles.containsKey(foregroundPackage) && foregroundPackage != current -> {
 
                 if (current != null) {
-                    repository.resetRootTweaksOnly(executor, packageName = current)
+                    restoreGlobalTweaks(executor, current)
                 }
                 profiles[foregroundPackage]?.let { profile ->
                     repository.applyGameProfile(executor, profile)
                 }
+                activeProfile = profiles[foregroundPackage]
                 activeProfilePackage = foregroundPackage
                 preferences.setActiveGameProfilePackage(foregroundPackage)
+            }
+
+            // Profil diubah saat gamenya masih aktif: terapkan ulang dengan isi terbaru.
+            current != null && foregroundPackage == current && profiles[current] != activeProfile -> {
+                restoreGlobalTweaks(executor, current)
+                val profile = profiles[current]
+                if (profile != null) repository.applyGameProfile(executor, profile)
+                activeProfile = profile
+                if (profile == null) {
+                    activeProfilePackage = null
+                    preferences.setActiveGameProfilePackage(null)
+                }
             }
 
             current != null && foregroundPackage != current -> {
                 val stillInRecents = recentTasksReader.isPackageInRecentTasks(executor, current)
                 if (stillInRecents == false) {
-                    repository.resetRootTweaksOnly(executor, packageName = current)
+                    restoreGlobalTweaks(executor, current)
                     activeProfilePackage = null
                     preferences.setActiveGameProfilePackage(null)
                 }
@@ -375,10 +394,27 @@ class GameProfileMonitorService : Service() {
         )
     }
 
+    /** Kembalikan nilai asli, lalu pasang lagi tweak global milik pengguna. */
+    private suspend fun restoreGlobalTweaks(executor: ShellExecutor, packageName: String) {
+        repository.resetRootTweaksOnly(executor, packageName = packageName)
+        repository.applySavedRootTweaks(executor, preferences.preferences.first())
+    }
+
+    /** Nilai kernel hilang setiap reboot; pasang ulang tweak tersimpan sekali per boot. */
+    private suspend fun reapplyAfterBoot(executor: ShellExecutor) {
+        if (bootChecked) return
+        val bootId = repository.readBootId(executor) ?: return
+        bootChecked = true
+        val state = getSharedPreferences("aetherx_boot", MODE_PRIVATE)
+        if (state.getString("boot_id", null) == bootId) return
+        repository.applySavedAfterBoot(executor, preferences.preferences.first())
+        state.edit().putString("boot_id", bootId).apply()
+    }
+
     private suspend fun resetActiveProfileIfAny() {
         val current = activeProfilePackage ?: preferences.getActiveGameProfilePackage() ?: return
         val executor: ShellExecutor = PrivilegeManager.getExecutorAwaitingConnection() ?: return
-        repository.resetRootTweaksOnly(executor, packageName = current)
+        restoreGlobalTweaks(executor, current)
         activeProfilePackage = null
         preferences.setActiveGameProfilePackage(null)
 

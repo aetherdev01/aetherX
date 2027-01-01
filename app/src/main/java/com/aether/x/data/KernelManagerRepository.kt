@@ -18,7 +18,7 @@ class KernelManagerRepository {
             if (minKhz != null) add("echo $minKhz > $base/scaling_min_freq 2>/dev/null")
         }
         if (commands.isEmpty()) return ShellResult(success = true)
-        return executor.exec(commands.joinToString("; "))
+        return executor.exec(anyWrite(commands))
     }
 
     suspend fun setCoreGovernor(executor: ShellExecutor, coreIndex: Int, governorName: String): ShellResult {
@@ -30,7 +30,7 @@ class KernelManagerRepository {
         val commands = (0 until coreCount).map { i ->
             "echo $governorName > /sys/devices/system/cpu/cpu$i/cpufreq/scaling_governor 2>/dev/null"
         }
-        return executor.exec(commands.joinToString("; "))
+        return executor.exec(anyWrite(commands))
     }
 
     suspend fun setAllCoresFrequency(
@@ -47,7 +47,7 @@ class KernelManagerRepository {
             }
         }
         if (commands.isEmpty()) return ShellResult(success = true)
-        return executor.exec(commands.joinToString("; "))
+        return executor.exec(anyWrite(commands))
     }
 
     suspend fun setGpuFrequency(
@@ -61,10 +61,14 @@ class KernelManagerRepository {
             if (minKhz != null) add("echo $minKhz > $devfreqPath/min_freq 2>/dev/null")
         }
         if (commands.isEmpty()) return ShellResult(success = true)
-        return executor.exec(commands.joinToString("; "))
+        return executor.exec(anyWrite(commands))
     }
 
     suspend fun setGpuGovernor(executor: ShellExecutor, devfreqPath: String, governorName: String): ShellResult {
         return executor.exec("echo $governorName > $devfreqPath/governor 2>/dev/null")
     }
+
+    /** Loop tulis selalu exit 0 walau semuanya gagal; di sini sukses = minimal satu tulisan diterima kernel. */
+    private fun anyWrite(commands: List<String>): String =
+        "AX_N=0; " + commands.joinToString("; ") { "$it && AX_N=\$((AX_N+1))" } + "; [ \$AX_N -gt 0 ]"
 }

@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.aether.x.core.locale.str
 
 data class TweakUiState(
@@ -53,6 +55,7 @@ data class TweakUiState(
 class TweakViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = TweakRepository()
+    private val commandLock = Mutex()
     private val preferences = AetherXPreferences(application)
     private val history = TweakHistoryRepository(application)
     private val userIdRepository = UserIdRepository(preferences, DeviceId.read(application))
@@ -137,56 +140,65 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onPointerSpeedChangeFinished(activity: Activity? = null) {
         val speed = _state.value.pointerSpeed
-        applyAndPersist(activity, str(R.string.tweak_kecepatan_pointer, speed)) { executor -> repository.applyPointerSpeed(executor, speed) }
+        applyAndPersist(activity, str(R.string.tweak_kecepatan_pointer, speed), revert = { it.copy(pointerSpeed = preferences.preferences.first().pointerSpeed) }) { executor -> repository.applyPointerSpeed(executor, speed) }
     }
 
     fun onTouchBoostChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.touchBoost
         _state.update { it.copy(touchBoost = checked) }
-        applyAndPersist(activity, str(R.string.tweak_touch_boost_2, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyTouchBoost(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_touch_boost_2, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(touchBoost = previous) }) { executor -> repository.applyTouchBoost(executor, checked) }
     }
 
     fun onForceRefreshChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.forceMaxRefreshRate
         _state.update { it.copy(forceMaxRefreshRate = checked) }
-        applyAndPersist(activity, str(R.string.tweak_refresh_rate_maksimal, str(if (checked) R.string.state_on else R.string.state_off))) { executor ->
+        applyAndPersist(activity, str(R.string.tweak_refresh_rate_maksimal, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(forceMaxRefreshRate = previous) }) { executor ->
             repository.applyRefreshRate(executor, checked, _state.value.displayInfo.maxRefreshRate)
         }
     }
 
     fun onRotationLockChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.rotationLockEnabled
         _state.update { it.copy(rotationLockEnabled = checked) }
-        applyAndPersist(activity, str(R.string.tweak_kunci_orientasi, str(if (checked) R.string.state_on else R.string.state_off))) { executor ->
+        applyAndPersist(activity, str(R.string.tweak_kunci_orientasi, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(rotationLockEnabled = previous) }) { executor ->
             repository.applyRotationLock(executor, checked)
         }
     }
 
     fun onGameModeChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.gameModeEnabled
         _state.update { it.copy(gameModeEnabled = checked) }
-        applyAndPersist(activity, str(R.string.tweak_game_mode_2, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyGameMode(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_game_mode_2, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(gameModeEnabled = previous) }) { executor -> repository.applyGameMode(executor, checked) }
     }
 
     fun onCpuGovernorChange(governor: CpuGovernor, activity: Activity? = null) {
+        val previous = _state.value.cpuGovernor
         _state.update { it.copy(cpuGovernor = governor) }
-        applyAndPersist(activity, str(R.string.tweak_cpu_governor_2, governor.name)) { executor -> repository.applyCpuGovernor(executor, governor) }
+        applyAndPersist(activity, str(R.string.tweak_cpu_governor_2, governor.name), revert = { it.copy(cpuGovernor = previous) }) { executor -> repository.applyCpuGovernor(executor, governor) }
     }
 
     fun onRamPriorityModeChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.ramPriorityMode
         _state.update { it.copy(ramPriorityMode = checked) }
-        applyAndPersist(activity, str(R.string.tweak_ram_priority_2, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyRamPriority(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_ram_priority_2, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(ramPriorityMode = previous) }) { executor -> repository.applyRamPriority(executor, checked) }
     }
 
     fun onThermalThrottleOverrideChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.thermalThrottleOverride
         _state.update { it.copy(thermalThrottleOverride = checked) }
-        applyAndPersist(activity, str(R.string.tweak_thermal_override, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyThermalThrottleOverride(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_thermal_override, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(thermalThrottleOverride = previous) }) { executor -> repository.applyThermalThrottleOverride(executor, checked) }
     }
 
     fun onGpuPerformanceModeChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.gpuPerformanceMode
         _state.update { it.copy(gpuPerformanceMode = checked) }
-        applyAndPersist(activity, str(R.string.tweak_gpu_performance_2, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyGpuPerformanceMode(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_gpu_performance_2, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(gpuPerformanceMode = previous) }) { executor -> repository.applyGpuPerformanceMode(executor, checked) }
     }
 
     fun onIoSchedulerBoostChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.ioSchedulerBoost
         _state.update { it.copy(ioSchedulerBoost = checked) }
-        applyAndPersist(activity, str(R.string.tweak_i_o_scheduler_boost, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyIoSchedulerBoost(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_i_o_scheduler_boost, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(ioSchedulerBoost = previous) }) { executor -> repository.applyIoSchedulerBoost(executor, checked) }
     }
 
     fun onKillBackgroundAppsChange(checked: Boolean, activity: Activity? = null) {
@@ -197,7 +209,7 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
             if (executor == null) {
                 _state.update { it.copy(message = appString(R.string.tweak_no_access_toast)) }
             } else {
-                val result = repository.applyKillBackgroundApps(executor, true)
+                val result = repository.applyKillBackgroundApps(executor)
                 history.record(str(R.string.tweak_tweak_sistem), str(R.string.tweak_bersihkan_aplikasi_latar), result.success)
                 _state.update {
                     it.copy(
@@ -216,13 +228,15 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onVmHeapBoostChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.vmHeapBoost
         _state.update { it.copy(vmHeapBoost = checked) }
-        applyAndPersist(activity, str(R.string.tweak_vm_heap_boost_2, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyVmHeapBoost(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_vm_heap_boost_2, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(vmHeapBoost = previous) }) { executor -> repository.applyVmHeapBoost(executor, checked) }
     }
 
     fun onDozeDisabledChange(checked: Boolean, activity: Activity? = null) {
+        val previous = _state.value.dozeDisabled
         _state.update { it.copy(dozeDisabled = checked) }
-        applyAndPersist(activity, str(R.string.tweak_doze_disable, str(if (checked) R.string.state_on else R.string.state_off))) { executor -> repository.applyDozeDisable(executor, checked) }
+        applyAndPersist(activity, str(R.string.tweak_doze_disable, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(dozeDisabled = previous) }) { executor -> repository.applyDozeDisable(executor, checked) }
     }
 
     fun consumeMessage() {
@@ -232,22 +246,20 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
     fun resetTweaks(activity: Activity? = null) {
         viewModelScope.launch {
             val executor = PrivilegeManager.getExecutorAwaitingConnection()
-            var resetSucceeded = executor != null
-            if (executor != null) {
-                val resetResults = mutableListOf<ShellResult>()
-                resetResults += repository.applyPointerSpeed(executor, 0)
-                resetResults += repository.applyTouchBoost(executor, false)
-                resetResults += repository.applyRefreshRate(executor, enabled = false, maxHz = 60f)
-                resetResults += repository.applyRotationLock(executor, locked = false)
-                resetResults += repository.applyGameMode(executor, false)
-                resetResults += repository.applyCpuGovernor(executor, CpuGovernor.UNIVERSAL)
-                resetResults += repository.applyRamPriority(executor, false)
-                resetResults += repository.applyThermalThrottleOverride(executor, false)
-                resetResults += repository.applyGpuPerformanceMode(executor, false)
-                resetResults += repository.applyIoSchedulerBoost(executor, false)
-                resetResults += repository.applyVmHeapBoost(executor, false)
-                resetResults += repository.applyDozeDisable(executor, false)
-                resetSucceeded = resetResults.all { it.success }
+            if (executor == null) {
+                _state.update { it.copy(message = appString(R.string.tweak_no_access_toast)) }
+                return@launch
+            }
+            val resetSucceeded = commandLock.withLock {
+                buildList {
+                    add(repository.applyPointerSpeed(executor, 0))
+                    add(repository.applyTouchBoost(executor, false))
+                    add(repository.applyRefreshRate(executor, enabled = false, maxHz = 60f))
+                    add(repository.applyRotationLock(executor, locked = false))
+                    add(repository.applyGameMode(executor, false))
+                    addAll(repository.resetRootTweaksOnly(executor))
+                    add(repository.applyDozeDisable(executor, false))
+                }.all { it.success }
             }
             history.record(str(R.string.tweak_reset_tweak), str(R.string.tweak_mengembalikan_konfigurasi_utama), resetSucceeded)
             preferences.clearTweakState()
@@ -266,31 +278,34 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                     killBackgroundApps = false,
                     vmHeapBoost = false,
                     dozeDisabled = false,
-                    message = appString(R.string.tweak_reset_toast),
+                    message = appString(if (resetSucceeded) R.string.tweak_reset_toast else R.string.tweak_reset_partial),
                 )
             }
             maybeShowAd(activity)
         }
     }
 
+    /**
+     * Jalankan tweak lalu simpan. Switch sudah digeser lebih dulu oleh pemanggil agar terasa
+     * responsif; bila perintah gagal, [revert] mengembalikannya supaya UI selalu jujur.
+     */
     private fun applyAndPersist(
-        activity: Activity? = null,
-        actionLabel: String = str(R.string.tweak_konfigurasi_tweak),
+        activity: Activity?,
+        actionLabel: String,
+        revert: suspend (TweakUiState) -> TweakUiState,
         action: suspend (ShellExecutor) -> ShellResult,
     ) {
         viewModelScope.launch {
             val executor = PrivilegeManager.getExecutorAwaitingConnection()
-            var succeeded = false
-            if (executor == null) {
-                _state.update { it.copy(message = appString(R.string.tweak_no_access_toast)) }
-            } else {
-                val result = action(executor)
-                succeeded = result.success
-                if (!result.success) {
-                    _state.update { it.copy(message = appString(R.string.tweak_command_failed_toast)) }
-                }
-            }
+            val succeeded = executor != null && commandLock.withLock { action(executor) }.success
             history.record(str(R.string.tweak_tweak_sistem), actionLabel, succeeded)
+            if (!succeeded) {
+                val message = appString(
+                    if (executor == null) R.string.tweak_no_access_toast else R.string.tweak_command_failed_toast,
+                )
+                _state.value = revert(_state.value).copy(message = message)
+                return@launch
+            }
             val s = _state.value
             preferences.saveTweakState(
                 pointerSpeed = s.pointerSpeed,
@@ -307,9 +322,7 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                 vmHeapBoost = s.vmHeapBoost,
                 dozeDisabled = s.dozeDisabled,
             )
-            if (succeeded) {
-                maybeShowAd(activity)
-            }
+            maybeShowAd(activity)
         }
     }
 

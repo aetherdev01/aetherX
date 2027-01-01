@@ -1,17 +1,10 @@
 package com.aether.x.ui.settings
 
 import com.aether.x.ui.icons.RemixIcons
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,20 +18,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aether.x.data.DarkModePref
 import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.LiquidPillOption
+import com.aether.x.ui.components.LiquidPillTabs
+import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.components.TweakSlider
 import com.aether.x.ui.theme.Spacing
 import com.aether.x.core.locale.str
 import com.aether.x.R
 
 /**
- * Pengaturan "Tampilan": mode terang/gelap, aksen biru tetap, intensitas blur, dan level Liquid Glass.
+ * Pengaturan "Tampilan": mode terang/gelap, intensitas blur, dan level Liquid Glass.
  * Tipografi memakai SF Pro Text/Display secara konsisten. Semua perubahan tersimpan di DataStore
  * dan langsung diterapkan lewat AetherXTheme di MainActivity.
  */
@@ -56,21 +50,25 @@ fun AppearanceSettingsSection(
         title = str(R.string.settings_section_appearance),
         watermarkIcon = RemixIcons.Palette,
         modifier = modifier,
+        canCollapse = false,
     ) {
         SettingGroup(label = str(R.string.appearance_settings_mode)) {
-            ChoiceRow {
-                ChoicePill(str(R.string.settings_appearance_light), darkModePref == DarkModePref.LIGHT) { onDarkModeChange(DarkModePref.LIGHT) }
-                ChoicePill(str(R.string.settings_appearance_dark), darkModePref == DarkModePref.DARK) { onDarkModeChange(DarkModePref.DARK) }
-                ChoicePill(str(R.string.settings_appearance_system), darkModePref == DarkModePref.SYSTEM) { onDarkModeChange(DarkModePref.SYSTEM) }
+            // Kapsul bergerak lebih dulu, tema menyusul setelah kapsul hampir sampai.
+            val effectiveDark = when (darkModePref) {
+                DarkModePref.LIGHT -> false
+                DarkModePref.DARK -> true
+                DarkModePref.SYSTEM -> LocalAetherPalette.current.isDark
             }
-        }
-
-        SettingGroup(label = "Warna aksen") {
-            Text(
-                text = "Hijau AetherX",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
+            LiquidPillTabs(
+                options = listOf(
+                    LiquidPillOption(str(R.string.settings_appearance_light), RemixIcons.LightMode),
+                    LiquidPillOption(str(R.string.settings_appearance_dark), RemixIcons.DarkMode),
+                ),
+                selectedIndex = if (effectiveDark) 1 else 0,
+                onSelect = { index ->
+                    val target = if (index == 1) DarkModePref.DARK else DarkModePref.LIGHT
+                    if (target != darkModePref) onDarkModeChange(target)
+                },
             )
         }
 
@@ -89,7 +87,7 @@ fun AppearanceSettingsSection(
                 label = str(R.string.appearance_settings_intensitas_kaca),
                 description = str(R.string.appearance_settings_mengatur_transparansi_tint_warna_dan),
                 value = liquidGlassLevel,
-                levelNames = listOf(str(R.string.appearance_settings_jernih), str(R.string.appearance_settings_tipis), str(R.string.kernel_preset_balanced), str(R.string.appearance_settings_pekat), "Solid"),
+                levelNames = listOf(str(R.string.appearance_settings_jernih), str(R.string.appearance_settings_tipis), str(R.string.kernel_preset_balanced), str(R.string.appearance_settings_pekat), str(R.string.appearance_glass_solid)),
                 onValueChange = onLiquidGlassLevelChange,
             )
         }
@@ -166,47 +164,3 @@ internal fun SettingGroup(label: String, content: @Composable () -> Unit) {
         content()
     }
 }
-
-@Composable
-internal fun ChoiceRow(content: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
-    }
-}
-
-@Composable
-internal fun ChoicePill(
-    label: String,
-    selected: Boolean,
-    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(999.dp)
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .aetherCardSurface(shape = shape)
-            .border(
-                width = 1.dp,
-                color = if (selected) primary else Color.Transparent,
-                shape = shape,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            fontFamily = fontFamily,
-            color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-

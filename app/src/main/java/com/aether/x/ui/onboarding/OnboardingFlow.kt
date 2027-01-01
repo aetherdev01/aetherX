@@ -1,5 +1,12 @@
 package com.aether.x.ui.onboarding
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,10 +24,6 @@ import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.launch
 
-/**
- * Arah buka "buku": -1 = sisi bawah halaman terangkat ke ARAH PENONTON lalu naik,
- * +1 = sebaliknya. Kalau di device halaman terlihat terbuka ke arah yang salah, balik tanda ini.
- */
 private const val STAGE_SETUP = 0     // halaman 1: pengaturan izin
 private const val STAGE_REVEALED = 1  // onboarding selesai, Dashboard aktif
 
@@ -45,7 +48,6 @@ fun OnboardingFlow(
     val reduceMotion = LocalReduceMotionEnabled.current
     val scope = rememberCoroutineScope()
 
-
     var stage by rememberSaveable { mutableIntStateOf(STAGE_SETUP) }
     var setupVisible by remember { mutableStateOf(stage == STAGE_SETUP) }
 
@@ -68,8 +70,13 @@ fun OnboardingFlow(
             Box(modifier = Modifier.fillMaxSize()) { dashboard() }
         }
 
-        // ── Lapis atas: halaman Setup — terbuka seperti buku dari bawah ke atas ──
-        if (setupVisible) {
+        // ── Lapis atas: halaman Setup — terangkat ke atas dan membuka Dashboard ──
+        AnimatedVisibility(
+            visible = setupVisible,
+            enter = EnterTransition.None,
+            exit = if (reduceMotion) ExitTransition.None
+            else slideOutVertically(tween(520, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(420, delayMillis = 100)),
+        ) {
             val pageColor = LocalAetherPalette.current.bg
             Box(modifier = Modifier.fillMaxSize().background(pageColor)) {
                 PermissionSetupScreen(

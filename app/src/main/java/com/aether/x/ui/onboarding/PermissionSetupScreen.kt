@@ -1,33 +1,44 @@
 package com.aether.x.ui.onboarding
 
-import com.aether.x.ui.icons.RemixIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,36 +47,42 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aether.x.ui.components.LiquidButton
 import com.aether.x.R
-import com.aether.x.core.locale.AppLanguage
-import com.aether.x.core.locale.LocaleManager
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.core.permission.RequestFailureReason
 import com.aether.x.core.permission.RequestFeedback
-import com.aether.x.ui.components.AetherBackground
-import com.aether.x.ui.components.aetherCardSurface
 import com.aether.x.data.AetherXPreferences
+import com.aether.x.ui.components.AetherBackground
+import com.aether.x.ui.components.IconBadge
+import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidToggle
-import kotlinx.coroutines.launch
+import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Setup stays non-blocking: users can enter AetherX without root, while root-only
@@ -85,8 +102,7 @@ fun PermissionSetupScreen(
 ) {
     val context = LocalContext.current
     val status by PrivilegeManager.status.collectAsStateWithLifecycle()
-    val isEnglish = remember(context) { LocaleManager.current(context) == AppLanguage.ENGLISH }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var feedbackText by remember { mutableStateOf<String?>(null) }
     val appPreferences = remember(context.applicationContext) { AetherXPreferences(context.applicationContext) }
     val savedPrefs by appPreferences.preferences.collectAsStateWithLifecycle(initialValue = com.aether.x.data.AppPreferences())
     val setupScope = rememberCoroutineScope()
@@ -107,7 +123,7 @@ fun PermissionSetupScreen(
 
     LaunchedEffect(Unit) {
         PrivilegeManager.events.collect { feedback ->
-            val message = when (feedback) {
+            feedbackText = when (feedback) {
                 is RequestFeedback.Granted -> context.getString(R.string.permission_feedback_root_granted)
                 is RequestFeedback.Failed -> when (feedback.reason) {
                     RequestFailureReason.ROOT_DENIED_OR_UNAVAILABLE ->
@@ -132,11 +148,6 @@ fun PermissionSetupScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val rootStatusText = when {
-        status.checkingRoot -> if (isEnglish) "Checking access" else "Memeriksa akses"
-        status.rootGranted -> stringResource(R.string.setup_status_granted)
-        else -> stringResource(R.string.setup_status_not_granted)
-    }
     val supportingGranted = listOf(
         status.writeSettingsGranted,
         status.overlayGranted,
@@ -155,743 +166,252 @@ fun PermissionSetupScreen(
         }
     }
 
+    LaunchedEffect(feedbackText) {
+        if (feedbackText != null) {
+            delay(4_000)
+            feedbackText = null
+        }
+    }
+
     AetherBackground(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            bottomBar = {
-                SetupBottomBar(
-                    isEnglish = isEnglish,
-                    rootGranted = status.rootGranted,
-                    requireAccessToContinue = requireAccessToContinue,
-                    onContinue = onContinue,
-                )
-            },
-        ) { contentPadding ->
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-                    .statusBarsPadding(),
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    SetupIntro(isEnglish = isEnglish, rootGranted = status.rootGranted)
+                SetupHero(completed = completedItems, total = 4, modifier = Modifier.cardEnterAnimation(0))
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth().aetherCardSurface(shape = RoundedCornerShape(24.dp)).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(RemixIcons.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(if (isEnglish) "Low-end phone mode" else "Mode ponsel low-end", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(if (isEnglish) "Use lighter glass, less blur and reduced motion to help keep the UI responsive." else "Gunakan glass lebih ringan, blur rendah, dan animasi minimal agar UI lebih responsif.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SetupGroup(modifier = Modifier.cardEnterAnimation(1)) {
+                    SetupItem(
+                        icon = RemixIcons.Shield,
+                        title = stringResource(R.string.setup_page_access_title),
+                        description = stringResource(R.string.setup_method_root_desc),
+                        granted = status.rootGranted,
+                        loading = status.checkingRoot,
+                        onRequest = { PrivilegeManager.requestRoot(context) },
+                    )
+                    AnimatedVisibility(visible = !status.rootGranted || feedbackText != null) {
+                        Column(
+                            modifier = Modifier.padding(start = 76.dp, end = 16.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            feedbackText?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             }
-                            LiquidToggle(
-                                checked = savedPrefs.lowEndMode,
-                                onCheckedChange = { enabled -> setupScope.launch { appPreferences.setLowEndMode(enabled) } },
-                            )
+                            if (!status.rootGranted) {
+                                TextButton(
+                                    onClick = { PrivilegeManager.refreshAll() },
+                                    enabled = !status.checkingRoot,
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    modifier = Modifier.offset(x = (-12).dp),
+                                ) {
+                                    Icon(RemixIcons.Refresh, null, Modifier.size(18.dp))
+                                    Text(stringResource(R.string.setup_verify_again), Modifier.padding(start = 8.dp))
+                                }
+                            }
                         }
-                        Text(if (isEnglish) "You can change this later in Settings → Liquid Glass & Performance." else "Bisa diubah lagi di Pengaturan → Liquid Glass & Performa.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
 
-                    SetupProgressCard(
-                        isEnglish = isEnglish,
-                        completed = completedItems,
-                        total = 4,
-                        rootGranted = status.rootGranted,
-                        supportingGranted = supportingGranted,
+                SetupLabel(stringResource(R.string.setup_supporting_title), "$supportingGranted/3")
+                SetupGroup(modifier = Modifier.cardEnterAnimation(2)) {
+                    SetupItem(
+                        icon = RemixIcons.Settings,
+                        title = stringResource(R.string.setup_method_write_settings),
+                        description = stringResource(R.string.setup_method_write_settings_desc),
+                        granted = status.writeSettingsGranted,
+                        onRequest = { PrivilegeManager.requestWriteSettings(context) },
                     )
-
-                    RootAccessCard(
-                        isEnglish = isEnglish,
-                        rootGranted = status.rootGranted,
-                        checkingRoot = status.checkingRoot,
-                        rootStatusText = rootStatusText,
-                        onRequestRoot = { PrivilegeManager.requestRoot(context) },
-                        onRefreshRoot = { PrivilegeManager.refreshAll() },
+                    SetupItem(
+                        icon = RemixIcons.Layers,
+                        title = stringResource(R.string.setup_method_overlay),
+                        description = stringResource(R.string.setup_method_overlay_desc),
+                        granted = status.overlayGranted,
+                        onRequest = { PrivilegeManager.requestOverlayPermission(context) },
                     )
-
-                    if (!status.rootGranted) RestrictedModeCard(isEnglish = isEnglish)
-
-                    SupportingPermissionsSection(
-                        isEnglish = isEnglish,
-                        writeSettingsGranted = status.writeSettingsGranted,
-                        overlayGranted = status.overlayGranted,
-                        notificationsGranted = status.notificationsGranted,
-                        onRequestWriteSettings = { PrivilegeManager.requestWriteSettings(context) },
-                        onRequestOverlay = { PrivilegeManager.requestOverlayPermission(context) },
-                        onRequestNotifications = {
-                            notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        },
+                    SetupItem(
+                        icon = RemixIcons.NotificationsActive,
+                        title = stringResource(R.string.setup_method_notifications),
+                        description = stringResource(R.string.setup_method_notifications_desc),
+                        granted = status.notificationsGranted,
+                        onRequest = { notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
                     )
+                }
 
-                    if (!ignoringBatteryOptimizations) {
-                        BatteryOptimizationNote(
-                            isEnglish = isEnglish,
-                            onRequestExemption = {
-                                PrivilegeManager.requestIgnoreBatteryOptimizations(context)
-                            },
+                SetupLabel(stringResource(R.string.setup_extra_title))
+                SetupGroup(modifier = Modifier.cardEnterAnimation(3)) {
+                    SetupItem(
+                        icon = RemixIcons.BatteryChargingFull,
+                        title = stringResource(R.string.setup_battery_optimization_title),
+                        description = stringResource(R.string.setup_battery_optimization_desc),
+                        granted = ignoringBatteryOptimizations,
+                        onRequest = { PrivilegeManager.requestIgnoreBatteryOptimizations(context) },
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        IconBadge(RemixIcons.Speed, size = 46.dp, shape = RoundedCornerShape(16.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.setup_low_end_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(R.string.setup_low_end_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        LiquidToggle(
+                            checked = savedPrefs.lowEndMode,
+                            onCheckedChange = { enabled -> setupScope.launch { appPreferences.setLowEndMode(enabled) } },
                         )
                     }
-
-                    if (status.rootGranted) SafetyNote(isEnglish = isEnglish)
-                    Spacer(modifier = Modifier.height(6.dp))
                 }
+
+                AnimatedContent(targetState = status.rootGranted, label = "setupNote") { rootGranted ->
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(RemixIcons.Info, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(if (rootGranted) R.string.setup_safety_note else R.string.setup_limited_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
             }
-        }
-    }
-}
 
-@Composable
-private fun SetupIntro(isEnglish: Boolean, rootGranted: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (isEnglish) "Setup" else "Persiapan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
-            Text(
-                if (isEnglish) "Allow the access AetherX needs. Check each item below."
-                else "Izinkan akses yang dibutuhkan AetherX. Periksa setiap item di bawah ini.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        // Card status utama berwarna penuh, seperti card aksi di Thor.
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(colors.primary).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(colors.onPrimary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(if (rootGranted) RemixIcons.CheckCircle else RemixIcons.Shield, null, tint = colors.primary, modifier = Modifier.size(28.dp))
-            }
-            Text(
-                if (isEnglish) {
-                    if (rootGranted) "Core access is connected" else "Root unlocks advanced controls"
-                } else {
-                    if (rootGranted) "Akses utama sudah terhubung" else "Root membuka kontrol lanjutan"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.onPrimary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SetupProgressCard(
-    isEnglish: Boolean,
-    completed: Int,
-    total: Int,
-    rootGranted: Boolean,
-    supportingGranted: Int,
-) {
-    val colors = MaterialTheme.colorScheme
-    val progress = completed.toFloat() / total.coerceAtLeast(1)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(23.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = if (isEnglish) "SETUP OVERVIEW" else "RINGKASAN PENGATURAN",
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 1.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurfaceVariant,
-                )
-                Text(
-                    text = if (isEnglish) "$completed of $total checks complete" else "$completed dari $total pemeriksaan selesai",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                )
-            }
-            Text(
-                text = "${(progress * 100).toInt()}%",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.primary,
-            )
-        }
-        LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(7.dp)
-                .clip(RoundedCornerShape(20.dp)),
-            color = colors.primary,
-            trackColor = colors.surfaceVariant.copy(alpha = 0.8f),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SetupProgressMetric(
-                modifier = Modifier.weight(1f),
-                value = if (rootGranted) "1/1" else "0/1",
-                label = if (isEnglish) "Root access" else "Akses root",
-                complete = rootGranted,
-            )
-            SetupProgressMetric(
-                modifier = Modifier.weight(1f),
-                value = "$supportingGranted/3",
-                label = if (isEnglish) "Extra access" else "Izin tambahan",
-                complete = supportingGranted == 3,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SetupProgressMetric(
-    modifier: Modifier,
-    value: String,
-    label: String,
-    complete: Boolean,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(15.dp))
-            .background(colors.surfaceVariant.copy(alpha = 0.48f))
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background((if (complete) colors.primary else colors.onSurfaceVariant).copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (complete) RemixIcons.CheckCircle else RemixIcons.Lock,
-                contentDescription = null,
-                tint = if (complete) colors.primary else colors.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun RootAccessCard(
-    isEnglish: Boolean,
-    rootGranted: Boolean,
-    checkingRoot: Boolean,
-    rootStatusText: String,
-    onRequestRoot: () -> Unit,
-    onRefreshRoot: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(25.dp))
-            .padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SetupIcon(
-                imageVector = RemixIcons.Shield,
-                tint = if (rootGranted) colors.primary else colors.onSurfaceVariant,
-                size = 48.dp,
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (isEnglish) "Core permission" else "Izin utama",
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 0.7.sp,
-                    color = colors.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.setup_page_access_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = rootStatusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (rootGranted) colors.primary else colors.onSurfaceVariant,
-                )
-            }
-            if (rootGranted) {
-                Icon(
-                    imageVector = RemixIcons.CheckCircle,
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
-
-        Text(
-            text = stringResource(R.string.setup_method_root_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp))
-                .background(colors.surfaceVariant.copy(alpha = 0.48f))
-                .padding(12.dp),
-        ) {
-            Text(
-                text = if (isEnglish) {
-                    "Works with Magisk, KernelSU, and APatch. Approve the request in your root manager, then return here."
-                } else {
-                    "Mendukung Magisk, KernelSU, dan APatch. Setujui permintaan di aplikasi pengelola root, lalu kembali ke halaman ini."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-
-        if (!rootGranted) {
             LiquidButton(
-                onClick = onRequestRoot,
-                enabled = !checkingRoot,
-                modifier = Modifier.fillMaxWidth().height(49.dp),
-                shape = RoundedCornerShape(16.dp),
+                onClick = onContinue,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
-                if (checkingRoot) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(17.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.onPrimary,
-                    )
-                    Text(
-                        text = if (isEnglish) "Checking access…" else "Memeriksa akses…",
-                        modifier = Modifier.padding(start = 9.dp),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                AnimatedContent(
+                    targetState = when {
+                        !requireAccessToContinue -> R.string.permission_setup_kembali
+                        !status.rootGranted -> R.string.setup_open_limited
+                        else -> R.string.setup_open_app
+                    },
+                    label = "setupButton",
+                ) { Text(stringResource(it), fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}
+
+/** Judul dan cincin progres; angkanya naik setiap kali satu izin diberikan. */
+@Composable
+private fun SetupHero(completed: Int, total: Int, modifier: Modifier = Modifier) {
+    val palette = LocalAetherPalette.current
+    val colors = MaterialTheme.colorScheme
+    val progress by animateFloatAsState(
+        targetValue = completed / total.toFloat(),
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
+        label = "setupProgress",
+    )
+    Row(
+        modifier = modifier
+            .padding(top = 20.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(34.dp))
+            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
+            .padding(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
+            Text(stringResource(R.string.setup_subtitle), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        Box(
+            modifier = Modifier.size(88.dp).drawBehind {
+                val stroke = Stroke(9.dp.toPx(), cap = StrokeCap.Round)
+                val topLeft = Offset(stroke.width / 2, stroke.width / 2)
+                val arc = Size(size.width - stroke.width, size.height - stroke.width)
+                drawArc(palette.accent.copy(alpha = 0.18f), 0f, 360f, false, topLeft, arc, style = stroke)
+                if (progress > 0.005f) drawArc(palette.accent, -90f, 360f * progress, false, topLeft, arc, style = stroke)
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(targetState = completed, label = "setupCount") { count ->
+                if (count >= total) {
+                    Icon(RemixIcons.Check, null, tint = palette.accent, modifier = Modifier.size(36.dp))
                 } else {
-                    Text(
-                        text = if (isEnglish) "Grant root access" else "Berikan akses root",
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Icon(
-                        imageVector = RemixIcons.ChevronRight,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(19.dp),
-                    )
+                    Text("$count/$total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
                 }
             }
-        } else {
-            TextButton(onClick = onRefreshRoot, modifier = Modifier.align(Alignment.End)) {
-                Icon(
-                    imageVector = RemixIcons.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                )
-                Text(
-                    text = if (isEnglish) "Verify again" else "Periksa ulang",
-                    modifier = Modifier.padding(start = 6.dp),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun RestrictedModeCard(isEnglish: Boolean) {
-    val colors = MaterialTheme.colorScheme
+private fun SetupLabel(text: String, trailing: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        trailing?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun SetupGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(22.dp))
-            .padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SetupIcon(RemixIcons.Lock, colors.error, size = 42.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = if (isEnglish) "Limited mode" else "Mode terbatas",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = if (isEnglish) "Root access not connected" else "Akses root belum terhubung",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.error,
-                )
-            }
-        }
-        Text(
-            text = if (isEnglish) {
-                "You can still open AetherX and explore available screens. Root-only controls remain locked and will not apply system changes."
-            } else {
-                "Kamu tetap bisa membuka AetherX dan melihat halaman yang tersedia. Kontrol khusus root tetap terkunci dan tidak akan menerapkan perubahan sistem."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp))
-                .background(colors.error.copy(alpha = 0.07f))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-        ) {
-            LockedFeatureLine(if (isEnglish) "CPU/GPU and kernel controls" else "Kontrol CPU/GPU dan kernel")
-            LockedFeatureLine(if (isEnglish) "System tweaks, terminal, and app management" else "Tweak sistem, terminal, dan pengelola aplikasi")
-            LockedFeatureLine(if (isEnglish) "Automatic monitoring that requires root" else "Pemantauan otomatis yang membutuhkan root")
-        }
-    }
+        modifier = modifier.fillMaxWidth().aetherCardSurface(shape = RoundedCornerShape(28.dp)).animateContentSize(),
+        content = content,
+    )
 }
 
 @Composable
-private fun LockedFeatureLine(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Icon(
-            imageVector = RemixIcons.Lock,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(15.dp),
-        )
-        Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun SupportingPermissionsSection(
-    isEnglish: Boolean,
-    writeSettingsGranted: Boolean,
-    overlayGranted: Boolean,
-    notificationsGranted: Boolean,
-    onRequestWriteSettings: () -> Unit,
-    onRequestOverlay: () -> Unit,
-    onRequestNotifications: () -> Unit,
-) {
-    val grantedCount = listOf(writeSettingsGranted, overlayGranted, notificationsGranted).count { it }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = if (isEnglish) "Supporting permissions" else "Izin pendukung",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = if (isEnglish) {
-                        "Optional access for specific tools and background features."
-                    } else {
-                        "Izin tambahan untuk alat tertentu dan fitur latar belakang."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            SetupStatusPill(
-                text = "$grantedCount/3",
-                positive = grantedCount == 3,
-            )
-        }
-
-        SupportingPermissionCard(
-            icon = RemixIcons.Tune,
-            title = stringResource(R.string.setup_method_write_settings),
-            description = stringResource(R.string.setup_method_write_settings_desc),
-            granted = writeSettingsGranted,
-            isEnglish = isEnglish,
-            onRequest = onRequestWriteSettings,
-        )
-        SupportingPermissionCard(
-            icon = RemixIcons.Layers,
-            title = stringResource(R.string.setup_method_overlay),
-            description = stringResource(R.string.setup_method_overlay_desc),
-            granted = overlayGranted,
-            isEnglish = isEnglish,
-            onRequest = onRequestOverlay,
-        )
-        SupportingPermissionCard(
-            icon = RemixIcons.NotificationsActive,
-            title = stringResource(R.string.setup_method_notifications),
-            description = stringResource(R.string.setup_method_notifications_desc),
-            granted = notificationsGranted,
-            isEnglish = isEnglish,
-            onRequest = onRequestNotifications,
-        )
-    }
-}
-
-@Composable
-private fun SupportingPermissionCard(
+private fun SetupItem(
     icon: ImageVector,
     title: String,
     description: String,
     granted: Boolean,
-    isEnglish: Boolean,
     onRequest: () -> Unit,
+    loading: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(22.dp))
-            .padding(horizontal = 15.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    val badge by animateColorAsState(if (granted) colors.primary else colors.primaryContainer, label = "setupBadge")
+    val tint by animateColorAsState(if (granted) colors.onPrimary else colors.primary, label = "setupTint")
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SetupIcon(
-                imageVector = icon,
-                tint = if (granted) colors.primary else colors.onSurfaceVariant,
-                size = 43.dp,
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Icon(
-                        imageVector = if (granted) RemixIcons.CheckCircle else RemixIcons.Lock,
-                        contentDescription = null,
-                        tint = if (granted) colors.primary else colors.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = if (granted) {
-                            if (isEnglish) "Permission granted" else "Izin sudah diberikan"
-                        } else {
-                            if (isEnglish) "Permission not granted" else "Izin belum diberikan"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = if (granted) colors.primary else colors.onSurfaceVariant,
-                    )
+        IconBadge(icon, size = 46.dp, shape = RoundedCornerShape(16.dp), container = badge, tint = tint)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        AnimatedContent(
+            targetState = when {
+                granted -> 2
+                loading -> 1
+                else -> 0
+            },
+            transitionSpec = {
+                (scaleIn(spring(0.5f, Spring.StiffnessMediumLow), initialScale = 0.5f) + fadeIn()) togetherWith (scaleOut() + fadeOut())
+            },
+            contentAlignment = Alignment.Center,
+            label = "setupState",
+        ) { stateIndex ->
+            when (stateIndex) {
+                2 -> Icon(RemixIcons.CheckCircle, stringResource(R.string.setup_status_granted), tint = colors.primary, modifier = Modifier.size(28.dp))
+                1 -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                else -> FilledTonalButton(onClick = onRequest, contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.setup_allow), fontWeight = FontWeight.SemiBold)
                 }
             }
-        }
-        if (!granted) {
-            TextButton(
-                onClick = onRequest,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(
-                    text = if (isEnglish) "Grant permission" else "Beri izin",
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Icon(
-                    imageVector = RemixIcons.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.padding(start = 3.dp).size(18.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BatteryOptimizationNote(isEnglish: Boolean, onRequestExemption: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(22.dp))
-            .padding(15.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        SetupIcon(RemixIcons.BatteryAlert, colors.onSurfaceVariant, size = 42.dp)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                text = stringResource(R.string.setup_battery_optimization_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.setup_battery_optimization_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-            TextButton(onClick = onRequestExemption, modifier = Modifier.align(Alignment.End)) {
-                Text(stringResource(R.string.setup_battery_optimization_action), fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SafetyNote(isEnglish: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(20.dp))
-            .padding(14.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        SetupIcon(RemixIcons.WarningAmber, colors.onSurfaceVariant, size = 38.dp)
-        Text(
-            text = if (isEnglish) {
-                "Change CPU, GPU, or kernel settings carefully. Unsupported values can affect stability, temperature, and battery life."
-            } else {
-                "Ubah pengaturan CPU, GPU, atau kernel secara hati-hati. Nilai yang tidak sesuai dapat memengaruhi stabilitas, suhu, dan daya tahan baterai."
-            },
-            modifier = Modifier.weight(1f).padding(top = 2.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun SetupIcon(imageVector: ImageVector, tint: Color, size: androidx.compose.ui.unit.Dp = 40.dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = 0.11f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(imageVector = imageVector, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.52f))
-    }
-}
-
-@Composable
-private fun SetupStatusPill(text: String, positive: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val tint = if (positive) colors.primary else colors.onSurfaceVariant
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(tint.copy(alpha = 0.11f))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = tint,
-        )
-    }
-}
-
-@Composable
-private fun SetupBottomBar(
-    isEnglish: Boolean,
-    rootGranted: Boolean,
-    requireAccessToContinue: Boolean,
-    onContinue: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(
-                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-            )
-            .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (requireAccessToContinue && !rootGranted) {
-            Text(
-                text = if (isEnglish) {
-                    "You can set up root later from Access settings. Root-only features will stay locked until then."
-                } else {
-                    "Akses root bisa diatur nanti melalui menu Akses. Fitur khusus root tetap terkunci sampai akses diberikan."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        LiquidButton(
-            onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-            ),
-        ) {
-            Text(
-                text = when {
-                    !requireAccessToContinue -> if (isEnglish) "Close" else stringResource(R.string.permission_setup_kembali)
-                    !rootGranted -> if (isEnglish) "Open app (limited mode)" else "Masuk aplikasi (mode terbatas)"
-                    else -> if (isEnglish) "Open AetherX" else "Buka AetherX"
-                },
-                fontWeight = FontWeight.SemiBold,
-            )
-            Icon(
-                imageVector = RemixIcons.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.padding(start = 5.dp).size(19.dp),
-            )
         }
     }
 }

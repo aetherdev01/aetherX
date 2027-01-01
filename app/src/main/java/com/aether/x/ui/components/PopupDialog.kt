@@ -1,43 +1,37 @@
 package com.aether.x.ui.components
 
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,17 +40,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.aether.x.ui.theme.AccentRed
+import com.aether.x.ui.theme.LocalReduceMotionEnabled
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * PopupDialog — pengganti `androidx.compose.material3.AlertDialog` bawaan
@@ -128,6 +133,7 @@ fun PopupDialog(
             if (icon != null) {
                 Box(
                     modifier = Modifier
+                        .sheetItemEnter(0, pop = true)
                         .size(64.dp)
                         .clip(CircleShape)
                         .background(iconTint.copy(alpha = 0.16f)),
@@ -145,6 +151,7 @@ fun PopupDialog(
             if (title != null) {
                 Text(
                     text = title,
+                    modifier = Modifier.sheetItemEnter(1),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -155,6 +162,7 @@ fun PopupDialog(
             if (message != null) {
                 Text(
                     text = message,
+                    modifier = Modifier.sheetItemEnter(2),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -166,6 +174,7 @@ fun PopupDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .sheetItemEnter(3)
                             .heightIn(max = 360.dp)
                             .verticalScroll(rememberScrollState()),
                     ) {
@@ -180,6 +189,7 @@ fun PopupDialog(
                 Button(
                     onClick = onConfirm,
                     modifier = Modifier
+                        .sheetItemEnter(4)
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = MaterialTheme.shapes.large,
@@ -253,6 +263,7 @@ fun PopupDialogPanel(
                 if (icon != null) {
                     Box(
                         modifier = Modifier
+                            .sheetItemEnter(0, pop = true)
                             .size(40.dp)
                             .clip(CircleShape)
                             .background(iconTint.copy(alpha = 0.16f)),
@@ -274,7 +285,7 @@ fun PopupDialogPanel(
                 )
             }
 
-            Box(modifier = Modifier.padding(contentPadding)) {
+            Box(modifier = Modifier.sheetItemEnter(2).padding(contentPadding)) {
                 content()
             }
 
@@ -316,19 +327,23 @@ private fun IosSheet(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val enter = remember { Animatable(1f) }
-    var drag by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = 420f)) }
-    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val enter = remember { Animatable(if (reduceMotion) 0f else 1f) }
+    val drag = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 340f)) }
+    val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
+    val dragging = remember { MutableInteractionSource() }
+    val isDragged by dragging.collectIsDraggedAsState()
+    val handleWidth by animateDpAsState(if (isDragged) 56.dp else 36.dp, label = "sheetHandle")
     // Animasi turun dulu, baru tutup. Kalau sheet tidak ditutup pemanggil, naik lagi.
     val close: () -> Unit = {
         scope.launch {
-            enter.animateTo(1f, tween(180))
+            enter.animateTo(1f, tween(220, easing = FastOutLinearInEasing))
             onDismiss()
             delay(120)
-            drag = 0f
+            drag.snapTo(0f)
             enter.animateTo(0f)
         }
     }
@@ -345,7 +360,13 @@ private fun IosSheet(
                 .padding(top = 24.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .graphicsLayer { translationY = enter.value * size.height + drag }
+                .graphicsLayer {
+                    // Pegas boleh melewati nol: lembar memanjang sedikit alih-alih terangkat dari tepi bawah.
+                    val over = (-enter.value).coerceAtLeast(0f)
+                    translationY = enter.value.coerceAtLeast(0f) * size.height + drag.value
+                    scaleY = 1f + over * 0.6f
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }
                 .clip(shape)
                 .background(colors.surface)
                 .pointerInput(Unit) { detectTapGestures { } }
@@ -359,16 +380,39 @@ private fun IosSheet(
                     .height(28.dp)
                     .draggable(
                         orientation = Orientation.Vertical,
-                        state = rememberDraggableState { drag = (drag + it).coerceAtLeast(0f) },
+                        state = rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
+                        interactionSource = dragging,
                         onDragStopped = { velocity ->
-                            if (dismissible && (drag > 160f || velocity > 1200f)) close() else drag = 0f
+                            if (dismissible && (drag.value > 160f || velocity > 1200f)) close()
+                            else drag.animateTo(0f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow))
                         },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.width(36.dp).height(5.dp).clip(CircleShape).background(colors.outlineVariant))
+                Box(Modifier.width(handleWidth).height(5.dp).clip(CircleShape).background(colors.outlineVariant))
             }
             content()
+        }
+    }
+}
+
+/** Isi lembar muncul berurutan; [pop] memberi ikon pantulan kecil. */
+@Composable
+private fun Modifier.sheetItemEnter(index: Int, pop: Boolean = false): Modifier {
+    if (LocalReduceMotionEnabled.current) return this
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(70L + index * 45L)
+        progress.animateTo(1f, spring(dampingRatio = if (pop) 0.45f else 0.85f, stiffness = Spring.StiffnessMediumLow))
+    }
+    return graphicsLayer {
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        if (pop) {
+            scaleX = 0.4f + 0.6f * p
+            scaleY = 0.4f + 0.6f * p
+        } else {
+            translationY = (1f - p) * 22.dp.toPx()
         }
     }
 }

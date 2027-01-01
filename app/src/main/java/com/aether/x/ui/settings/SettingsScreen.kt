@@ -1,35 +1,26 @@
 package com.aether.x.ui.settings
 
-import com.aether.x.ui.components.PageHeader
-import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.rememberCoroutineScope
-import com.aether.x.ui.components.LiquidButton
-import com.aether.x.ui.components.LiquidToggle
-import com.aether.x.ui.components.withoutBottom
-import com.aether.x.BuildConfig
-import com.aether.x.data.AetherXPreferences
-import com.aether.x.ui.update.UpdateViewModel
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,13 +30,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aether.x.BuildConfig
 import com.aether.x.R
+import com.aether.x.core.locale.str
+import com.aether.x.data.AetherXPreferences
+import com.aether.x.ui.components.LiquidButton
+import com.aether.x.ui.components.LiquidToggle
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.components.SectionCard
 import com.aether.x.ui.components.cardEnterAnimation
-import com.aether.x.core.locale.str
+import com.aether.x.ui.components.withoutBottom
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.update.UpdateViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -131,17 +130,17 @@ fun SettingsScreen(
             modifier = Modifier.cardEnterAnimation(index = 1),
         )
 
-        SettingsGroupLabel("Performa")
+        SettingsGroupLabel(stringResource(R.string.settings_group_performance))
         SectionCard(
-            title = "Adaptive Performance",
+            title = stringResource(R.string.settings_performance_title),
             watermarkIcon = RemixIcons.Speed,
             modifier = Modifier.cardEnterAnimation(index = 2),
         ) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Mode ringan", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.setup_low_end_title), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        "Kurangi blur, efek visual, dan gerakan animasi untuk menjaga UI tetap responsif.",
+                        stringResource(R.string.setup_low_end_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -151,12 +150,6 @@ fun SettingsScreen(
                     onCheckedChange = { enabled -> scope.launch { preferences.setLowEndMode(enabled) } },
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            Text(
-                "Efek lens dan chromatic aberration memakai preset halus otomatis.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         SettingsGroupLabel(str(R.string.settings_group_interaction))
@@ -231,7 +224,13 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsGroupLabel(label: String) {
-    // Gaya daftar card: judul grup tidak ditampilkan.
+    Text(
+        text = label,
+        modifier = Modifier.padding(start = 6.dp, top = 8.dp),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
