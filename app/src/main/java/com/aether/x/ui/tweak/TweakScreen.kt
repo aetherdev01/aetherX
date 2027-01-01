@@ -279,12 +279,13 @@ fun TweakScreen(
                     // Tinggi navbar ditaruh sebagai padding bawah DI DALAM area scroll,
                     // jadi konten bisa tembus ke belakang navbar tanpa strip kosong.
                     .padding(
-                        start = Spacing.screen,
-                        end = Spacing.screen,
+                        // Profil game mengatur jarak tepinya sendiri supaya tidak dobel.
+                        start = if (route == TweakSubTab.GAME_PROFILE) 0.dp else Spacing.screen,
+                        end = if (route == TweakSubTab.GAME_PROFILE) 0.dp else Spacing.screen,
                         top = Spacing.sm,
                         // Dashboard: the grid has its own bottom contentPadding, so no outer
                         // padding here — otherwise the grid is cut flat above the navbar.
-                        bottom = if (route == TweakSubTab.DASHBOARD) 0.dp
+                        bottom = if (route == TweakSubTab.DASHBOARD || route == TweakSubTab.GAME_PROFILE) 0.dp
                         else Spacing.lg + contentPadding.calculateBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -362,6 +363,7 @@ fun TweakScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
+                        bottomPadding = contentPadding.calculateBottomPadding(),
                     )
                     return@Column
                 }
