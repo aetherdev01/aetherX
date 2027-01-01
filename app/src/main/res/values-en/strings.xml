@@ -738,6 +738,10 @@
     <string name="trial_bar_detail">%1$s. Reverting in %2$d seconds.</string>
     <string name="trial_keep">Keep</string>
     <string name="trial_revert">Revert</string>
+    <string name="auto_game_title">Automatic game performance</string>
+    <string name="auto_game_desc">While you play, the CPU and GPU preset follows FPS and temperature: up when FPS drops, back down once it is stable.</string>
+    <string name="auto_game_heat">Start holding back at</string>
+    <string name="auto_game_note">Games with their own profile keep using it. Your original values return after the game closes.</string>
     <string name="auto_title">Automatic profiles</string>
     <string name="auto_desc">Switch CPU and GPU presets as conditions change, then restore your values afterwards.</string>
     <string name="auto_active_now">Active now: %1$s</string>

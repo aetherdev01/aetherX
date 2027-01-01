@@ -85,6 +85,24 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
 
         SectionCard(title = null, canCollapse = false) {
             TweakSwitch(
+                label = stringResource(R.string.auto_game_title),
+                description = stringResource(R.string.auto_game_desc),
+                checked = config.autoGame,
+                onCheckedChange = { on -> store.update { it.copy(autoGame = on) } },
+                icon = RemixIcons.SportsEsports,
+            )
+            AnimatedVisibility(config.autoGame) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    LimitSlider(R.string.auto_game_heat, config.autoGameHeat, 38f..48f, "°C") { v ->
+                        store.update { it.copy(autoGameHeat = v) }
+                    }
+                    Hint(stringResource(R.string.auto_game_note))
+                }
+            }
+        }
+
+        SectionCard(title = null, canCollapse = false) {
+            TweakSwitch(
                 label = stringResource(R.string.auto_title),
                 description = stringResource(R.string.auto_desc),
                 checked = config.autoEnabled,

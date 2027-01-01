@@ -122,7 +122,7 @@ fun InternetRequiredGate() {
                     ) {
                         Text(if (isEnglish) "Network settings" else "Pengaturan jaringan")
                     }
-                    TextButton(onClick = { online = hasValidatedInternet(connectivity) }) {
+                    TextButton(onClick = { online = hasValidatedInternet(connectivity) }, modifier = Modifier.pressBounce()) {
                         Text(if (isEnglish) "Check again" else "Periksa lagi")
                     }
                 }

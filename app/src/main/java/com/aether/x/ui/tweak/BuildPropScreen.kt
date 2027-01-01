@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.pressBounce
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -97,7 +98,7 @@ fun BuildPropScreen(
                 state.searchQuery, viewModel::updateSearchQuery,
                 str(R.string.buildprop_search_hint), Modifier.weight(1f),
             )
-            IconButton(onClick = { showBackups = true }) {
+            IconButton(onClick = { showBackups = true }, modifier = Modifier.pressBounce()) {
                 Icon(RemixIcons.History, str(R.string.buildprop_backups_cd), tint = palette.accent)
             }
         }
@@ -279,7 +280,7 @@ private fun BackupListDialog(
                             style = MaterialTheme.typography.bodySmall, color = palette.textSecondary,
                         )
                     }
-                    TextButton(onClick = { onRestore(backup) }) { Text(str(R.string.buildprop_action_restore)) }
+                    TextButton(onClick = { onRestore(backup) }, modifier = Modifier.pressBounce()) { Text(str(R.string.buildprop_action_restore)) }
                 }
             }
         }

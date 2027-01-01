@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.pressBounce
 import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.content.Context
@@ -269,19 +270,19 @@ fun GameLibraryScreen(
                                             if (!opened) Unit
                                         }
                                     },
-                                    modifier = Modifier.size(38.dp),
+                                    modifier = Modifier.pressBounce().size(38.dp),
                                 ) {
                                     Icon(RemixIcons.PlayArrow, contentDescription = str(R.string.game_library_mainkan, game.label), tint = MaterialTheme.colorScheme.primary)
                                 }
                                 IconButton(
                                     onClick = { onConfigureGame(game.packageName) },
-                                    modifier = Modifier.size(38.dp),
+                                    modifier = Modifier.pressBounce().size(38.dp),
                                 ) {
                                     Icon(RemixIcons.Tune, contentDescription = str(R.string.game_library_atur_profil, game.label), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 IconButton(
                                     onClick = { toggleFavorite(game.packageName) },
-                                    modifier = Modifier.size(38.dp),
+                                    modifier = Modifier.pressBounce().size(38.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (game.packageName in favorites) RemixIcons.FavoriteFill else RemixIcons.FavoriteBorder,

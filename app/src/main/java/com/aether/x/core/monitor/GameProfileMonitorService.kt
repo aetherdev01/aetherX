@@ -9,6 +9,7 @@ import com.aether.x.core.kernel.readBattery
 import com.aether.x.core.kernel.KernelConfigStore
 import com.aether.x.core.kernel.ChargeControl
 import com.aether.x.core.kernel.BootApplier
+import com.aether.x.core.kernel.GameTuner
 import com.aether.x.core.kernel.AutoProfileController
 import kotlinx.coroutines.flow.first
 import android.app.ActivityManager
@@ -115,6 +116,7 @@ class GameProfileMonitorService : Service() {
     private var cachedGpuFreqMhz: Float? = null
     private var activeFpsReader: GfxInfoFpsReader? = null
     private var lastFpsWasLow: Boolean? = null
+    private var gameTuner: GameTuner? = null
 
     private var pollLoopStarted = false
 
@@ -295,17 +297,21 @@ class GameProfileMonitorService : Service() {
         val config = kernelConfig.config.value
         if (config.chargeControlActive && readBattery(this)?.plugged == true) chargeWakeLock.acquire(CHARGE_WAKE_MS)
         ChargeControl.tick(applicationContext, executor)
-        boot.bootId?.let { id ->
-            autoProfile.tick(
-                executor, id,
-                suspended = activeProfilePackage != null || config.safeMode || !boot.ready,
-            )
-        }
-
         val foregroundPackage = foregroundAppReader.readForegroundPackage(executor)
         trackGameSession(executor, foregroundPackage)
 
         val profiles = preferences.getGameProfiles()
+        val playing = GameSessionRepository.activeSession?.packageName
+        if (playing == null || !config.autoGame) gameTuner = null
+        boot.bootId?.let { id ->
+            autoProfile.tick(
+                executor, id,
+                // Profil buatan pengguna untuk game itu selalu menang atas penyesuaian otomatis.
+                suspended = activeProfilePackage != null || foregroundPackage in profiles || config.safeMode || !boot.ready,
+                game = gameTuner?.takeIf { foregroundPackage == playing }?.preset,
+            )
+        }
+
         hasConfiguredProfiles = profiles.isNotEmpty()
         if (profiles.isEmpty()) {
             // Perekaman riwayat tetap berjalan walau user belum membuat profil tweak.
@@ -396,6 +402,7 @@ class GameProfileMonitorService : Service() {
             GameSessionRepository.startSession(applicationContext, candidate, gameName)
             activeRecordedGamePackage = candidate
             activeFpsReader = GfxInfoFpsReader(candidate)
+            gameTuner = null
             lastFpsWasLow = null
             lastMetricSampleAtMs = 0L
             cachedGpuLoadPercent = null
@@ -424,6 +431,11 @@ class GameProfileMonitorService : Service() {
                 ?.roundToInt()
         }.getOrNull()
         val temperature = systemStatsProvider.readTemperatureCelsius(this)
+        val config = kernelConfig.config.value
+        if (config.autoGame) {
+            val tuner = gameTuner ?: GameTuner().also { gameTuner = it }
+            tuner.onSample(fps, temperature, config.autoGameHeat)
+        }
         val gpuReadableDirectly = systemStatsProvider.readGpuLoadPercent()
 
         if (now - lastGpuSampleAtMs >= GPU_SAMPLE_INTERVAL_MS) {

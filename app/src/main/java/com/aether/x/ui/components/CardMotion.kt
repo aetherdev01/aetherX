@@ -66,10 +66,7 @@ fun Modifier.pressScale(
         label = "pressScale",
     )
     // Dibaca saat menggambar: kartu tidak recompose di tiap frame.
-    return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
+    return jelly { scale }
 }
 
 @Composable

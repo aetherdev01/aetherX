@@ -1,5 +1,6 @@
 package com.aether.x.ui.membership
 
+import com.aether.x.ui.components.pressBounce
 import com.aether.x.ui.icons.RemixIcons
 import android.os.Build
 import android.widget.Toast
@@ -788,7 +789,7 @@ internal fun DeviceFingerprintCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                TextButton(onClick = { expanded = !expanded }) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.pressBounce()) {
                     Icon(
                         imageVector = if (expanded) RemixIcons.ExpandLess else RemixIcons.ExpandMore,
                         contentDescription = null,

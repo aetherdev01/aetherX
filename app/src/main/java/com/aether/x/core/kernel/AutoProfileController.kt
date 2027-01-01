@@ -6,7 +6,7 @@ import com.aether.x.core.shell.ShellExecutor
 
 /**
  * Mengganti preset CPU/GPU sesuai keadaan. Urutan prioritas: suhu tinggi, baterai rendah,
- * layar mati, lalu mengisi daya. Nilai asal dipasang lagi saat tidak ada aturan yang cocok.
+ * layar mati, lalu mengisi daya. Selama game berjalan, [GameTuner] yang menentukan kecuali baterai rendah. Nilai asal dipasang lagi saat tidak ada aturan yang cocok.
  */
 class AutoProfileController(private val context: Context) {
 
@@ -16,7 +16,7 @@ class AutoProfileController(private val context: Context) {
     private var hot = false
     private var low = false
 
-    suspend fun tick(executor: ShellExecutor, bootId: String, suspended: Boolean) {
+    suspend fun tick(executor: ShellExecutor, bootId: String, suspended: Boolean, game: KernelPreset? = null) {
         val config = store.config.value
         if (config.autoActive != null && config.autoBootId != bootId) {
             // Kernel sudah kembali ke nilai pabrik sejak reboot.
@@ -24,7 +24,11 @@ class AutoProfileController(private val context: Context) {
             return
         }
         if (KernelTrial.active) return
-        val target = if (suspended || !config.autoEnabled) null else desired(config)
+        val target = when {
+            suspended -> null
+            config.autoEnabled -> desired(config, game)
+            else -> game
+        }
         if (target == config.autoActive) return
         if (target == null) release(executor) else switchTo(executor, target, bootId)
     }
@@ -49,7 +53,7 @@ class AutoProfileController(private val context: Context) {
         KernelEngine.write(executor, writes)
     }
 
-    private fun desired(config: KernelConfig): KernelPreset? {
+    private fun desired(config: KernelConfig, game: KernelPreset?): KernelPreset? {
         val battery = readBattery(context)
         if (battery != null) {
             hot = battery.temperatureC >= (if (hot) config.autoHotLimit - 3 else config.autoHotLimit)
@@ -57,8 +61,10 @@ class AutoProfileController(private val context: Context) {
         }
         val screenOn = context.getSystemService(PowerManager::class.java)?.isInteractive != false
         return when {
-            hot && config.autoHot != null -> config.autoHot
+            // Batas suhu saat bermain sudah diurus GameTuner dengan batasnya sendiri.
+            game == null && hot && config.autoHot != null -> config.autoHot
             low && config.autoLow != null -> config.autoLow
+            game != null -> game
             !screenOn && config.autoScreenOff != null -> config.autoScreenOff
             battery?.plugged == true -> config.autoCharging
             else -> null

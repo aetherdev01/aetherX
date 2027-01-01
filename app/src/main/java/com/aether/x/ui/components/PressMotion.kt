@@ -3,13 +3,9 @@ package com.aether.x.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -26,9 +22,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
@@ -94,28 +87,10 @@ private class PressNode(
     }
 }
 
-/** Pantulan tekan untuk tombol Material yang tidak memakai indikasi aplikasi. */
+/** Tombol membesar sedikit, bercahaya di bawah jari, dan bisa ditarik kenyal selama ditahan. */
 @Composable
-fun Modifier.pressBounce(pressedScale: Float = 0.95f): Modifier {
-    if (LocalReduceMotionEnabled.current) return this
-    var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        if (pressed) pressedScale else 1f,
-        spring(0.45f, Spring.StiffnessMediumLow),
-        label = "pressBounce",
-    )
-    return graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            pressed = true
-            try {
-                waitForUpOrCancellation(PointerEventPass.Initial)
-            } finally {
-                pressed = false
-            }
-        }
-    }
-}
+fun Modifier.pressBounce(pressedScale: Float = 1.04f, glow: Boolean = true): Modifier =
+    jelly(glow) { press -> 1f + (pressedScale - 1f) * press }
 
 /** Gelombang warna aksen dari sisi kanan (letak sakelar) setiap kali [active] berubah menjadi true. */
 @Composable

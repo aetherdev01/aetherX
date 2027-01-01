@@ -495,7 +495,7 @@ fun LevelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Loca
 /** Tombol muat ulang; ikonnya berputar selama [loading]. */
 @Composable
 fun RefreshButton(loading: Boolean, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = !loading) {
+    IconButton(onClick = onClick, enabled = !loading, modifier = Modifier.pressBounce()) {
         val spin = loading && !LocalReduceMotionEnabled.current
         val angle = if (spin) {
             rememberInfiniteTransition(label = "refresh").animateFloat(

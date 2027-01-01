@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.aether.x.ui.theme.LocalAetherPalette
+import kotlin.math.tanh
 
 /**
  * Sakelar dengan tombol yang memanjang saat ditekan dan saat berpindah sisi. Bisa diketuk atau
@@ -50,9 +51,11 @@ fun AetherToggle(
     var dragged by remember { mutableFloatStateOf(0f) }
     val dragSlop = with(LocalDensity.current) { 6.dp.toPx() }
 
+    val dragTravel = with(LocalDensity.current) { 22.dp.toPx() }
+
     val position by animateFloatAsState(
-        if (checked) 1f else 0f,
-        if (reduceMotion) snap() else spring(0.62f, 380f),
+        (if (checked) 1f else 0f) + if (dragging) dragged / dragTravel else 0f,
+        if (reduceMotion) snap() else spring(if (dragging) 0.7f else 0.5f, if (dragging) 1400f else 380f),
         label = "togglePosition",
     )
     val press by animateFloatAsState(
@@ -94,7 +97,7 @@ fun AetherToggle(
         val moving = (4f * position * (1f - position)).coerceIn(0f, 1f)
         val restSize = size.height - inset * 2f
         val thumbWidth = restSize + 6.dp.toPx() * held + 8.dp.toPx() * moving
-        val left = inset + (size.width - inset * 2f - thumbWidth) * position.coerceIn(-0.06f, 1.06f)
+        val left = inset + (size.width - inset * 2f - thumbWidth) * rubberEdge(position)
         // Saat ditahan tombol menjadi tetes kaca yang menonjol melewati jalur.
         drawLiquidThumb(
             center = Offset(left + thumbWidth / 2f, size.height / 2f),
@@ -104,4 +107,10 @@ fun AetherToggle(
             press = press,
         )
     }
+}
+
+/** Di antara dua sisi bergerak bebas; melewati ujung terasa seperti menarik karet. */
+private fun rubberEdge(position: Float): Float {
+    val inside = position.coerceIn(0f, 1f)
+    return inside + 0.14f * tanh((position - inside) * 1.6f)
 }

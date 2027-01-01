@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.pressBounce
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -196,7 +197,7 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
                             "am force-stop $pkg",
                         )
                     }) { Text(t("Terapkan", "Apply")) }
-                    TextButton(enabled = ready && android13, onClick = {
+                    TextButton(modifier = Modifier.pressBounce(), enabled = ready && android13, onClick = {
                         run("Reset", "device_config delete game_overlay $pkg", "cmd game mode standard $pkg", "am force-stop $pkg")
                     }) { Text("Reset") }
                 }
@@ -204,19 +205,19 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
         }
         item {
             HubCard(RemixIcons.RocketLaunch, t("Optimalkan kode game", "Optimize game code"), t("Kompilasi penuh agar buka dan main lebih lancar. Bisa beberapa menit.", "Full compile for smoother loading. May take minutes."), index = 3) {
-                FilledTonalButton(enabled = ready, onClick = { run(t("Kompilasi", "Compile"), "cmd package compile -m speed -f $pkg") }) { Text(t("Jalankan", "Run")) }
+                FilledTonalButton(modifier = Modifier.pressBounce(), enabled = ready, onClick = { run(t("Kompilasi", "Compile"), "cmd package compile -m speed -f $pkg") }) { Text(t("Jalankan", "Run")) }
             }
         }
         item {
             HubCard(RemixIcons.CleaningServices, t("Bersihkan latar belakang", "Clear background apps"), t("Menutup proses latar yang aman ditutup.", "Kills background processes that are safe to kill."), index = 4) {
-                FilledTonalButton(enabled = status.rootGranted && !busy, onClick = { run("RAM", "am kill-all") }) { Text(t("Bersihkan", "Clear")) }
+                FilledTonalButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("RAM", "am kill-all") }) { Text(t("Bersihkan", "Clear")) }
             }
         }
         item {
             HubCard(RemixIcons.NotificationsOff, t("Jangan ganggu", "Do not disturb"), t("Saring notifikasi selama bermain.", "Filter notifications while playing."), index = 5) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd priority") }) { Text(t("Aktifkan", "On")) }
-                    TextButton(enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd off") }) { Text(t("Matikan", "Off")) }
+                    FilledTonalButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd priority") }) { Text(t("Aktifkan", "On")) }
+                    TextButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd off") }) { Text(t("Matikan", "Off")) }
                 }
             }
         }

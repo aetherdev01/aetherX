@@ -1,5 +1,6 @@
 package com.aether.x.ui.monitor
 
+import com.aether.x.ui.components.pressBounce
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -282,7 +283,7 @@ private fun SessionRow(session: GameSession, expanded: Boolean, onToggle: () -> 
                         style = MaterialTheme.typography.labelSmall, color = palette.textMuted, modifier = Modifier.weight(1f),
                     )
                     if (session.endedAtMs != null) {
-                        IconButton(onClick = onDelete) {
+                        IconButton(onClick = onDelete, modifier = Modifier.pressBounce()) {
                             Icon(RemixIcons.Delete, str(R.string.game_monitor_hapus_rekaman, session.gameName), tint = palette.danger)
                         }
                     }

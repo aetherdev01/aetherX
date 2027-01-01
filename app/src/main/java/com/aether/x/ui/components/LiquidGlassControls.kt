@@ -52,11 +52,6 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.Capsule
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.tanh
 
 /** Shared Backdrop recorded from the AetherX aurora background. */
 val LocalAetherLiquidBackdrop = androidx.compose.runtime.staticCompositionLocalOf<Backdrop?> { null }
@@ -177,6 +172,7 @@ private fun LiquidActionButton(
 
     Row(
         modifier
+            .then(if (enabled && isInteractive) Modifier.pressBounce(glow = false) else Modifier)
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { Capsule() },
@@ -188,23 +184,6 @@ private fun LiquidActionButton(
                     // Lens remains active even when the glass tint is set to Clear.
                     lens(8f.dp.toPx(), 12f.dp.toPx(), chromaticAberration = true)
                 },
-                layerBlock = if (isInteractive) {
-                    {
-                        val width = size.width
-                        val height = size.height
-                        val progress = interactiveHighlight.pressProgress
-                        val scale = lerp(1f, 1f + 4f.dp.toPx() / size.height, progress)
-                        val maxOffset = size.minDimension
-                        val initialDerivative = 0.05f
-                        val offset = interactiveHighlight.offset
-                        translationX = maxOffset * tanh(initialDerivative * offset.x / maxOffset)
-                        translationY = maxOffset * tanh(initialDerivative * offset.y / maxOffset)
-                        val maxDragScale = 4f.dp.toPx() / size.height
-                        val offsetAngle = atan2(offset.y, offset.x)
-                        scaleX = scale + maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension) * (width / height).fastCoerceIn(0f, 1f)
-                        scaleY = scale + maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension) * (height / width).fastCoerceIn(0f, 1f)
-                    }
-                } else null,
                 onDrawSurface = { drawRect(surfaceColor) },
             )
             .then(if (resolvedBorder != null) Modifier.border(resolvedBorder, Capsule()) else Modifier)

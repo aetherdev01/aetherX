@@ -33,13 +33,16 @@ data class KernelConfig(
     val autoLowLimit: Int = 20,
     val autoScreenOff: KernelPreset? = KernelPreset.BATTERY_SAVER,
     val autoCharging: KernelPreset? = null,
+    /** Preset mengikuti FPS dan suhu selama game berjalan; tidak bergantung pada [autoEnabled]. */
+    val autoGame: Boolean = false,
+    val autoGameHeat: Int = 43,
     /** Keadaan berjalan profil otomatis, disimpan supaya nilai asal tidak hilang bila layanan dimulai ulang. */
     val autoActive: KernelPreset? = null,
     val autoBase: Map<String, String> = emptyMap(),
     val autoBootId: String = "",
 ) {
     val chargeControlActive: Boolean get() = chargeLimitEnabled || chargeHotEnabled || chargeCurrentMa > 0
-    val needsServiceAtBoot: Boolean get() = applyOnBoot || autoEnabled || chargeControlActive
+    val needsServiceAtBoot: Boolean get() = applyOnBoot || autoEnabled || autoGame || chargeControlActive
 }
 
 class KernelConfigStore private constructor(context: Context) {
@@ -93,6 +96,8 @@ class KernelConfigStore private constructor(context: Context) {
         put("autoLowLimit", c.autoLowLimit)
         put("autoScreenOff", c.autoScreenOff?.name.orEmpty())
         put("autoCharging", c.autoCharging?.name.orEmpty())
+        put("autoGame", c.autoGame)
+        put("autoGameHeat", c.autoGameHeat)
         put("autoActive", c.autoActive?.name.orEmpty())
         put("autoBase", JSONObject(c.autoBase))
         put("autoBootId", c.autoBootId)
@@ -127,6 +132,8 @@ class KernelConfigStore private constructor(context: Context) {
             autoLowLimit = o.optInt("autoLowLimit", d.autoLowLimit),
             autoScreenOff = preset("autoScreenOff", d.autoScreenOff),
             autoCharging = preset("autoCharging", d.autoCharging),
+            autoGame = o.optBoolean("autoGame", false),
+            autoGameHeat = o.optInt("autoGameHeat", d.autoGameHeat),
             autoActive = preset("autoActive", null),
             autoBase = map("autoBase"),
             autoBootId = o.optString("autoBootId", ""),

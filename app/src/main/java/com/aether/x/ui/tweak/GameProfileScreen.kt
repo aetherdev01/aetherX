@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.pressBounce
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -353,7 +354,7 @@ private fun GameDetailPane(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconButton(onClick = viewModel::clearSelection) {
+            IconButton(onClick = viewModel::clearSelection, modifier = Modifier.pressBounce()) {
                 Icon(RemixIcons.ArrowBack, stringResource(R.string.game_profile_kembali_ke_daftar_game), tint = palette.textPrimary)
             }
             if (game != null) {
@@ -380,7 +381,7 @@ private fun GameDetailPane(
             if (game != null) {
                 IconButton(
                     onClick = { scope.launch { GameLaunchTracker.launchAndTrack(context, packageName) } },
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(palette.accent),
+                    modifier = Modifier.pressBounce().size(48.dp).clip(CircleShape).background(palette.accent),
                 ) {
                     Icon(RemixIcons.PlayArrow, stringResource(R.string.game_library_mainkan, game.label), tint = palette.onAccent)
                 }
@@ -417,7 +418,7 @@ private fun GameDetailPane(
         TextButton(
             onClick = { viewModel.resetSelectedProfile(activity) },
             enabled = packageName in state.profiles,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(48.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).pressBounce().height(48.dp),
         ) { Text(stringResource(R.string.game_profile_reset_button)) }
     }
 }

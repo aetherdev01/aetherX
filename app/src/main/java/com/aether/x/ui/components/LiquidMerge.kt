@@ -34,6 +34,7 @@ uniform float blend;
 uniform float dp;
 uniform float press;
 uniform float rimAlpha;
+uniform float2 light;
 
 float sdPill(float2 p, float2 c, float2 h) {
     float r = min(h.x, h.y);
@@ -69,8 +70,9 @@ float bendAt(float d, float depth) {
 
 float rimAt(float d, float2 n) {
     float band = clamp(1.0 - abs(d + 0.7 * dp) / (0.8 * dp), 0.0, 1.0);
-    float facing = dot(n, float2(-0.447, -0.894));
-    return band * (0.30 + 0.70 * facing * facing);
+    // Sisi yang menghadap cahaya paling terang; sisi seberangnya memantulkan lebih lemah.
+    float facing = dot(n, light);
+    return band * (0.28 + facing * facing * (facing > 0.0 ? 0.85 : 0.50));
 }
 """
 
@@ -112,11 +114,10 @@ half4 main(float2 coord) {
 """
 
 /**
- * Lapisan depan: kapsul kaca utuh dengan rim dan bayangannya sendiri. Diterapkan pada panel beserta ikonnya, jadi yang dibiaskan dan diperbesar adalah
+ * Lapisan depan: kapsul kaca utuh dengan rim dan bayangannya sendiri. Diterapkan pada panel beserta ikonnya, jadi yang dibiaskan adalah
  * isi yang sebenarnya. Dengan press = 0 hasilnya sama persis dengan masukan.
  */
 internal const val LIQUID_LENS_SHADER = LIQUID_SHAPE + """
-uniform float zoom;
 uniform float lift;
 
 half4 main(float2 coord) {
@@ -131,10 +132,10 @@ half4 main(float2 coord) {
     }
 
     float2 n = pillNormal(p);
-    float bend = bendAt(d, 16.0 * dp) * press;
+    float bend = bendAt(d, 6.0 * dp) * press;
     // Bias vertikal lebih lemah supaya label tidak ikut terpantul di tepi bawah kapsul.
-    float2 src = pillCenter + (p - pillCenter) / mix(1.0, zoom, press) - n * float2(16.0, 7.0) * dp * bend + origin;
-    float2 fringe = n * float2(3.5, 1.5) * dp * bend;
+    float2 src = p - n * float2(9.0, 4.0) * dp * bend + origin;
+    float2 fringe = n * float2(2.0, 0.8) * dp * bend;
     half4 mid = content.eval(src);
     float3 c = float3(content.eval(src - fringe).r, mid.g, content.eval(src + fringe).b);
     float a = float(mid.a);
@@ -143,6 +144,8 @@ half4 main(float2 coord) {
     c += lift * press * a;
     c += bendAt(d, 8.0 * dp) * rimAlpha * 0.25 * press;
     c += (rimAt(d, n) + 0.15) * step(-1.5 * dp, d) * rimAlpha * 1.3 * press;
+    // Kilau pantulan yang berpindah mengikuti kemiringan HP.
+    c += pow(max(dot(n, light), 0.0), 5.0) * bendAt(d, 10.0 * dp) * rimAlpha * 0.9 * press;
     c = clamp(c, 0.0, a);
     return mix(base, half4(half3(c), half(a)), half(cover));
 }
@@ -159,6 +162,8 @@ internal class LiquidMergeFrame(
     val blend: Float,
     val press: Float,
     val rimAlpha: Float,
+    /** Arah datang cahaya, panjang 1. */
+    val light: Offset,
     val density: Float,
 )
 
@@ -174,6 +179,7 @@ private fun RuntimeShader.setFrame(frame: LiquidMergeFrame, origin: Float) {
     setFloatUniform("dp", frame.density)
     setFloatUniform("press", frame.press)
     setFloatUniform("rimAlpha", frame.rimAlpha)
+    setFloatUniform("light", frame.light.x, frame.light.y)
 }
 
 /** [origin] adalah padding yang ditambahkan Backdrop di sekeliling layer-nya. */
@@ -199,11 +205,9 @@ internal fun liquidPanelEffect(
 internal fun liquidLensEffect(
     shader: RuntimeShader,
     frame: LiquidMergeFrame,
-    zoom: Float,
     lift: Float,
 ): RenderEffect {
     shader.setFrame(frame, 0f)
-    shader.setFloatUniform("zoom", zoom)
     shader.setFloatUniform("lift", lift)
     return RenderEffect.createRuntimeShaderEffect(shader, "content")
 }

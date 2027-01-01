@@ -40,12 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -84,30 +86,33 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal val LocalLiquidBottomTabSelectionProgress =
     staticCompositionLocalOf<(Int) -> Float> { { 0f } }
 
+/** Progres tahan 0..1 (boleh sedikit lewat karena kenyal); dibaca di fase layer. */
+private val LocalLiquidBottomTabPress = staticCompositionLocalOf<() -> Float> { { 0f } }
+
 // Ukuran konten dibuat sedikit lebih besar daripada ukuran dasar, tetapi tetap proporsional.
 private const val NAV_TAB_CONTENT_SCALE = 1.10f
 
-// Magnifikasi konten saat kapsul ditekan/ditarik, sama dengan perilaku referensi.
-private const val CAPSULE_MAGNIFY = 1.20f
+// Pembesaran ikon dan label di dalam kapsul selama ditahan.
+private const val HELD_CONTENT_SCALE = 1.14f
 private const val CAPSULE_PRESSED_SCALE = 78f / 56f
 private const val CAPSULE_MAX_STRETCH = 0.10f
 
-// Pembesaran kapsul per sisi saat ditahan. Nilainya tetap (bukan skala) supaya kapsul lebar pada
-// pill dua opsi tidak melebar berlebihan.
-private val CAPSULE_SWELL_X = 9.dp
-private val CAPSULE_SWELL_Y = 10.dp
+// Pembesaran kapsul per sisi saat ditahan. Nol: kapsul tetap di dalam navbar, hanya isinya yang membesar.
+private val CAPSULE_SWELL_X = 0.dp
+private val CAPSULE_SWELL_Y = 0.dp
 
-// Tonjolan panel di belakang kapsul; harus lebih kecil daripada pembesaran kapsul di atas.
-private val BACK_SWELL_X = 7.dp
-private val BACK_SWELL_Y = 5.dp
+// Tonjolan panel di belakang kapsul; tidak boleh lebih besar daripada pembesaran kapsul di atas.
+private val BACK_SWELL_X = 0.dp
+private val BACK_SWELL_Y = 0.dp
 
 // Lebar leher cairan antara kapsul dan panel, serta ruang gambar di luar bar.
 private val MERGE_BLEND = 14.dp
 private val MERGE_MARGIN = 24.dp
 
-// Tarikan panel dan spring balik mengikuti karakteristik source Kyant0.
-private const val PANEL_PULL_DP = 4f
-private const val PANEL_RETURN_DAMPING = 1f
+// Panel ikut tertarik ke arah jari, lalu memantul balik saat dilepas.
+private const val PANEL_PULL_DP = 10f
+private const val PANEL_LIFT_DP = 7f
+private const val PANEL_RETURN_DAMPING = 0.42f
 private const val PANEL_RETURN_STIFFNESS = 300f
 
 // Lompatan berantai untuk perpindahan tab jauh agar animasi tidak melesat tiba-tiba.
@@ -164,9 +169,9 @@ private class CapsuleTravel(private val scope: CoroutineScope) {
 /**
  * Liquid Glass bottom tabs. Urutan lapisan: panel cair, ikon, lalu kapsul paling depan.
  * 1. diam: kapsul buram beraksen di dalam panel;
- * 2. ditahan: kapsul membesar sebagai kaca utuh ([LIQUID_LENS_SHADER]); panel di belakangnya
- *    ikut menonjol dan melebur ([LIQUID_PANEL_SHADER]), terlihat menembus kaca kapsul;
- * 3. dilepas: kapsul menyusut kembali ke dalam panel.
+ * 2. ditahan: kapsul menjadi kaca bening ([LIQUID_LENS_SHADER]) dengan ukuran tetap; ikon dan
+ *    label di dalamnya membesar, dan tepi panel melebur halus dengannya ([LIQUID_PANEL_SHADER]);
+ * 3. dilepas: isi kembali ke ukuran semula.
  *
  * Gesture tetap dikelola satu jalur: tekan untuk membawa kapsul ke tab tujuan, seret untuk
  * mengikuti jari, lalu lepaskan untuk settle ke tab terdekat.
@@ -206,6 +211,8 @@ fun LiquidBottomTabs(
         val tapSlopPx = with(density) { 8.dp.toPx() }
         val tabWidthState = rememberUpdatedState(tabWidth)
         val offsetAnimation = remember { Animatable(0f) }
+        val liftAnimation = remember { Animatable(0f) }
+        val light = rememberLiquidLight()
         val panelOffset by remember(density, constraints.maxWidth) {
             derivedStateOf {
                 val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -239,6 +246,9 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
                     }
+                    animationScope.launch {
+                        liftAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
+                    }
                 },
                 onDragStarted = { position ->
                     val width = tabWidthState.value.coerceAtLeast(1f)
@@ -259,6 +269,9 @@ fun LiquidBottomTabs(
                             0f,
                             spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f),
                         )
+                    }
+                    animationScope.launch {
+                        liftAnimation.animateTo(0f, spring(PANEL_RETURN_DAMPING, PANEL_RETURN_STIFFNESS, 0.5f))
                     }
                     if (changed || isTap) {
                         selectJob?.cancel()
@@ -281,6 +294,7 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
+                    animationScope.launch { liftAnimation.snapTo(liftAnimation.value + dragAmount.y) }
                 },
             )
         }
@@ -333,6 +347,7 @@ fun LiquidBottomTabs(
                 blend = MERGE_BLEND.toPx() * press,
                 press = press,
                 rimAlpha = if (palette.isDark) 0.38f else 0.60f,
+                light = light.value,
                 density = 1.dp.toPx(),
             )
         }
@@ -340,7 +355,11 @@ fun LiquidBottomTabs(
         Box(
             Modifier
                 .requiredSize(maxWidth + MERGE_MARGIN * 2, barHeight + MERGE_MARGIN * 2)
-                .graphicsLayer { translationX = panelOffset }
+                .graphicsLayer {
+                    translationX = panelOffset
+                    val reach = PANEL_LIFT_DP.dp.toPx()
+                    translationY = reach * tanh(liftAnimation.value / (reach * 8f))
+                }
                 .liquidLens(
                     frameOf = frameOf,
                     isPressed = { dampedDragAnimation.pressProgress > 0.001f },
@@ -369,7 +388,10 @@ fun LiquidBottomTabs(
             }
 
             // Satu baris konten saja: lensa membiaskan ikon ini langsung, tanpa salinan.
-            CompositionLocalProvider(LocalLiquidBottomTabSelectionProgress provides selectionProgress) {
+            CompositionLocalProvider(
+                LocalLiquidBottomTabSelectionProgress provides selectionProgress,
+                LocalLiquidBottomTabPress provides { dampedDragAnimation.scaleY.let { (it - 1f) / (CAPSULE_PRESSED_SCALE - 1f) } },
+            ) {
                 Row(
                     Modifier
                         .requiredSize(this@BoxWithConstraints.maxWidth, barHeight)
@@ -394,7 +416,7 @@ private fun Modifier.liquidLens(
     val shader = remember { RuntimeShader(LIQUID_LENS_SHADER) }
     return graphicsLayer {
         renderEffect = if (isPressed() && size.minDimension > 0f) {
-            liquidLensEffect(shader, frameOf(size), CAPSULE_MAGNIFY, lift).asComposeRenderEffect()
+            liquidLensEffect(shader, frameOf(size), lift).asComposeRenderEffect()
         } else {
             null
         }
@@ -504,17 +526,32 @@ fun RowScope.LiquidBottomTab(
     )
 }
 
-/** Crossfade warna dasar tab ke warna aksen mengikuti posisi kapsul pada fase draw. */
+/**
+ * Warna tab berubah ke aksen mengikuti posisi kapsul, dan isinya membesar selama kapsul ditahan
+ * di atasnya. Lapisan warnanya dibuat lewat saveLayer supaya ikon tetap tajam saat membesar.
+ */
 @Composable
 fun Modifier.liquidTabTint(index: Int, to: Color): Modifier {
     val progressOf = LocalLiquidBottomTabSelectionProgress.current
+    val held = LocalLiquidBottomTabPress.current
+    val paint = remember { Paint() }
     return this
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .graphicsLayer {
+            val scale = 1f + (HELD_CONTENT_SCALE - 1f) * held() * progressOf(index)
+            scaleX = scale
+            scaleY = scale
+        }
         .drawWithContent {
-            drawContent()
             val progress = progressOf(index).coerceIn(0f, 1f)
-            if (progress > 0f) {
+            if (progress <= 0f) {
+                drawContent()
+                return@drawWithContent
+            }
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(Rect(Offset.Zero, size), paint)
+                drawContent()
                 drawRect(to.copy(alpha = to.alpha * progress), blendMode = BlendMode.SrcAtop)
+                canvas.restore()
             }
         }
 }

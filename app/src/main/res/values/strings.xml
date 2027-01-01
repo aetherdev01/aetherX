@@ -738,6 +738,10 @@
     <string name="trial_bar_detail">%1$s. Kembali dalam %2$d detik.</string>
     <string name="trial_keep">Pertahankan</string>
     <string name="trial_revert">Kembalikan</string>
+    <string name="auto_game_title">Performa game otomatis</string>
+    <string name="auto_game_desc">Saat bermain, preset CPU dan GPU mengikuti FPS dan suhu: naik kalau FPS turun, turun lagi kalau sudah stabil.</string>
+    <string name="auto_game_heat">Mulai menahan performa di</string>
+    <string name="auto_game_note">Game yang punya profil sendiri tetap memakai profilnya. Nilai asal kembali setelah game ditutup.</string>
     <string name="auto_title">Profil otomatis</string>
     <string name="auto_desc">Ganti preset CPU dan GPU sesuai keadaan HP, lalu kembalikan nilainya setelah selesai.</string>
     <string name="auto_active_now">Aktif sekarang: %1$s</string>
