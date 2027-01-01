@@ -41,7 +41,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.aether.x.ui.components.AetherToggle
+import com.aether.x.ui.components.activationWave
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -446,13 +449,20 @@ private fun TweakRow(tweak: ProfileTweak, checked: Boolean, shape: Shape, onChan
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
+    val source = remember { MutableInteractionSource() }
     val iconTint by animateColorAsState(if (checked) palette.accent else palette.textMuted, label = "tweakIcon")
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(palette.surface)
-            .toggleable(value = checked, role = Role.Switch) {
+            .activationWave(checked)
+            .toggleable(
+                value = checked,
+                interactionSource = source,
+                indication = LocalIndication.current,
+                role = Role.Switch,
+            ) {
                 haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.LongPress)
                 onChange(it)
             }
@@ -465,7 +475,7 @@ private fun TweakRow(tweak: ProfileTweak, checked: Boolean, shape: Shape, onChan
             Text(stringResource(tweak.label), style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
             Text(stringResource(tweak.description), style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
         }
-        Switch(checked = checked, onCheckedChange = null)
+        AetherToggle(checked = checked, onCheckedChange = null, interactionSource = source)
     }
 }
 

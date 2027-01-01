@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.sign
+import kotlin.math.tanh
 
 internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 
@@ -90,6 +91,7 @@ private const val NAV_TAB_CONTENT_SCALE = 1.10f
 // Magnifikasi konten saat kapsul ditekan/ditarik, sama dengan perilaku referensi.
 private const val CAPSULE_MAGNIFY = 1.20f
 private const val CAPSULE_PRESSED_SCALE = 78f / 56f
+private const val CAPSULE_MAX_STRETCH = 0.10f
 
 // Tarikan panel dan spring balik mengikuti karakteristik source Kyant0.
 private const val PANEL_PULL_DP = 4f
@@ -428,12 +430,11 @@ fun LiquidBottomTabs(
                         )
                     },
                     layerBlock = {
-                        // Squash/stretch elastis mengikuti kecepatan kapsul seperti source.
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 10f
-                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                        // Regangan tipis searah gerak, hanya selama ditekan: saat diam kapsul selalu utuh.
+                        val press = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
+                        val stretch = tanh(abs(dampedDragAnimation.velocity) / 8f) * CAPSULE_MAX_STRETCH * press
+                        scaleX = dampedDragAnimation.scaleX * (1f + stretch)
+                        scaleY = dampedDragAnimation.scaleY * (1f - stretch * 0.5f)
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)

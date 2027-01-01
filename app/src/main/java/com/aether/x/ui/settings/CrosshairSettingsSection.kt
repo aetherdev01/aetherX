@@ -1,36 +1,33 @@
 package com.aether.x.ui.settings
 
-import com.aether.x.ui.icons.RemixIcons
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as lazyItems
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,31 +39,45 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import com.aether.x.ui.components.LiquidToggle
+import androidx.compose.ui.viewinterop.AndroidView
 import com.aether.x.R
+import com.aether.x.core.locale.str
+import com.aether.x.core.overlay.CrosshairView
 import com.aether.x.data.CrosshairStyle
-import com.aether.x.ui.components.aetherCardSurface
-import com.aether.x.ui.components.StaticAetherSlider
-import com.aether.x.ui.components.glassPanel
-import com.aether.x.ui.components.DialogWindowDim
-import com.aether.x.ui.theme.AccentBlue
-import com.aether.x.ui.theme.TextSecondary
-import com.aether.x.ui.theme.AccentBlueDim
+import com.aether.x.ui.components.ExpandItem
+import com.aether.x.ui.components.ExpandReveal
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.LocalHapticEnabled
+import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.RollingText
+import com.aether.x.ui.components.SliderItem
+import com.aether.x.ui.components.SwitchItem
+import com.aether.x.ui.components.performIfEnabled
+import com.aether.x.ui.components.pressScale
+import com.aether.x.ui.components.rememberPressScaleInteractionSource
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import com.aether.x.core.locale.str
+
+private const val NUDGE_STEP = 6
 
 private val crosshairColorPalette = listOf(
     0xFFFFFFFFL,
@@ -116,7 +127,6 @@ fun CrosshairSettingsSection(
     offsetX: Int,
     offsetY: Int,
     overlayPermissionGranted: Boolean,
-
     onEnabledChange: (Boolean) -> Unit,
     onRequestOverlayPermission: () -> Unit,
     onStyleChange: (CrosshairStyle) -> Unit,
@@ -126,194 +136,62 @@ fun CrosshairSettingsSection(
     onNudgePosition: (dx: Int, dy: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalAetherPalette.current
     var showColorPicker by remember { mutableStateOf(false) }
-    var showStylePicker by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aetherCardSurface(MaterialTheme.shapes.medium),
-    ) {
-        // Latar Ikon Samark
-        Icon(
-            imageVector = RemixIcons.CenterFocusStrong,
-            contentDescription = null,
-            tint = AccentBlue.copy(alpha = 0.08f),
-            modifier = Modifier
-                .padding(top = 8.dp, start = 8.dp)
-                .size(96.dp),
+    Group(modifier = modifier, enterIndex = 1) {
+        SwitchItem(
+            label = str(R.string.crosshair_card_title),
+            description = str(R.string.crosshair_card_subtitle),
+            checked = enabled,
+            onCheckedChange = { if (it && !overlayPermissionGranted) onRequestOverlayPermission() else onEnabledChange(it) },
+            icon = RemixIcons.CenterFocusStrong,
         )
-
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-            // Header: Judul & Switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        ExpandReveal(!overlayPermissionGranted) {
+            GroupItem(onClick = onRequestOverlayPermission) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(RemixIcons.WarningAmber, contentDescription = null, tint = palette.warning, modifier = Modifier.size(24.dp))
                     Text(
-                        text = stringResource(R.string.crosshair_card_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        str(R.string.crosshair_permission_needed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textPrimary,
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = stringResource(R.string.crosshair_card_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    Icon(RemixIcons.ChevronRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(20.dp))
                 }
-                LiquidToggle(
-                    checked = enabled,
-                    onCheckedChange = { checked ->
-                        if (checked && !overlayPermissionGranted) {
-                            onRequestOverlayPermission()
-                        } else {
-                            onEnabledChange(checked)
-                        }
-                    }
-                )
             }
-
-            if (!overlayPermissionGranted) {
-                Text(
-                    text = stringResource(R.string.crosshair_permission_needed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp),
+        }
+        ExpandReveal(enabled) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                PreviewStage(style, colorArgb, sizeDp, rotationDegrees)
+                ExpandItem(
+                    label = str(R.string.crosshair_settings_gaya_crosshair),
+                    value = str(styleOptions.firstOrNull { it.style == style }?.labelRes ?: R.string.crosshair_style_cross),
+                ) { StyleGrid(style, onStyleChange) }
+                ColorItem(colorArgb, onColorChange, onCustom = { showColorPicker = true })
+                SliderItem(
+                    label = str(R.string.crosshair_size_label),
+                    description = "",
+                    valueText = "$sizeDp px",
+                    value = sizeDp.toFloat().coerceIn(12f, 80f),
+                    range = 12f..80f,
+                    onValueChange = { onSizeChange(it.roundToInt()) },
+                    onValueChangeFinished = {},
                 )
-            }
-
-            if (enabled) {
-                Spacer(modifier = Modifier.height(10.dp))
-
-                val selectedStyleLabel = stringResource(
-                    styleOptions.firstOrNull { it.style == style }?.labelRes ?: R.string.crosshair_style_cross,
+                SliderItem(
+                    label = str(R.string.crosshair_settings_rotasi),
+                    description = "",
+                    valueText = "$rotationDegrees°",
+                    value = rotationDegrees.toFloat().coerceIn(0f, 360f),
+                    range = 0f..360f,
+                    onValueChange = { onRotationChange(it.roundToInt()) },
+                    onValueChangeFinished = {},
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aetherCardSurface(shape = RoundedCornerShape(16.dp))
-                        .clickable { showStylePicker = true }
-                        .padding(horizontal = 11.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .aetherCardSurface(shape = RoundedCornerShape(13.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        StyleIconButtonInner(style = style, color = Color(colorArgb.toInt()))
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(str(R.string.crosshair_settings_gaya_crosshair), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(selectedStyleLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(str(R.string.crosshair_settings_ubah), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aetherCardSurface(shape = RoundedCornerShape(16.dp))
-                        .padding(horizontal = 11.dp, vertical = 9.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(str(R.string.crosshair_settings_warna), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("#%06X".format(colorArgb.toInt() and 0xFFFFFF), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        contentPadding = PaddingValues(vertical = 2.dp),
-                    ) {
-                        lazyItems(crosshairColorPalette, key = { it }) { swatch ->
-                            ColorSwatchLarge(
-                                color = swatch,
-                                selected = swatch == colorArgb,
-                                onClick = { onColorChange(swatch) },
-                                modifier = Modifier.width(42.dp),
-                            )
-                        }
-                        item {
-                            CustomColorSwatch(
-                                currentColorArgb = colorArgb,
-                                isCustomActive = crosshairColorPalette.none { it == colorArgb },
-                                onClick = { showColorPicker = true },
-                                modifier = Modifier.width(48.dp),
-                            )
-                        }
-                    }
-                    Text(str(R.string.crosshair_settings_pilih_warna_siap_pakai_atau), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        CrosshairSliderCard(
-                            title = str(R.string.crosshair_size_label),
-                            valueText = "$sizeDp dp",
-                            value = sizeDp.toFloat(),
-                            range = 12f..80f,
-                            onValueChange = { onSizeChange(it.roundToInt().coerceIn(12, 80)) },
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        CrosshairSliderCard(
-                            title = str(R.string.crosshair_settings_rotasi),
-                            valueText = "$rotationDegrees°",
-                            value = rotationDegrees.toFloat(),
-                            range = 0f..360f,
-                            onValueChange = { onRotationChange(it.roundToInt().coerceIn(0, 360)) },
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aetherCardSurface(shape = RoundedCornerShape(16.dp))
-                        .padding(9.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(str(R.string.crosshair_settings_posisi_crosshair), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("X $offsetX · Y $offsetY", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Box(modifier = Modifier.fillMaxWidth().height(122.dp), contentAlignment = Alignment.Center) {
-                        PositionDPadOnly(
-                            offsetX = offsetX,
-                            offsetY = offsetY,
-                            onNudgePosition = onNudgePosition,
-                            modifier = Modifier.size(122.dp),
-                        )
-                    }
-                    Text(str(R.string.crosshair_settings_tahan_arah_untuk_menggeser_lebih), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                PositionItem(offsetX, offsetY, onNudgePosition)
             }
         }
     }
 
-    // Dialog Pop-up Gaya Crosshair
-    if (showStylePicker) {
-        CrosshairStylePickerDialog(
-            currentStyle = style,
-            onDismiss = { showStylePicker = false },
-            onStyleSelected = { 
-                onStyleChange(it)
-                showStylePicker = false
-            }
-        )
-    }
-
-    // Dialog Color Picker (Asli)
     if (showColorPicker) {
         CrosshairColorPickerDialog(
             initialColorArgb = colorArgb,
@@ -326,132 +204,287 @@ fun CrosshairSettingsSection(
     }
 }
 
-// Dialog Pop-up Mengambang untuk Pilihan Style
+/** Pratinjau memakai view yang sama dengan overlay, jadi ukuran dan bentuknya persis seperti di game. */
 @Composable
-fun CrosshairStylePickerDialog(
-    currentStyle: CrosshairStyle,
-    onDismiss: () -> Unit,
-    onStyleSelected: (CrosshairStyle) -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        DialogWindowDim()
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color.Transparent,
-            modifier = Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(16.dp))
+private fun PreviewStage(style: CrosshairStyle, colorArgb: Long, sizePx: Int, rotation: Int) {
+    val reduceMotion = LocalReduceMotionEnabled.current
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(style, colorArgb) {
+        if (!reduceMotion) {
+            pop.snapTo(0.78f)
+            pop.animateTo(1f, spring(0.4f, Spring.StiffnessMediumLow))
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(168.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF2A3238), Color(0xFF12171A)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            // Lantai berperspektif tipis supaya crosshair terbaca seperti di layar game.
+            val line = Color.White.copy(alpha = 0.07f)
+            val horizon = size.height * 0.5f
+            for (i in -6..6) {
+                drawLine(line, Offset(center.x, horizon), Offset(center.x + i * size.width * 0.28f, size.height), 1.dp.toPx())
+            }
+            for (i in 0..5) {
+                val t = i / 5f
+                val y = horizon + (size.height - horizon) * t * t
+                drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            }
+        }
+        AndroidView(
+            factory = { CrosshairView(it) },
+            update = {
+                it.style = style
+                it.colorArgb = colorArgb
+                it.crosshairSizePx = sizePx.toFloat()
+                it.rotationDegrees = rotation
+            },
+            modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StyleGrid(selected: CrosshairStyle, onSelect: (CrosshairStyle) -> Unit) {
+    val palette = LocalAetherPalette.current
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = 6,
+    ) {
+        styleOptions.forEach { option ->
+            val isSelected = option.style == selected
+            val label = str(option.labelRes)
+            val container by animateColorAsState(if (isSelected) palette.accent else palette.surfaceAlt, label = "styleBg")
+            val ink by animateColorAsState(if (isSelected) palette.onAccent else palette.textPrimary, label = "styleInk")
+            val source = rememberPressScaleInteractionSource()
+            Box(
+                Modifier
+                    .weight(1f)
+                    .aspectRatio(1f)
+                    .pressScale(source, 0.88f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(container)
+                    .selectable(
+                        selected = isSelected,
+                        interactionSource = source,
+                        indication = LocalIndication.current,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(option.style) },
+                    )
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size(28.dp)) { StyleGlyph(option.style, ink) } }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorItem(colorArgb: Long, onSelect: (Long) -> Unit, onCustom: () -> Unit) {
+    val palette = LocalAetherPalette.current
+    val customLabel = str(R.string.crosshair_custom_color_title)
+    val isCustom = crosshairColorPalette.none { it == colorArgb }
+    val rainbow = remember {
+        Brush.sweepGradient((0..360 step 60).map { Color.hsv(it.toFloat() % 360f, 0.85f, 1f) })
+    }
+    GroupItem {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                str(R.string.crosshair_settings_warna),
+                style = MaterialTheme.typography.titleSmall,
+                color = palette.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            RollingText(hex(colorArgb), MaterialTheme.typography.labelLarge, palette.textSecondary)
+        }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = 7,
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            crosshairColorPalette.forEach { swatch ->
+                val color = Color(swatch.toInt())
+                Swatch(Brush.linearGradient(listOf(color, color)), color, swatch == colorArgb, hex(swatch)) { onSelect(swatch) }
+            }
+            Swatch(rainbow, if (isCustom) Color(colorArgb.toInt()) else null, isCustom, customLabel, onCustom)
+            // Pengisi supaya baris terakhir tetap sejajar dengan baris di atasnya.
+            repeat((7 - (crosshairColorPalette.size + 1) % 7) % 7) { Box(Modifier.size(SwatchSize)) }
+        }
+    }
+}
+
+private val SwatchSize = 42.dp
+
+private fun hex(color: Long) = "#%06X".format(color.toInt() and 0xFFFFFF)
+
+/** Warna terpilih mengecil ke dalam cincinnya sendiri. */
+@Composable
+private fun Swatch(ring: Brush, center: Color?, selected: Boolean, label: String, onClick: () -> Unit) {
+    val palette = LocalAetherPalette.current
+    val source = rememberPressScaleInteractionSource()
+    val select by animateFloatAsState(
+        if (selected) 1f else 0f,
+        spring(0.5f, Spring.StiffnessMediumLow),
+        label = "swatch",
+    )
+    Box(
+        Modifier
+            .size(SwatchSize)
+            .pressScale(source, 0.86f)
+            .clip(CircleShape)
+            .selectable(
+                selected = selected,
+                interactionSource = source,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension / 2f - 3.dp.toPx()
+            drawCircle(ring, radius)
+            drawCircle(palette.stroke, radius, style = Stroke(1.dp.toPx()))
+            if (select > 0.01f) {
+                drawCircle(palette.surface, (radius - 3.dp.toPx() * select).coerceAtLeast(0f), style = Stroke(3.dp.toPx() * select))
+                if (center != null) drawCircle(center, (radius - 4.dp.toPx() * select).coerceAtLeast(0f))
+            }
+        }
+        if (select > 0.01f && center != null) {
+            Icon(
+                RemixIcons.Check,
+                contentDescription = null,
+                tint = contrastingCheckTint(center),
+                modifier = Modifier.size(18.dp).graphicsLayer { scaleX = select; scaleY = select; alpha = select.coerceIn(0f, 1f) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PositionItem(offsetX: Int, offsetY: Int, onNudge: (dx: Int, dy: Int) -> Unit) {
+    val palette = LocalAetherPalette.current
+    GroupItem {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(str(R.string.crosshair_settings_posisi_crosshair), style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                RollingText("X $offsetX · Y $offsetY", MaterialTheme.typography.titleMedium, palette.accent)
                 Text(
-                    text = str(R.string.crosshair_settings_pilih_gaya_crosshair),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                    str(R.string.crosshair_settings_tahan_arah_untuk_menggeser_lebih),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary,
                 )
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 76.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 8.dp)
-                ) {
-                    items(styleOptions, key = { it.style.name }) { option ->
-                        StyleIconButton(
-                            style = option.style,
-                            label = stringResource(option.labelRes),
-                            isSelected = option.style == currentStyle,
-                            onClick = { onStyleSelected(option.style) }
-                        )
-                    }
-                }
+            }
+            Box(Modifier.size(156.dp).clip(CircleShape).background(palette.surfaceAlt)) {
+                NudgeButton(0f, str(R.string.crosshair_move_up), Modifier.align(Alignment.TopCenter)) { onNudge(0, -NUDGE_STEP) }
+                NudgeButton(90f, str(R.string.crosshair_move_right), Modifier.align(Alignment.CenterEnd)) { onNudge(NUDGE_STEP, 0) }
+                NudgeButton(180f, str(R.string.crosshair_move_down), Modifier.align(Alignment.BottomCenter)) { onNudge(0, NUDGE_STEP) }
+                NudgeButton(270f, str(R.string.crosshair_move_left), Modifier.align(Alignment.CenterStart)) { onNudge(-NUDGE_STEP, 0) }
+                CenterButton(offsetX == 0 && offsetY == 0, Modifier.align(Alignment.Center)) { onNudge(-offsetX, -offsetY) }
             }
         }
     }
 }
 
+private val NudgeSize: Dp = 50.dp
+
+/** Ketuk untuk satu langkah, tahan untuk terus bergeser. */
 @Composable
-private fun CrosshairSliderCard(
-    title: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aetherCardSurface(shape = RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(valueText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        }
-        StaticAetherSlider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
-            valueRange = range,
-            steps = 0,
-            activeColor = MaterialTheme.colorScheme.primary,
-            inactiveColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(range.start.roundToInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(range.endInclusive.roundToInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun NudgeButton(angle: Float, label: String, modifier: Modifier, onNudge: () -> Unit) {
+    val palette = LocalAetherPalette.current
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled = LocalHapticEnabled.current
+    var held by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(onNudge)
+    val push by animateFloatAsState(if (held) 1f else 0f, spring(0.45f, Spring.StiffnessMedium), label = "nudge")
+    val tint by animateColorAsState(if (held) palette.accent else palette.textPrimary, label = "nudgeTint")
+    LaunchedEffect(held) {
+        if (!held) return@LaunchedEffect
+        haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.TextHandleMove)
+        delay(350)
+        while (true) {
+            latest()
+            delay(80)
         }
     }
-}
-
-@Composable
-private fun StyleIconButton(
-    style: CrosshairStyle,
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(82.dp)
-            .aetherCardSurface(shape = MaterialTheme.shapes.medium)
-            .border(
-                width = if (isSelected) 1.5.dp else 0.dp,
-                color = if (isSelected) AccentBlue else Color.Transparent,
-                shape = MaterialTheme.shapes.medium,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 3.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+    Box(
+        modifier
+            .size(NudgeSize)
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+                onClick { latest(); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    latest()
+                    held = true
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        held = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.size(28.dp)) {
-            StyleIconButtonInner(
-                style = style,
-                color = if (isSelected) AccentBlue else TextSecondary,
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        Icon(
+            RemixIcons.ExpandLess,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(28.dp).graphicsLayer {
+                rotationZ = angle
+                val scale = 1f + 0.25f * push
+                scaleX = scale
+                scaleY = scale
+            },
         )
     }
 }
 
-// Logika Canvas dipisah agar bisa digunakan ulang untuk preview kecil di bar utama
 @Composable
-private fun StyleIconButtonInner(style: CrosshairStyle, color: Color) {
+private fun CenterButton(centered: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalAetherPalette.current
+    val source = rememberPressScaleInteractionSource()
+    val container by animateColorAsState(if (centered) palette.surface else palette.accent, label = "centerBg")
+    val tint by animateColorAsState(if (centered) palette.textMuted else palette.onAccent, label = "centerTint")
+    Box(
+        modifier
+            .size(48.dp)
+            .pressScale(source, 0.86f)
+            .clip(CircleShape)
+            .background(container)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = !centered,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(RemixIcons.CenterFocusStrong, str(R.string.crosshair_move_center), tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun StyleGlyph(style: CrosshairStyle, color: Color) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val cx = size.width / 2f
         val cy = size.height / 2f
         val r = size.minDimension / 2.6f
-        val thickness = 2.2f
+        val thickness = 2.dp.toPx()
 
         when (style) {
             CrosshairStyle.CROSS -> {
@@ -578,277 +611,6 @@ private fun StyleIconButtonInner(style: CrosshairStyle, color: Color) {
 /**
  * Komponen D-Pad murni (tanpa ring rotasi) agar UI lebih terfokus
  */
-@Composable
-private fun PositionDPadOnly(
-    offsetX: Int,
-    offsetY: Int,
-    onNudgePosition: (dx: Int, dy: Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val nudgeStep = 6
-    val ringColor = AccentBlueDim.copy(alpha = 0.5f)
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Lingkaran tipis latar D-Pad
-        Canvas(modifier = Modifier.size(130.dp)) {
-            val strokeWidth = 1.dp.toPx()
-            drawCircle(
-                color = ringColor,
-                radius = size.minDimension / 2f,
-                style = Stroke(strokeWidth)
-            )
-        }
-
-        DPadTriangle(
-            direction = DPadDirection.UP,
-            onNudge = { onNudgePosition(0, -nudgeStep) },
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
-        )
-        DPadTriangle(
-            direction = DPadDirection.DOWN,
-            onNudge = { onNudgePosition(0, nudgeStep) },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-        )
-        DPadTriangle(
-            direction = DPadDirection.LEFT,
-            onNudge = { onNudgePosition(-nudgeStep, 0) },
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-        )
-        DPadTriangle(
-            direction = DPadDirection.RIGHT,
-            onNudge = { onNudgePosition(nudgeStep, 0) },
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
-        )
-
-        // Label Koordinat X Y di tengah
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(text = "X: $offsetX", style = MaterialTheme.typography.labelSmall, color = AccentBlue)
-            Text(text = "Y: $offsetY", style = MaterialTheme.typography.labelSmall, color = AccentBlue)
-        }
-    }
-}
-
-private enum class DPadDirection { UP, DOWN, LEFT, RIGHT }
-
-@Composable
-private fun DPadTriangle(
-    direction: DPadDirection,
-    onNudge: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isHeld by remember { mutableStateOf(false) }
-    val latestOnNudge by rememberUpdatedState(onNudge)
-
-    LaunchedEffect(isHeld) {
-        if (!isHeld) return@LaunchedEffect
-        latestOnNudge()
-        delay(350)
-        while (isHeld) {
-            latestOnNudge()
-            delay(80)
-        }
-    }
-
-    val triangleRotation = when (direction) {
-        DPadDirection.UP -> 0f
-        DPadDirection.RIGHT -> 90f
-        DPadDirection.DOWN -> 180f
-        DPadDirection.LEFT -> 270f
-    }
-
-    val heldColor = AccentBlue
-    val idleColor = TextSecondary
-    Box(
-        modifier = modifier
-            .size(36.dp)
-            .pointerInput(direction) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitFirstDown(requireUnconsumed = false)
-                        isHeld = true
-                        waitForUpOrCancellation()
-                        isHeld = false
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(
-            modifier = Modifier
-                .size(16.dp)
-                .rotate(triangleRotation),
-        ) {
-            val path = Path().apply {
-                moveTo(size.width / 2f, 0f)
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(path, color = if (isHeld) heldColor else idleColor)
-        }
-    }
-}
-
-@Composable
-private fun VerticalAccentSlider(
-    label: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = TextSecondary,
-        )
-        Text(
-            text = valueText,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = AccentBlue,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .width(40.dp)
-                .pointerInput(range) {
-                    detectDragGestures { change, _ ->
-                        change.consume()
-                        val newFraction = (1f - (change.position.y / size.height)).coerceIn(0f, 1f)
-                        onValueChange(range.start + newFraction * (range.endInclusive - range.start))
-                    }
-                },
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxHeight()
-                    .width(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color.Black.copy(alpha = 0.3f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .fillMaxHeight(fraction)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(AccentBlue),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = (fraction * 120).dp.coerceAtMost(116.dp)) 
-                        .size(width = 20.dp, height = 10.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(AccentBlue),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColorSwatchLarge(
-    color: Long,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(color.toInt()))
-            .border(
-                width = if (selected) 2.dp else 0.dp,
-                color = if (selected) AccentBlue else Color.Transparent,
-                shape = RoundedCornerShape(12.dp),
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Icon(
-                imageVector = RemixIcons.Check,
-                contentDescription = null,
-                tint = contrastingCheckTint(Color(color.toInt())),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CustomColorSwatch(
-    currentColorArgb: Long,
-    isCustomActive: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val rainbowBrush = remember {
-        Brush.sweepGradient(
-            listOf(
-                Color(0xFFFF3B30), Color(0xFFFFD60A), Color(0xFF34C759),
-                Color(0xFF2F6FED), Color(0xFFAF52DE), Color(0xFFFF3B30),
-            ),
-        )
-    }
-    Box(
-        modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(rainbowBrush)
-            .border(
-                width = if (isCustomActive) 2.dp else 0.dp,
-                color = if (isCustomActive) AccentBlue else Color.Transparent,
-                shape = RoundedCornerShape(12.dp),
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isCustomActive) Color(currentColorArgb.toInt()) else Color.Black.copy(alpha = 0.45f),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!isCustomActive) {
-                Text(
-                    text = "+",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else {
-                Icon(
-                    imageVector = RemixIcons.Check,
-                    contentDescription = null,
-                    tint = contrastingCheckTint(Color(currentColorArgb.toInt())),
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-    }
-}
 
 private fun contrastingCheckTint(background: Color): Color {
     val luminance = 0.299f * background.red + 0.587f * background.green + 0.114f * background.blue

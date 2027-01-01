@@ -4,21 +4,25 @@
  */
 package com.aether.x.ui.components
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+
+private const val RELEASE_TIMEOUT_MS = 700L
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -35,6 +39,12 @@ class DampedDragAnimation(
     private val onDragCancelled: DampedDragAnimation.() -> Unit = {},
 ) {
     private var yielded = false
+
+    /** Jari masih menempel; pelepasan dari animasi lain tidak boleh mengempiskan kapsul. */
+    private var held = false
+
+    /** Naik tiap tekanan baru, supaya pelepasan lama yang masih menunggu tidak memotongnya. */
+    private var pressId = 0
     private var locked = true
     private var travelX = 0f
     private var travelY = 0f
@@ -67,9 +77,19 @@ class DampedDragAnimation(
     val velocity: Float get() = velocityAnimation.value
 
     val modifier: Modifier = Modifier.pointerInput(Unit) {
+        try {
+            trackDrag()
+        } finally {
+            // Gesture terputus (layar berganti, rotasi): kapsul tetap harus kembali ke bentuk semula.
+            if (held) letGo()
+        }
+    }
+
+    private suspend fun PointerInputScope.trackDrag() {
         inspectDragGestures(
             onDragStart = { down ->
                 yielded = false
+                held = true
                 locked = !yieldToVerticalScroll
                 travelX = 0f
                 travelY = 0f
@@ -79,13 +99,13 @@ class DampedDragAnimation(
             onDragEnd = {
                 if (!yielded) {
                     onDragStopped()
-                    release()
+                    letGo()
                 }
             },
             onDragCancel = {
                 if (!yielded) {
                     if (yieldToVerticalScroll) onDragCancelled() else onDragStopped()
-                    release()
+                    letGo()
                 }
             },
         ) { change, dragAmount ->
@@ -98,7 +118,7 @@ class DampedDragAnimation(
                 if (travelY > slop && travelY > travelX) {
                     yielded = true
                     onDragCancelled()
-                    release()
+                    letGo()
                     return@inspectDragGestures
                 }
                 if (travelX <= slop) return@inspectDragGestures
@@ -109,7 +129,13 @@ class DampedDragAnimation(
         }
     }
 
+    private fun letGo() {
+        held = false
+        release()
+    }
+
     fun press() {
+        pressId++
         velocityTracker.resetTracking()
         animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
@@ -119,15 +145,19 @@ class DampedDragAnimation(
     }
 
     fun release() {
+        val id = pressId
         animationScope.launch {
             awaitFrame()
             if (value != targetValue) {
                 val threshold = (valueRange.endInclusive - valueRange.start) * 0.025f
-                snapshotFlow { valueAnimation.value }
-                    .filter { abs(it - valueAnimation.targetValue) < threshold }
-                    .first()
+                withTimeoutOrNull(RELEASE_TIMEOUT_MS) {
+                    snapshotFlow { valueAnimation.value }
+                        .first { abs(it - valueAnimation.targetValue) < threshold }
+                }
             }
+            if (held || id != pressId) return@launch
             launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
+            launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
             launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
             launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
         }
@@ -137,6 +167,8 @@ class DampedDragAnimation(
         val target = value.coerceIn(valueRange)
         animationScope.launch {
             valueAnimation.animateTo(target, valueAnimationSpec) { updateVelocity() }
+            // Sudah diam. Tanpa ini kecepatan terakhir tertinggal dan kapsul tetap gepeng.
+            velocityAnimation.animateTo(0f, velocityAnimationSpec)
         }
     }
 
@@ -155,7 +187,7 @@ class DampedDragAnimation(
     private fun updateVelocity() {
         val span = valueRange.endInclusive - valueRange.start
         if (span == 0f) return
-        velocityTracker.addPosition(System.currentTimeMillis(), Offset(value, 0f))
+        velocityTracker.addPosition(SystemClock.uptimeMillis(), Offset(value, 0f))
         val targetVelocity = velocityTracker.calculateVelocity().x / span
         animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
     }

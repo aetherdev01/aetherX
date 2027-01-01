@@ -3,7 +3,10 @@ package com.aether.x.ui.settings
 import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,16 +26,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aether.x.R
 import com.aether.x.ui.components.PopupDialog
-import com.aether.x.ui.theme.AccentPurple
+import com.aether.x.ui.theme.AccentBlue
 
 @Composable
 fun CrosshairColorPickerDialog(
@@ -58,7 +63,7 @@ fun CrosshairColorPickerDialog(
     PopupDialog(
         onDismissRequest = onDismiss,
         icon = RemixIcons.Palette,
-        iconTint = AccentPurple,
+        iconTint = AccentBlue,
         title = stringResource(R.string.crosshair_custom_color_title),
         confirmLabel = stringResource(R.string.crosshair_custom_color_apply),
         onConfirm = {
@@ -124,10 +129,7 @@ private fun SaturationValuePanel(
                     onSaturationValueChange(s, v)
                 }
 
-                detectDragGestures(
-                    onDragStart = { offset -> updateFromOffset(offset) },
-                    onDrag = { change, _ -> updateFromOffset(change.position) },
-                )
+                trackTouch(::updateFromOffset)
             },
     ) {
 
@@ -155,21 +157,38 @@ private fun HueSlider(
             Color(android.graphics.Color.HSVToColor(floatArrayOf(deg.toFloat(), 1f, 1f)))
         }
     }
-    Box(
+    Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(28.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(Brush.horizontalGradient(hueColors))
+            .height(36.dp)
             .pointerInput(Unit) {
-                fun updateFromOffset(x: Float) {
-                    val h = (x / size.width).coerceIn(0f, 1f) * 360f
-                    onHueChange(h)
+                trackTouch { offset ->
+                    val inset = size.height / 2f
+                    onHueChange(((offset.x - inset) / (size.width - inset * 2f)).coerceIn(0f, 1f) * 360f)
                 }
-                detectDragGestures(
-                    onDragStart = { offset -> updateFromOffset(offset.x) },
-                    onDrag = { change, _ -> updateFromOffset(change.position.x) },
-                )
             },
-    )
+    ) {
+        val inset = size.height / 2f
+        val track = 24.dp.toPx()
+        drawRoundRect(
+            Brush.horizontalGradient(hueColors, startX = inset, endX = size.width - inset),
+            topLeft = Offset(0f, (size.height - track) / 2f),
+            size = Size(size.width, track),
+            cornerRadius = CornerRadius(track / 2f),
+        )
+        val thumb = Offset(inset + (size.width - inset * 2f) * hue / 360f, center.y)
+        drawCircle(Color.White, 15.dp.toPx(), thumb)
+        drawCircle(Color.hsv(hue.coerceIn(0f, 360f), 1f, 1f), 11.dp.toPx(), thumb)
+    }
+}
+
+/** Ketuk maupun geser langsung memindahkan penunjuk. */
+private suspend fun PointerInputScope.trackTouch(onPosition: (Offset) -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown()
+    down.consume()
+    onPosition(down.position)
+    drag(down.id) { change ->
+        change.consume()
+        onPosition(change.position)
+    }
 }

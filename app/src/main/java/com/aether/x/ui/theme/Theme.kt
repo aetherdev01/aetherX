@@ -17,7 +17,9 @@ import com.aether.x.data.AccentPreset
 import com.aether.x.data.AppFont
 import com.aether.x.data.CardStyle
 import com.aether.x.ui.components.LocalHapticEnabled
+import androidx.compose.foundation.LocalIndication
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.PressIndication
 
 /**
  * v3.6 — gaya visual yang bisa diatur user (Pengaturan -> Tampilan).
@@ -118,6 +120,9 @@ fun AetherXTheme(
             // Ini mencegah teks gelap di tema gelap dan teks terang di tema terang.
             CompositionLocalProvider(
                 LocalContentColor provides palette.textPrimary,
+                LocalIndication provides remember(palette, reduceMotionEnabled) {
+                    PressIndication(palette.textPrimary, animateScale = !reduceMotionEnabled)
+                },
                 content = content,
             )
         }

@@ -10,14 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Compact AetherX slider with a fixed thumb/track and no spring or press animation. */
+/** Judul, nilai, dan [AetherSlider] dalam satu blok. */
 @Composable
 fun TweakSlider(
     label: String,
@@ -33,7 +31,6 @@ fun TweakSlider(
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
     val activeColor = MaterialTheme.colorScheme.primary
-    val inactiveColor = activeColor.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) 0.14f else 0.28f)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -61,14 +58,11 @@ fun TweakSlider(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 3.dp, bottom = 7.dp, end = 8.dp),
         )
-        StaticAetherSlider(
+        AetherSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = range,
             steps = steps,
-            activeColor = activeColor,
-            inactiveColor = inactiveColor,
-            modifier = Modifier.fillMaxWidth(),
             onValueChangeFinished = {
                 haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.LongPress)
                 onValueChangeFinished?.invoke()

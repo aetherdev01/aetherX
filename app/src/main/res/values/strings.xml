@@ -2,18 +2,18 @@
 <resources>
     <!-- Bahasa Indonesia (default). Keep resource names in sync with values-en/strings.xml. -->
     <string name="app_name">AetherX</string>
-    <string name="setup_method_root_desc">AetherX memerlukan persetujuan superuser untuk menjalankan kontrol sistem yang didukung. Permintaan akan muncul dari pengelola root seperti Magisk, KernelSU, atau APatch. Periksa permintaan sebelum menyetujuinya.</string>
+    <string name="setup_method_root_desc">Setujui permintaan dari Magisk, KernelSU, atau APatch.</string>
     <string name="setup_status_granted">Aktif</string>
     <string name="setup_status_checking">Memeriksa…</string>
     <string name="setup_battery_optimization_title">Izinkan aktivitas latar belakang</string>
-    <string name="setup_battery_optimization_desc">Pada beberapa perangkat, penghemat baterai dapat menghentikan proses AetherX saat aplikasi tidak terlihat. Pengecualian ini bersifat opsional, tetapi dapat membantu layanan root dan pemantauan tetap berjalan lebih konsisten. Kamu bisa mengubahnya kembali kapan saja dari pengaturan sistem.</string>
+    <string name="setup_battery_optimization_desc">Supaya layanan AetherX tidak dihentikan penghemat baterai.</string>
     <string name="setup_page_access_title">Akses Root</string>
     <string name="setup_method_write_settings">Ubah pengaturan sistem</string>
-    <string name="setup_method_write_settings_desc">Memberi izin Android untuk menulis pengaturan tertentu yang didukung AetherX. Izin ini bukan pengganti Root dan tidak dengan sendirinya menjalankan tweak.</string>
+    <string name="setup_method_write_settings_desc">Untuk setelan layar, seperti refresh rate dan rotasi.</string>
     <string name="setup_method_overlay">Tampil di atas aplikasi lain</string>
-    <string name="setup_method_overlay_desc">Mengizinkan crosshair dan monitor mengambang muncul di atas game atau aplikasi lain ketika fiturnya diaktifkan.</string>
+    <string name="setup_method_overlay_desc">Menampilkan crosshair dan monitor di atas game.</string>
     <string name="setup_method_notifications">Notifikasi</string>
-    <string name="setup_method_notifications_desc">Mengizinkan Android menampilkan pemberitahuan dan status layanan AetherX. Ketersediaan izin ini mengikuti versi Android pada perangkat.</string>
+    <string name="setup_method_notifications_desc">Menampilkan status layanan AetherX.</string>
     <string name="nav_dashboard">Dasbor</string>
     <string name="dashboard_order_done">Selesai</string>
     <string name="whatsnew_title">Apa yang Baru di v%1$s</string>
@@ -281,7 +281,7 @@
     <string name="about_link_youtube_url">https://youtube.com/@aetherdevofficial?si=JrYQSWzKgoKRSydR</string>
     <string name="crosshair_card_title">Crosshair</string>
     <string name="crosshair_card_subtitle">Titik referensi di layar untuk membantu menyelaraskan pandangan</string>
-    <string name="crosshair_permission_needed">Memerlukan izin "Tampilkan di atas aplikasi lain". Ketuk sakelar di atas untuk membuka pengaturan izin.</string>
+    <string name="crosshair_permission_needed">Butuh izin tampil di atas aplikasi lain. Ketuk untuk membukanya.</string>
     <string name="crosshair_style_plus">Silang +</string>
     <string name="crosshair_style_bullet">Bulat</string>
     <string name="crosshair_style_circle_plus">Lingkaran plus</string>
@@ -329,13 +329,10 @@
     <string name="appearance_settings_tipis">Tipis</string>
     <string name="appearance_settings_pekat">Pekat</string>
     <string name="crosshair_settings_gaya_crosshair">Gaya crosshair</string>
-    <string name="crosshair_settings_ubah">Ubah</string>
     <string name="crosshair_settings_warna">Warna</string>
-    <string name="crosshair_settings_pilih_warna_siap_pakai_atau">Pilih warna yang tersedia atau buka pemilih warna bebas.</string>
     <string name="crosshair_settings_rotasi">Rotasi</string>
     <string name="crosshair_settings_posisi_crosshair">Posisi crosshair</string>
     <string name="crosshair_settings_tahan_arah_untuk_menggeser_lebih">Tahan arah untuk menggeser lebih cepat.</string>
-    <string name="crosshair_settings_pilih_gaya_crosshair">Pilih gaya crosshair</string>
     <string name="settings_atur_tampilan_kontrol_game_interaksi">Atur tampilan, kontrol game, interaksi, dan pembaruan AetherX.</string>
     <string name="settings_kontrol_overlay">KONTROL &amp; OVERLAY</string>
     <string name="settings_gerakan_ui_haptik">Gerakan UI &amp; Haptik</string>
@@ -844,4 +841,38 @@
     <string name="flash_changelog">Yang berubah</string>
     <string name="flash_log_lines">Log · %1$d baris</string>
     <string name="flash_jump_latest">Ke baris terbaru</string>
+    <string name="crosshair_move_up">Geser ke atas</string>
+    <string name="crosshair_move_down">Geser ke bawah</string>
+    <string name="crosshair_move_left">Geser ke kiri</string>
+    <string name="crosshair_move_right">Geser ke kanan</string>
+    <string name="crosshair_move_center">Kembalikan ke tengah</string>
+    <string name="setup_welcome_title">Selamat datang di AetherX</string>
+    <string name="setup_welcome_subtitle">Atur performa, profil game, dan kernel dari satu tempat. Siapkan dulu beberapa izin.</string>
+    <string name="setup_root_title">Akses root</string>
+    <string name="setup_root_subtitle">Dibutuhkan untuk tweak sistem dan kernel.</string>
+    <string name="setup_support_subtitle">Untuk crosshair, monitor mengambang, dan notifikasi.</string>
+    <string name="setup_finish_title">Hampir selesai</string>
+    <string name="setup_finish_subtitle">Dua pilihan ini boleh dilewati.</string>
+    <string name="setup_start">Mulai</string>
+    <string name="setup_next">Lanjut</string>
+    <string name="setup_skip">Lewati dulu</string>
+    <string name="setup_skip_root">Lanjut tanpa root</string>
+    <string name="tweak_animation_speed">Kecepatan animasi</string>
+    <string name="tweak_animation_speed_desc">Percepat animasi buka, tutup, dan pindah aplikasi di seluruh sistem.</string>
+    <string name="tweak_animation_default">Asli</string>
+    <string name="tweak_animation_off">Mati</string>
+    <string name="tweak_section_smooth">Kelancaran (Root)</string>
+    <string name="tweak_section_network">Jaringan &amp; Baterai (Root)</string>
+    <string name="tweak_app_boost">Dorong aplikasi depan</string>
+    <string name="tweak_app_boost_desc">Aplikasi yang sedang dibuka lebih cepat mendapat clock CPU tinggi. Sedikit lebih boros baterai.</string>
+    <string name="tweak_background_cores">Latar di core hemat</string>
+    <string name="tweak_background_cores_desc">Aplikasi latar hanya memakai core hemat daya, sehingga core cepat tersedia untuk game.</string>
+    <string name="tweak_light_storage">Penyimpanan ringan</string>
+    <string name="tweak_light_storage_desc">Matikan pencatatan statistik I/O di kernel untuk mengurangi beban kecil pada CPU.</string>
+    <string name="tweak_phantom">Jangan hentikan proses latar</string>
+    <string name="tweak_phantom_desc">Matikan pembatas 32 proses Android 12 ke atas, yang sering menutup Termux dan terminal lain.</string>
+    <string name="tweak_network">Koneksi lebih responsif</string>
+    <string name="tweak_network_desc">Koneksi yang sempat diam langsung kembali ke kecepatan penuh, dan koneksi baru dibuka lebih cepat.</string>
+    <string name="tweak_wifi_scan">Hentikan pemindaian latar</string>
+    <string name="tweak_wifi_scan_desc">Wi-Fi dan Bluetooth tidak lagi memindai saat dimatikan. Lokasi di dalam ruangan bisa kurang akurat.</string>
 </resources>

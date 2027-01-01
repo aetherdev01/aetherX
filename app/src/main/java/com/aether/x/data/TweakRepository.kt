@@ -11,6 +11,23 @@ enum class CpuGovernor(val sysfsName: String?) {
     UNIVERSAL(null),
 }
 
+/** Kecepatan animasi sistem; [scale] null berarti setelan asli perangkat. */
+enum class AnimationSpeed(val scale: String?) { DEFAULT(null), FAST("0.5"), FASTER("0.25"), OFF("0") }
+
+/**
+ * Tweak sakelar sederhana. Yang aktif disimpan sebagai daftar [id], jadi menambah tweak cukup di
+ * sini, di [TweakRepository.applyExtra], dan di daftar tampilannya.
+ * [volatile] = nilainya hilang saat HP dimulai ulang, jadi perlu dipasang lagi.
+ */
+enum class ExtraTweak(val id: String, val volatile: Boolean) {
+    APP_BOOST("app_boost", true),
+    BACKGROUND_CORES("background_cores", true),
+    NETWORK("network", true),
+    LIGHT_STORAGE("light_storage", true),
+    WIFI_SCAN("wifi_scan", false),
+    PHANTOM_PROCESS("phantom_process", false),
+}
+
 /**
  * Mesin tweak root.
  *
@@ -211,6 +228,81 @@ class TweakRepository {
             },
         )
 
+    suspend fun applyAnimationSpeed(executor: ShellExecutor, speed: AnimationSpeed): ShellResult =
+        executor.runTweak(
+            ANIMATION_KEYS.joinToString("\n") { key ->
+                if (speed.scale != null) "sput global $key ${speed.scale}" else settingBack("global", key)
+            },
+        )
+
+    suspend fun applyExtra(executor: ShellExecutor, tweak: ExtraTweak, enabled: Boolean): ShellResult =
+        executor.runTweak(if (enabled) extraOn(tweak) else extraOff(tweak))
+
+    private fun extraOn(tweak: ExtraTweak): String = when (tweak) {
+        ExtraTweak.APP_BOOST ->
+            """
+            n=/dev/cpuctl/top-app/cpu.uclamp.min; [ -e ${'$'}n ] && put ${'$'}n 20.00
+            n=/dev/stune/top-app/schedtune.boost; [ -e ${'$'}n ] && put ${'$'}n 10
+            """
+        // Kelompok core pertama adalah core hemat daya. Kalau hanya ada satu kelompok, tidak ada yang bisa dipisah.
+        ExtraTweak.BACKGROUND_CORES ->
+            """
+            set -- /sys/devices/system/cpu/cpufreq/policy*
+            little="${'$'}(cat /sys/devices/system/cpu/cpufreq/policy0/related_cpus 2>/dev/null)"
+            first="${'$'}{little%% *}"; last="${'$'}{little##* }"
+            if [ ${'$'}# -ge 2 ] && [ -n "${'$'}first" ] && [ "${'$'}first" != "${'$'}last" ]; then
+              for n in $BACKGROUND_CPUS; do [ -e "${'$'}n" ] && put "${'$'}n" "${'$'}first-${'$'}last"; done
+            fi
+            """
+        ExtraTweak.NETWORK ->
+            """
+            n=/proc/sys/net/ipv4/tcp_slow_start_after_idle; [ -e ${'$'}n ] && put ${'$'}n 0
+            n=/proc/sys/net/ipv4/tcp_fastopen; [ -e ${'$'}n ] && put ${'$'}n 3
+            n=/proc/sys/net/ipv4/tcp_mtu_probing; [ -e ${'$'}n ] && put ${'$'}n 1
+            """
+        ExtraTweak.LIGHT_STORAGE ->
+            """
+            for q in $BLOCK_QUEUES; do
+              [ -e "${'$'}q/iostats" ] && put "${'$'}q/iostats" 0
+              [ -e "${'$'}q/add_random" ] && put "${'$'}q/add_random" 0
+            done
+            """
+        ExtraTweak.WIFI_SCAN -> "sput global wifi_scan_always_enabled 0\nsput global ble_scan_always_enabled 0"
+        ExtraTweak.PHANTOM_PROCESS ->
+            """
+            sput global settings_enable_monitor_phantom_procs false
+            device_config put activity_manager max_phantom_processes 2147483647 >/dev/null 2>&1
+            if [ "${'$'}(device_config get activity_manager max_phantom_processes 2>/dev/null)" = 2147483647 ]; then good; else bad; fi
+            """
+    }
+
+    private fun extraOff(tweak: ExtraTweak): String = when (tweak) {
+        ExtraTweak.APP_BOOST -> "back /dev/cpuctl/top-app/cpu.uclamp.min\nback /dev/stune/top-app/schedtune.boost"
+        ExtraTweak.BACKGROUND_CORES -> "for n in $BACKGROUND_CPUS; do back \"\$n\"; done"
+        ExtraTweak.NETWORK ->
+            "for n in tcp_slow_start_after_idle tcp_fastopen tcp_mtu_probing; do back /proc/sys/net/ipv4/\$n; done"
+        ExtraTweak.LIGHT_STORAGE ->
+            "for q in $BLOCK_QUEUES; do back \"\$q/iostats\"; back \"\$q/add_random\"; done"
+        ExtraTweak.WIFI_SCAN ->
+            settingBack("global", "wifi_scan_always_enabled") + "\n" + settingBack("global", "ble_scan_always_enabled")
+        // Batas proses hanya dihapus kalau nilainya memang dari sini.
+        ExtraTweak.PHANTOM_PROCESS ->
+            settingBack("global", "settings_enable_monitor_phantom_procs") + """
+
+            if [ "${'$'}(device_config get activity_manager max_phantom_processes 2>/dev/null)" = 2147483647 ]; then
+              device_config delete activity_manager max_phantom_processes >/dev/null 2>&1
+            fi
+            """
+    }
+
+    /** Pulihkan setelan hanya kalau pernah diubah dari sini; setelan milik pengguna tidak disentuh. */
+    private fun settingBack(namespace: String, key: String) =
+        "if sknown $namespace $key; then sback $namespace $key null; else nothing; fi"
+
+    suspend fun resetExtras(executor: ShellExecutor): List<ShellResult> =
+        ExtraTweak.entries.map { applyExtra(executor, it, enabled = false) } +
+            applyAnimationSpeed(executor, AnimationSpeed.DEFAULT)
+
     /** Hanya tweak yang aktif di profil yang diterapkan; sisanya tetap mengikuti tweak global. */
     suspend fun applyGameProfile(executor: ShellExecutor, profile: GameProfile): List<ShellResult> = buildList {
         if (profile.cpuPerformanceMode) add(applyCpuGovernor(executor, CpuGovernor.PERFORMANCE))
@@ -248,6 +340,7 @@ class TweakRepository {
         addAll(applySavedRootTweaks(executor, saved))
         if (saved.touchBoostEnabled) add(applyTouchBoost(executor, true))
         if (saved.dozeDisabled) add(applyDozeDisable(executor, true))
+        saved.extraTweaks.filter { it.volatile }.forEach { add(applyExtra(executor, it, true)) }
     }
 
     suspend fun readBootId(executor: ShellExecutor): String? =
@@ -256,6 +349,9 @@ class TweakRepository {
     private companion object {
         val PACKAGE_NAME = Regex("[A-Za-z0-9_.]+")
 
+        val ANIMATION_KEYS = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+        const val BACKGROUND_CPUS = "/dev/cpuset/background/cpus /dev/cpuset/system-background/cpus"
+        const val BLOCK_QUEUES = "/sys/block/sd*/queue /sys/block/mmcblk*/queue /sys/block/nvme*/queue"
         const val CPU_GOVERNORS = "/sys/devices/system/cpu/cpufreq/policy*/scaling_governor"
         const val GPU_GOVERNORS =
             "/sys/class/kgsl/kgsl-3d0/devfreq/governor /sys/class/devfreq/*mali*/governor /sys/class/devfreq/*.gpu/governor"

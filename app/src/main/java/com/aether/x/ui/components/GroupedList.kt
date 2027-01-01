@@ -22,6 +22,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +46,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -187,6 +186,7 @@ fun SwitchItem(
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
     val reduceMotion = LocalReduceMotionEnabled.current
+    val source = rememberPressScaleInteractionSource()
     val tint by animateColorAsState(if (checked) palette.accent else palette.textMuted, label = "switchIcon")
     val iconScale by animateFloatAsState(
         if (checked) 1.12f else 1f,
@@ -198,7 +198,13 @@ fun SwitchItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(InnerCorner))
             .background(palette.surface)
-            .toggleable(value = checked, role = Role.Switch) {
+            .activationWave(checked)
+            .toggleable(
+                value = checked,
+                interactionSource = source,
+                indication = LocalIndication.current,
+                role = Role.Switch,
+            ) {
                 haptic.performIfEnabled(hapticEnabled, HapticFeedbackType.LongPress)
                 onCheckedChange(it)
             }
@@ -211,7 +217,7 @@ fun SwitchItem(
             modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
         )
         ItemText(label, description, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
+        AetherToggle(checked = checked, onCheckedChange = null, interactionSource = source)
     }
 }
 
@@ -286,6 +292,7 @@ fun <T> ChoiceChips(
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
+    val reduceMotion = LocalReduceMotionEnabled.current
     FlowRow(
         modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.45f },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -296,15 +303,21 @@ fun <T> ChoiceChips(
             val container by animateColorAsState(if (isSelected) palette.accent else palette.surfaceAlt, label = "chipBg")
             val content by animateColorAsState(if (isSelected) palette.onAccent else palette.textPrimary, label = "chipText")
             val source = rememberPressScaleInteractionSource()
+            val pop by animateFloatAsState(
+                if (isSelected && !reduceMotion) 1.05f else 1f,
+                spring(0.35f, Spring.StiffnessMedium),
+                label = "chipPop",
+            )
             Box(
                 Modifier
+                    .graphicsLayer { scaleX = pop; scaleY = pop }
                     .pressScale(source, 0.92f)
                     .clip(CircleShape)
                     .background(container)
                     .toggleable(
                         value = isSelected,
                         interactionSource = source,
-                        indication = androidx.compose.foundation.LocalIndication.current,
+                        indication = LocalIndication.current,
                         enabled = enabled,
                         role = Role.RadioButton,
                     ) {
@@ -356,9 +369,9 @@ fun SliderItem(
     GroupItem(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             ItemText(label, description, Modifier.weight(1f))
-            Text(valueText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = palette.accent)
+            RollingText(valueText, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), palette.accent)
         }
-        Slider(
+        AetherSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = range,

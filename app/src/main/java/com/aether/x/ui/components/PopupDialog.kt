@@ -190,7 +190,8 @@ fun PopupDialog(
                     modifier = Modifier
                         .sheetItemEnter(4)
                         .fillMaxWidth()
-                        .height(50.dp),
+                        .height(50.dp)
+                        .pressBounce(),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (confirmIsDestructive) AccentRed else MaterialTheme.colorScheme.primary,
@@ -202,7 +203,7 @@ fun PopupDialog(
             }
 
             if (dismissLabel != null) {
-                TextButton(onClick = onDismissRequest) {
+                TextButton(onClick = onDismissRequest, modifier = Modifier.pressBounce()) {
                     Text(text = dismissLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -297,12 +298,12 @@ fun PopupDialogPanel(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (dismissLabel != null) {
-                        TextButton(onClick = onDismissRequest) {
+                        TextButton(onClick = onDismissRequest, modifier = Modifier.pressBounce()) {
                             Text(text = dismissLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     if (confirmLabel != null && onConfirm != null) {
-                        TextButton(onClick = onConfirm) {
+                        TextButton(onClick = onConfirm, modifier = Modifier.pressBounce()) {
                             Text(
                                 text = confirmLabel,
                                 fontWeight = FontWeight.SemiBold,

@@ -95,7 +95,7 @@ fun LiquidToggle(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+    AetherToggle(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
 }
 
 /** Liquid Button adapted from the repository's interactive capsule button. */
@@ -112,7 +112,7 @@ fun LiquidButton(
     content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.Button(
     onClick = onClick,
-    modifier = modifier,
+    modifier = modifier.pressBounce(),
     enabled = enabled,
     colors = colors,
     border = border,

@@ -82,7 +82,8 @@ class BootApplier(context: Context) {
 
     private fun AppPreferences.hasBootTweaks(): Boolean =
         cpuGovernor != CpuGovernor.UNIVERSAL || ramPriorityMode || thermalThrottleOverride || gpuPerformanceMode ||
-            ioSchedulerBoost || vmHeapBoost || touchBoostEnabled || dozeDisabled
+            ioSchedulerBoost || vmHeapBoost || touchBoostEnabled || dozeDisabled ||
+            extraTweaks.any { it.volatile }
 
     companion object {
         /** Dipanggil sebelum restart yang diminta pengguna, supaya tidak dianggap crash. */

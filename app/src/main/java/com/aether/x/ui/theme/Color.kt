@@ -206,4 +206,3 @@ val AccentGreenContainer: Color @Composable @ReadOnlyComposable get() = LocalAet
 val AccentRed: Color @Composable @ReadOnlyComposable get() = LocalAetherPalette.current.danger
 val AccentAmber: Color @Composable @ReadOnlyComposable get() = LocalAetherPalette.current.warning
 val AccentAmberContainer: Color @Composable @ReadOnlyComposable get() = LocalAetherPalette.current.warningContainer
-val AccentPurple: Color @Composable @ReadOnlyComposable get() = LocalAetherPalette.current.accent

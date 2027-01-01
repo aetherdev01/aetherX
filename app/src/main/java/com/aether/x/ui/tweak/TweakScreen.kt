@@ -77,7 +77,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.R
 import com.aether.x.core.locale.str
 import com.aether.x.core.permission.PrivilegeManager
+import androidx.annotation.StringRes
+import com.aether.x.data.AnimationSpeed
 import com.aether.x.data.CpuGovernor
+import com.aether.x.data.ExtraTweak
 import com.aether.x.ui.appmanager.AppManagerScreen
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.ChoiceItem
@@ -466,6 +469,16 @@ fun TweakScreen(
                         onCheckedChange = { viewModel.onGameModeChange(it, activity) },
                         icon = RemixIcons.NotificationsOff,
                     )
+                    val animationLabel = str(R.string.tweak_animation_speed)
+                    ChoiceItem(
+                        label = animationLabel,
+                        description = str(R.string.tweak_animation_speed_desc),
+                        options = AnimationSpeed.entries,
+                        selected = state.animationSpeed,
+                        optionLabel = { animationSpeedLabel(it) },
+                        onSelect = { viewModel.onAnimationSpeedChange(it, animationLabel, activity) },
+                        icon = RemixIcons.PlayArrow,
+                    )
                 }
 
                 if (privilegeStatus.rootGranted) {
@@ -538,6 +551,13 @@ fun TweakScreen(
                             icon = RemixIcons.CleaningServices,
                         )
                     }
+
+                    ExtraTweakGroup(R.string.tweak_section_smooth, PERFORMANCE_EXTRAS, state.extraTweaks, enterIndex = 6) { tweak, on, label ->
+                        viewModel.onExtraTweakChange(tweak, on, label, activity)
+                    }
+                    ExtraTweakGroup(R.string.tweak_section_network, NETWORK_EXTRAS, state.extraTweaks, enterIndex = 7) { tweak, on, label ->
+                        viewModel.onExtraTweakChange(tweak, on, label, activity)
+                    }
                 }
 
                 LiquidOutlinedButton(
@@ -585,11 +605,55 @@ private val TweakUiState.activeTweakCount: Int
     get() = listOf(
         pointerSpeed != 0, touchBoost, forceMaxRefreshRate, rotationLockEnabled, gameModeEnabled,
         cpuGovernor != CpuGovernor.UNIVERSAL, ramPriorityMode, thermalThrottleOverride,
-        gpuPerformanceMode, ioSchedulerBoost, vmHeapBoost, dozeDisabled,
-    ).count { it }
+        gpuPerformanceMode, ioSchedulerBoost, vmHeapBoost, dozeDisabled, animationSpeed != AnimationSpeed.DEFAULT,
+    ).count { it } + extraTweaks.size
 
-private const val TOTAL_TWEAKS = 12
-private const val BASIC_TWEAKS = 5
+private const val BASIC_TWEAKS = 6
+private val TOTAL_TWEAKS = BASIC_TWEAKS + 7 + ExtraTweak.entries.size
+
+private class ExtraRow(val tweak: ExtraTweak, @param:StringRes val label: Int, @param:StringRes val description: Int, val icon: ImageVector)
+
+private val PERFORMANCE_EXTRAS = listOf(
+    ExtraRow(ExtraTweak.APP_BOOST, R.string.tweak_app_boost, R.string.tweak_app_boost_desc, RemixIcons.RocketLaunch),
+    ExtraRow(ExtraTweak.BACKGROUND_CORES, R.string.tweak_background_cores, R.string.tweak_background_cores_desc, RemixIcons.Apps),
+    ExtraRow(ExtraTweak.LIGHT_STORAGE, R.string.tweak_light_storage, R.string.tweak_light_storage_desc, RemixIcons.SdStorage),
+    ExtraRow(ExtraTweak.PHANTOM_PROCESS, R.string.tweak_phantom, R.string.tweak_phantom_desc, RemixIcons.Terminal),
+)
+
+private val NETWORK_EXTRAS = listOf(
+    ExtraRow(ExtraTweak.NETWORK, R.string.tweak_network, R.string.tweak_network_desc, RemixIcons.NetworkCheck),
+    ExtraRow(ExtraTweak.WIFI_SCAN, R.string.tweak_wifi_scan, R.string.tweak_wifi_scan_desc, RemixIcons.BatteryFull),
+)
+
+@Composable
+private fun ExtraTweakGroup(
+    @StringRes title: Int,
+    rows: List<ExtraRow>,
+    active: Set<ExtraTweak>,
+    enterIndex: Int,
+    onChange: (ExtraTweak, Boolean, String) -> Unit,
+) {
+    Group(title = str(title), enterIndex = enterIndex) {
+        rows.forEach { row ->
+            val label = str(row.label)
+            SwitchItem(
+                label = label,
+                description = str(row.description),
+                checked = row.tweak in active,
+                onCheckedChange = { onChange(row.tweak, it, label) },
+                icon = row.icon,
+            )
+        }
+    }
+}
+
+@Composable
+private fun animationSpeedLabel(speed: AnimationSpeed): String = when (speed) {
+    AnimationSpeed.DEFAULT -> str(R.string.tweak_animation_default)
+    AnimationSpeed.FAST -> "0.5x"
+    AnimationSpeed.FASTER -> "0.25x"
+    AnimationSpeed.OFF -> str(R.string.tweak_animation_off)
+}
 
 /** Halaman dengan daftar berkelompok memakai tepi tipis; halaman lain tetap seperti semula. */
 private val GROUPED_ROUTES = setOf(

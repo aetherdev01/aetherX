@@ -38,6 +38,7 @@ import com.aether.x.core.locale.str
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidToggle
+import com.aether.x.ui.components.PageEdge
 import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.components.SectionCard
 import com.aether.x.ui.components.cardEnterAnimation
@@ -81,8 +82,8 @@ fun SettingsScreen(
             .padding(contentPadding.withoutBottom())
             .verticalScroll(rememberScrollState())
             .padding(
-                start = 20.dp,
-                end = 20.dp,
+                start = PageEdge,
+                end = PageEdge,
                 top = 16.dp,
                 bottom = 16.dp + contentPadding.calculateBottomPadding(),
             ),
@@ -127,7 +128,6 @@ fun SettingsScreen(
             onSizeChange = viewModel::setCrosshairSize,
             onRotationChange = viewModel::setCrosshairRotation,
             onNudgePosition = viewModel::nudgeCrosshairPosition,
-            modifier = Modifier.cardEnterAnimation(index = 1),
         )
 
         SettingsGroupLabel(stringResource(R.string.settings_group_performance))

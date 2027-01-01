@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.aether.x.ui.components.AetherToggle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -268,7 +268,7 @@ private fun ModuleRow(
                     Text(str(pending), style = MaterialTheme.typography.labelMedium, color = palette.warning)
                 }
             }
-            Switch(checked = module.enabled, onCheckedChange = onEnabledChange, enabled = !module.pendingRemoval)
+            AetherToggle(checked = module.enabled, onCheckedChange = onEnabledChange, enabled = !module.pendingRemoval)
         }
         ExpandReveal(expanded) {
             Column(Modifier.padding(start = 38.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

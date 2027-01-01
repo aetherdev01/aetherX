@@ -14,7 +14,9 @@ import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.core.shell.ShellExecutor
 import com.aether.x.core.shell.ShellResult
 import com.aether.x.data.AetherXPreferences
+import com.aether.x.data.AnimationSpeed
 import com.aether.x.data.CpuGovernor
+import com.aether.x.data.ExtraTweak
 import com.aether.x.data.DeviceId
 import com.aether.x.data.TweakRepository
 import com.aether.x.data.TweakHistoryRepository
@@ -46,6 +48,8 @@ data class TweakUiState(
     val killBackgroundApps: Boolean = false,
     val vmHeapBoost: Boolean = false,
     val dozeDisabled: Boolean = false,
+    val animationSpeed: AnimationSpeed = AnimationSpeed.DEFAULT,
+    val extraTweaks: Set<ExtraTweak> = emptySet(),
     val message: String? = null,
     val detectedGames: List<DetectedGame> = emptyList(),
     val userId: String? = null,
@@ -91,6 +95,8 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                     killBackgroundApps = saved.killBackgroundApps,
                     vmHeapBoost = saved.vmHeapBoost,
                     dozeDisabled = saved.dozeDisabled,
+                    animationSpeed = saved.animationSpeed,
+                    extraTweaks = saved.extraTweaks,
                 )
             }
         }
@@ -239,6 +245,24 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
         applyAndPersist(activity, str(R.string.tweak_doze_disable, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(dozeDisabled = previous) }) { executor -> repository.applyDozeDisable(executor, checked) }
     }
 
+    fun onAnimationSpeedChange(speed: AnimationSpeed, label: String, activity: Activity? = null) {
+        val previous = _state.value.animationSpeed
+        _state.update { it.copy(animationSpeed = speed) }
+        applyAndPersist(activity, label, revert = { it.copy(animationSpeed = previous) }) { executor ->
+            repository.applyAnimationSpeed(executor, speed)
+        }
+    }
+
+    fun onExtraTweakChange(tweak: ExtraTweak, checked: Boolean, label: String, activity: Activity? = null) {
+        fun Set<ExtraTweak>.with(on: Boolean) = if (on) this + tweak else this - tweak
+        _state.update { it.copy(extraTweaks = it.extraTweaks.with(checked)) }
+        applyAndPersist(
+            activity,
+            "$label → ${str(if (checked) R.string.state_on else R.string.state_off)}",
+            revert = { it.copy(extraTweaks = it.extraTweaks.with(!checked)) },
+        ) { executor -> repository.applyExtra(executor, tweak, checked) }
+    }
+
     fun consumeMessage() {
         _state.update { it.copy(message = null) }
     }
@@ -259,6 +283,7 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                     add(repository.applyGameMode(executor, false))
                     addAll(repository.resetRootTweaksOnly(executor))
                     add(repository.applyDozeDisable(executor, false))
+                    addAll(repository.resetExtras(executor))
                 }.all { it.success }
             }
             history.record(str(R.string.tweak_reset_tweak), str(R.string.tweak_mengembalikan_konfigurasi_utama), resetSucceeded)
@@ -278,6 +303,8 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                     killBackgroundApps = false,
                     vmHeapBoost = false,
                     dozeDisabled = false,
+                    animationSpeed = AnimationSpeed.DEFAULT,
+                    extraTweaks = emptySet(),
                     message = appString(if (resetSucceeded) R.string.tweak_reset_toast else R.string.tweak_reset_partial),
                 )
             }
@@ -321,6 +348,8 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
                 killBackgroundApps = s.killBackgroundApps,
                 vmHeapBoost = s.vmHeapBoost,
                 dozeDisabled = s.dozeDisabled,
+                animationSpeed = s.animationSpeed,
+                extraTweaks = s.extraTweaks,
             )
             maybeShowAd(activity)
         }

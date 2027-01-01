@@ -19,19 +19,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.launch
 
-private const val STAGE_SETUP = 0     // halaman 1: pengaturan izin
+private const val STAGE_SETUP = 0     // langkah persiapan
 private const val STAGE_REVEALED = 1  // onboarding selesai, Dashboard aktif
 
 /**
- * Alur onboarding 2 halaman:
- *  1. [PermissionSetupScreen] — begitu semua pemeriksaan selesai, otomatis pindah ke halaman 2
- *     (tombol bawah juga membawa ke halaman 2 untuk mode terbatas).
- *  2. Dashboard — dibuka langsung setelah pemeriksaan izin selesai.
+ * [PermissionSetupScreen] langkah demi langkah, lalu terangkat ke atas dan membuka Dashboard.
  *
  * Stage disimpan lewat rememberSaveable agar status onboarding aman saat rotasi.
  *
@@ -51,9 +47,9 @@ fun OnboardingFlow(
     var stage by rememberSaveable { mutableIntStateOf(STAGE_SETUP) }
     var setupVisible by remember { mutableStateOf(stage == STAGE_SETUP) }
 
-    // Guard supaya auto-advance dan tap tombol tidak berjalan dua kali.
+    // Guard supaya dua ketukan cepat tidak berjalan dua kali.
     var advancing by remember { mutableIntStateOf(0) }
-    val goToCurtain: () -> Unit = {
+    val finishSetup: () -> Unit = {
         if (stage == STAGE_SETUP && advancing == 0) {
             advancing = 1
             scope.launch {
@@ -80,9 +76,8 @@ fun OnboardingFlow(
             val pageColor = LocalAetherPalette.current.bg
             Box(modifier = Modifier.fillMaxSize().background(pageColor)) {
                 PermissionSetupScreen(
-                    onContinue = goToCurtain,
-                    requireAccessToContinue = true,
-                    onAllComplete = goToCurtain,
+                    onContinue = finishSetup,
+                    stepByStep = true,
                 )
             }
         }

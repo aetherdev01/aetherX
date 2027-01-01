@@ -197,9 +197,8 @@ private fun AetherXRoot(
             )
         }
         composable(AetherXRoutes.PERMISSION_ONBOARDING) {
-            // Halaman 1 = Setup izin, halaman 2 = layer geser-ke-atas (chromatic aberration)
-            // dengan Dashboard di belakangnya. Dashboard dikomposisi di dalam alur ini supaya
-            // tidak ada kedipan saat layer terbuka — jadi tidak perlu navigate ke MAIN lagi.
+            // Dashboard dikomposisi di dalam alur ini supaya tidak ada kedipan saat layar
+            // persiapan terangkat — jadi tidak perlu navigate ke MAIN lagi.
             OnboardingFlow(
                 onSetupDone = {
                     preferences.setOnboardingCompleted(true)
@@ -224,7 +223,7 @@ private fun AetherXRoot(
         composable(AetherXRoutes.MANAGE_ACCESS) {
             PermissionSetupScreen(
                 onContinue = { navController.popBackStack() },
-                requireAccessToContinue = false,
+                stepByStep = false,
             )
         }
     }

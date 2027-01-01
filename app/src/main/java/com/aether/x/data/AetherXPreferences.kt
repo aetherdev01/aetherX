@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -100,6 +101,8 @@ data class AppPreferences(
     val ioSchedulerBoost: Boolean = false,
     val killBackgroundApps: Boolean = false,
     val vmHeapBoost: Boolean = false,
+    val animationSpeed: AnimationSpeed = AnimationSpeed.DEFAULT,
+    val extraTweaks: Set<ExtraTweak> = emptySet(),
     val dozeDisabled: Boolean = false,
     val crosshairEnabled: Boolean = false,
     val crosshairStyle: CrosshairStyle = CrosshairStyle.CROSS,
@@ -173,6 +176,8 @@ class AetherXPreferences(private val context: Context) {
         val IO_SCHEDULER_BOOST = booleanPreferencesKey("io_scheduler_boost")
         val KILL_BACKGROUND_APPS = booleanPreferencesKey("kill_background_apps")
         val VM_HEAP_BOOST = booleanPreferencesKey("vm_heap_boost")
+        val ANIMATION_SPEED = stringPreferencesKey("animation_speed")
+        val EXTRA_TWEAKS = stringSetPreferencesKey("extra_tweaks")
         val DOZE_DISABLED = booleanPreferencesKey("doze_disabled")
 
         val REFRESH_TARGET = floatPreferencesKey("refresh_target_hz")
@@ -256,6 +261,8 @@ class AetherXPreferences(private val context: Context) {
             ioSchedulerBoost = prefs[Keys.IO_SCHEDULER_BOOST] ?: false,
             killBackgroundApps = prefs[Keys.KILL_BACKGROUND_APPS] ?: false,
             vmHeapBoost = prefs[Keys.VM_HEAP_BOOST] ?: false,
+            animationSpeed = AnimationSpeed.entries.firstOrNull { it.name == prefs[Keys.ANIMATION_SPEED] } ?: AnimationSpeed.DEFAULT,
+            extraTweaks = prefs[Keys.EXTRA_TWEAKS].orEmpty().let { ids -> ExtraTweak.entries.filter { it.id in ids }.toSet() },
             dozeDisabled = prefs[Keys.DOZE_DISABLED] ?: false,
             crosshairEnabled = prefs[Keys.CROSSHAIR_ENABLED] ?: false,
             crosshairStyle = prefs[Keys.CROSSHAIR_STYLE]
@@ -366,6 +373,8 @@ class AetherXPreferences(private val context: Context) {
         killBackgroundApps: Boolean = false,
         vmHeapBoost: Boolean = false,
         dozeDisabled: Boolean = false,
+        animationSpeed: AnimationSpeed = AnimationSpeed.DEFAULT,
+        extraTweaks: Set<ExtraTweak> = emptySet(),
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.POINTER_SPEED] = pointerSpeed
@@ -381,6 +390,8 @@ class AetherXPreferences(private val context: Context) {
             prefs[Keys.KILL_BACKGROUND_APPS] = killBackgroundApps
             prefs[Keys.VM_HEAP_BOOST] = vmHeapBoost
             prefs[Keys.DOZE_DISABLED] = dozeDisabled
+            prefs[Keys.ANIMATION_SPEED] = animationSpeed.name
+            prefs[Keys.EXTRA_TWEAKS] = extraTweaks.map { it.id }.toSet()
         }
     }
 
@@ -401,6 +412,8 @@ class AetherXPreferences(private val context: Context) {
             prefs[Keys.KILL_BACKGROUND_APPS] = false
             prefs[Keys.VM_HEAP_BOOST] = false
             prefs[Keys.DOZE_DISABLED] = false
+            prefs.remove(Keys.ANIMATION_SPEED)
+            prefs.remove(Keys.EXTRA_TWEAKS)
         }
     }
 
