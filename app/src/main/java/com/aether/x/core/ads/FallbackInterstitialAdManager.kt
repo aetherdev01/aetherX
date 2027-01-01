@@ -22,9 +22,9 @@ class FallbackInterstitialAdManager(
     override val isReady: Boolean
         get() = adMob.isReady || unity.isReady
 
-    fun initialize(context: Context, activity: Activity) {
+    fun initialize(context: Context) {
         adMob.initialize(context)
-        unity.initialize(activity)
+        unity.initialize(context)
     }
 
     override fun preload() {
@@ -36,8 +36,8 @@ class FallbackInterstitialAdManager(
         when {
             adMob.isReady -> {
                 adMob.show(activity) { result ->
-                    if (result is InterstitialAdResult.Failed && unity.isReady) {
-                        Log.w(TAG, "AdMob gagal ditampilkan, fallback ke Unity: ${result.reason}")
+                    if (result !is InterstitialAdResult.Shown && unity.isReady) {
+                        Log.w(TAG, "AdMob tidak tampil, fallback ke Unity: $result")
                         unity.show(activity, onResult)
                     } else {
                         onResult(result)

@@ -1,5 +1,6 @@
 package com.aether.x.ui.main
 
+import com.aether.x.ui.tweak.KernelTrialBar
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.scaleIn
@@ -286,6 +287,16 @@ fun MainScreen(
             }
         }
     }
+        KernelTrialBar(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            onKept = {
+                (context as? Activity)?.let { activity ->
+                    scope.launch {
+                        AetherXApp.interstitialAdGate.maybeShow(activity, tweakViewModel.state.value.isMembershipActive)
+                    }
+                }
+            },
+        )
     }
 }
 

@@ -74,6 +74,9 @@ internal enum class TweakSubTab(
     ROOT_MONITOR(R.string.nav_root_monitor, needsRoot = true),
     KERNEL_TOOLS(R.string.nav_kernel_tools, needsRoot = true),
     TERMINAL(R.string.nav_terminal, needsRoot = true, ownsScroll = true),
+    BOOT_AUTOMATION(R.string.nav_boot_automation, needsRoot = true),
+    CHARGE_CONTROL(R.string.nav_charge_control, needsRoot = true),
+    ROOT_MODULES(R.string.nav_root_modules, needsRoot = true),
     POWER(R.string.nav_power_menu, needsRoot = true),
 }
 
@@ -92,6 +95,9 @@ private val TweakSubTab.icon: ImageVector
         TweakSubTab.ROOT_MONITOR -> RemixIcons.MonitorHeart
         TweakSubTab.KERNEL_TOOLS -> RemixIcons.Build
         TweakSubTab.TERMINAL -> RemixIcons.Terminal
+        TweakSubTab.BOOT_AUTOMATION -> RemixIcons.SettingsBackupRestore
+        TweakSubTab.CHARGE_CONTROL -> RemixIcons.Bolt
+        TweakSubTab.ROOT_MODULES -> RemixIcons.Layers
         TweakSubTab.POWER -> RemixIcons.PowerSettingsNew
     }
 
@@ -99,8 +105,9 @@ private val MainItems = listOf(TweakSubTab.DASHBOARD, TweakSubTab.TWEAK)
 private val GameItems = listOf(TweakSubTab.GAME_LIBRARY, TweakSubTab.GAME_PROFILE, TweakSubTab.GAME_MONITOR)
 private val ToolItems = listOf(TweakSubTab.V310_CENTER, TweakSubTab.DEVICE_HEALTH)
 private val RootItems = listOf(
-    TweakSubTab.APP_MANAGER, TweakSubTab.KERNEL_MANAGER, TweakSubTab.BUILD_PROP,
-    TweakSubTab.ROOT_MONITOR, TweakSubTab.KERNEL_TOOLS, TweakSubTab.TERMINAL,
+    TweakSubTab.KERNEL_MANAGER, TweakSubTab.KERNEL_TOOLS, TweakSubTab.BOOT_AUTOMATION,
+    TweakSubTab.CHARGE_CONTROL, TweakSubTab.ROOT_MODULES, TweakSubTab.APP_MANAGER,
+    TweakSubTab.BUILD_PROP, TweakSubTab.ROOT_MONITOR, TweakSubTab.TERMINAL,
 )
 
 @Composable

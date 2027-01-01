@@ -1,5 +1,10 @@
 package com.aether.x.core.ads
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import com.aether.x.core.kernel.KernelTrial
+import android.os.SystemClock
+import android.content.Context
 import android.app.Activity
 
 /**
@@ -20,19 +25,29 @@ class InterstitialAdGate(
     suspend fun maybeShow(activity: Activity, isMember: Boolean) {
         if (isMember) return
 
+        // Hitung mundur uji coba kernel tidak boleh tertutup iklan.
+        if (KernelTrial.active || activity.isFinishing || activity.isDestroyed) return
+
         if (!adManager.isReady) {
             // Jangan menunda aksi user; minta preload dan pakai di trigger berikutnya.
             adManager.preload()
             return
         }
 
-        val now = System.currentTimeMillis()
-        if (now - lastShownAtMillis < COOLDOWN_MILLIS) return
+        val prefs = activity.applicationContext.getSharedPreferences("aetherx_ads", Context.MODE_PRIVATE)
+        // Disimpan di disk supaya jeda tetap berlaku walau aplikasi dibuka ulang.
+        if (System.currentTimeMillis() - prefs.getLong(KEY_LAST_SHOWN, 0L) in 0 until COOLDOWN_MILLIS) return
+
+        withTimeoutOrNull(RESUME_WAIT_MILLIS) { AdForeground.resumed.first { it === activity } } ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (showingSince != 0L && now - showingSince < SHOWING_TIMEOUT_MILLIS) return
+        showingSince = now
 
         adManager.show(activity) { result ->
+            showingSince = 0L
             // Jangan mengunci cooldown ketika provider gagal atau belum siap.
             if (result is InterstitialAdResult.Shown) {
-                lastShownAtMillis = System.currentTimeMillis()
+                prefs.edit().putLong(KEY_LAST_SHOWN, System.currentTimeMillis()).apply()
             } else {
                 adManager.preload()
             }
@@ -49,7 +64,11 @@ class InterstitialAdGate(
     private companion object {
 
         @Volatile
-        private var lastShownAtMillis: Long = 0L
+        private var showingSince: Long = 0L
+
+        const val KEY_LAST_SHOWN = "last_interstitial"
+        const val RESUME_WAIT_MILLIS = 2_000L
+        const val SHOWING_TIMEOUT_MILLIS = 180_000L
 
         /** Jeda minimum antar tampilan (dibagi lintas semua trigger). */
         const val COOLDOWN_MILLIS = 60_000L

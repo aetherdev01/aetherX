@@ -6,9 +6,8 @@ keduanya SENGAJA didesain "tidak mengganggu":
 - **Rewarded** (`RewardGate`) — fondasi generik "buka/pakai lagi dengan
   nonton iklan", BELUM dipasang ke fitur mana pun. Lihat KDoc `RewardGate`
   untuk contoh pemasangan.
-- **Interstitial** (`InterstitialAdGate`, provider **AdMob** — v3.5 pindah
-  dari Unity Ads, lihat `UnityInterstitialAdManager.kt` yang masih ada di
-  repo tapi sudah tidak dipakai, buat referensi/rollback kalau perlu)
+- **Interstitial** (`InterstitialAdGate`, provider **AdMob**, dengan Unity Ads
+  sebagai cadangan lewat `FallbackInterstitialAdManager`)
   dipasang KONSISTEN di semua
   toggle/aksi tweak lintas `TweakViewModel`, `GameProfileViewModel`,
   `BuildPropViewModel`, `KernelManagerViewModel`, `SettingsViewModel`
@@ -30,18 +29,22 @@ keduanya SENGAJA didesain "tidak mengganggu":
 | `data/RewardQuota.kt` | Model state kuota rewarded (per `featureKey`) + serializer JSON |
 | `data/AetherXPreferences.kt` | `getRewardQuota()`/`setRewardQuota()` (DataStore) + `AppPreferences.isMembershipActive` (cache lokal status membership, dipakai kedua sistem iklan) |
 | `core/ads/RewardedAdManager.kt` | Interface network-agnostic rewarded + `NoOpRewardedAdManager` (default aman) |
-| `core/ads/UnityRewardedAdManager.kt` | Implementasi Unity Ads rewarded. `GAME_ID = "6091240"`, `PLACEMENT_ID = "Rewarded_Android"` |
+| `core/ads/UnityRewardedAdManager.kt` | Implementasi Unity Ads rewarded. `PLACEMENT_ID = "Rewarded_Android"` |
 | `core/ads/RewardGate.kt` | Logika rewarded: cek member → cek kuota gratis → minta tonton iklan |
 | `core/ads/InterstitialAdManager.kt` | Interface network-agnostic interstitial + `NoOpInterstitialAdManager` |
 | `core/ads/AdMobInterstitialAdManager.kt` | Implementasi **AdMob** interstitial (aktif). Ad unit ID terenkripsi lewat `SecretStrings` |
-| `core/ads/UnityInterstitialAdManager.kt` | Implementasi Unity Ads interstitial — **TIDAK dipakai lagi** sejak v3.5, disimpan untuk rollback |
+| `core/ads/UnityInterstitialAdManager.kt` | Implementasi Unity Ads interstitial, dipakai saat AdMob belum siap atau gagal tampil |
+| `core/ads/FallbackInterstitialAdManager.kt` | Memilih AdMob dulu, lalu Unity |
+| `core/ads/UnityAdsInitializer.kt` | Init Unity satu kali untuk rewarded + interstitial, diulang kalau gagal. Menyimpan `GAME_ID` |
+| `core/ads/AdLoadScheduler.kt` | Satu permintaan pada satu waktu, jeda coba-ulang 5 detik sampai 10 menit, berhenti di latar belakang |
+| `core/ads/AdForeground.kt` | Melacak Activity yang sedang tampil |
 | `core/ads/InterstitialAdGate.kt` | Logika interstitial: skip member, cooldown 1 menit, tidak pernah blokir aksi |
 | `AndroidManifest.xml` | Meta-data `com.google.android.gms.ads.APPLICATION_ID` (App ID AdMob, WAJIB plaintext) |
-| `AetherXApp.kt` | Singleton `rewardedAdManager`, `interstitialAdManager`, `interstitialAdGate` + init di `MainActivity.onCreate` |
+| `AetherXApp.kt` | Singleton `rewardedAdManager`, `interstitialAdManager`, `interstitialAdGate` ; init di `MainActivity` setelah layar pertama tampil (interstitial hanya untuk non-member) |
 
 ## Kredensial (SUDAH diisi)
 
-**Rewarded (Unity Ads)** — `GAME_ID` di `UnityRewardedAdManager` memakai
+**Rewarded (Unity Ads)** — `GAME_ID` di `UnityAdsInitializer` memakai
 Game ID Android project ini (satu Game ID berlaku untuk seluruh platform
 Android, bukan per placement — beda dari `PLACEMENT_ID` yang memang satu
 per ad unit).
@@ -67,7 +70,7 @@ pemasangan ini — ad unit baru SELALU butuh masa peninjauan Google sebelum
 mulai serve iklan asli (bisa dari beberapa jam sampai beberapa hari), jadi
 `load()` gagal/fill rate nol selama masa itu adalah **normal**, bukan bug.
 `AdMobInterstitialAdManager` sudah menangani ini dengan aman: gagal load →
-retry otomatis dengan backoff (lihat `scheduleRetry`), tidak pernah crash,
+retry otomatis dengan backoff (lihat `AdLoadScheduler`), tidak pernah crash,
 dan `InterstitialAdGate` tidak pernah memblokir aksi walau iklan belum
 siap. Sambil menunggu review, `testMode = true` (default di build debug,
 lihat `BuildConfig.DEBUG`) memakai ad unit TEST resmi Google
@@ -118,4 +121,6 @@ ke kelas dasar bersama, supaya tiap ViewModel tetap independen).
   dipasangi gate tetap berfungsi normal, cuma tanpa iklan.
 - Kuota gratis rewarded reset otomatis tiap hari (per zona waktu device).
 - Interstitial tidak pernah memblokir/menunda aksi yang memicunya, dan
-  dibatasi cooldown 1 menit supaya tidak muncul beruntun.
+  dibatasi cooldown 1 menit (disimpan di disk) supaya tidak muncul beruntun.
+- Iklan AdMob yang sudah dimuat lebih dari 55 menit dibuang dan dimuat ulang.
+- Interstitial tidak tampil selama hitung mundur uji coba kernel berjalan.

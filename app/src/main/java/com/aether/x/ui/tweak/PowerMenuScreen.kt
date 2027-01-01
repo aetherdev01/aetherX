@@ -141,6 +141,7 @@ fun PowerMenuScreen(modifier: Modifier = Modifier) {
                     } else {
                         // Perintah reboot mematikan proses ini sebelum exec() sempat
                         // kembali; hasilnya memang tidak ditunggu.
+                        com.aether.x.core.kernel.BootApplier.markStable(context)
                         executor.exec(action.command)
                     }
                 }

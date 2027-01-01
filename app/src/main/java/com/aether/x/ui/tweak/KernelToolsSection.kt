@@ -1,5 +1,8 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.LiquidButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
@@ -177,17 +180,58 @@ fun KernelToolsSection(
             }
         }
 
-        SectionCard(title = "ZRAM", watermarkIcon = RemixIcons.Tune) {
-            val size = state.zramSizeBytes
-            if (size == null) {
-                EmptyHint(str(R.string.kernel_tools_zram_tidak_aktif_di_perangkat))
-            } else {
-                InfoLine(str(R.string.crosshair_size_label), String.format(Locale.US, "%.2f GB", size / 1_073_741_824.0))
-                state.zramAlgorithm?.let { InfoLine(str(R.string.kernel_tools_algoritma), it) }
-            }
+        ZramCard(state, viewModel::setZram)
+    }
+}
+
+/** Pilihan disusun dulu, lalu dipasang sekaligus: setiap perubahan mengosongkan swap sekali. */
+@Composable
+private fun ZramCard(state: KernelToolsUiState, onApply: (Long, String) -> Unit) {
+    SectionCard(title = "ZRAM", watermarkIcon = RemixIcons.Tune) {
+        if (state.zramAlgorithms.isEmpty()) {
+            EmptyHint(str(R.string.kernel_tools_zram_tidak_aktif_di_perangkat))
+            return@SectionCard
+        }
+        val current = state.zramSizeBytes ?: 0L
+        val currentAlgorithm = state.zramAlgorithm?.takeIf { it in state.zramAlgorithms } ?: state.zramAlgorithms.first()
+        var size by remember(current) { mutableLongStateOf(current) }
+        var algorithm by remember(currentAlgorithm) { mutableStateOf(currentAlgorithm) }
+        val sizes = remember(current, state.ramBytes) {
+            // Paling besar setara RAM; lebih dari itu justru memperlambat.
+            (listOf(1L, 2L, 3L, 4L, 6L, 8L, 12L, 16L).map { it * GIB }.filter { it <= state.ramBytes + GIB / 2 } + current)
+                .distinct().sorted()
+        }
+        TweakDropdown(
+            label = str(R.string.crosshair_size_label),
+            description = str(R.string.zram_size_desc),
+            options = sizes,
+            selected = size,
+            optionLabel = { if (it == 0L) str(R.string.zram_off) else String.format(Locale.US, "%.1f GB", it / GIB.toDouble()) },
+            onOptionSelected = { size = it },
+            icon = RemixIcons.Memory,
+            enabled = !state.zramBusy,
+        )
+        TweakDropdown(
+            label = str(R.string.kernel_tools_algoritma),
+            description = str(R.string.zram_algorithm_desc),
+            options = state.zramAlgorithms,
+            selected = algorithm,
+            optionLabel = { it },
+            onOptionSelected = { algorithm = it },
+            enabled = !state.zramBusy,
+        )
+        state.zramMessage?.let { EmptyHint(it) }
+        LiquidButton(
+            onClick = { onApply(size, algorithm) },
+            enabled = !state.zramBusy && size > 0L && (size != current || algorithm != currentAlgorithm),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(str(if (state.zramBusy) R.string.zram_working else R.string.zram_apply))
         }
     }
 }
+
+private const val GIB = 1_073_741_824L
 
 @Composable
 private fun EmptyHint(text: String) {
@@ -196,23 +240,4 @@ private fun EmptyHint(text: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun InfoLine(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
 }

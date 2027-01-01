@@ -1,33 +1,23 @@
 package com.aether.x.ui.onboarding
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,32 +29,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.BuildConfig
 import com.aether.x.R
-import com.aether.x.ui.components.AetherBackground
+import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.components.LocalReduceMotionEnabled
 
-private const val WORDMARK = "AETHERX"
+private val LogoSize = 176.dp
 
-/** Layar pembuka. Pemeriksaan identitas perangkat tetap berjalan di [SplashViewModel]. */
+/** Kemiringan garis tebas pada logo; tepi isian bergerak searah garis ini. */
+private const val SLASH = 0.8f
+
+/**
+ * Layar pembuka: satu logo di latar polos, terisi warna aksen dengan tepi miring mengikuti
+ * kemajuan pemeriksaan perangkat di [SplashViewModel].
+ */
 @Composable
 fun SplashScreen(
     onSplashFinished: () -> Unit,
@@ -76,133 +66,87 @@ fun SplashScreen(
     val palette = LocalAetherPalette.current
     val reduceMotion = LocalReduceMotionEnabled.current
 
-    val logoEntrance = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val textEntrance = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val fill = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val name = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val exit = remember { Animatable(0f) }
 
-    LaunchedEffect(Unit) { logoEntrance.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow)) }
-    LaunchedEffect(Unit) { textEntrance.animateTo(1f, tween(750, delayMillis = 120, easing = LinearEasing)) }
-    LaunchedEffect(uiState.finished) {
-        if (uiState.finished) {
-            if (!reduceMotion) exit.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
-            onSplashFinished()
+    LaunchedEffect(Unit) { name.animateTo(1f, tween(480, delayMillis = 220, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(uiState.finished, if (uiState.finished) 1f else uiState.progress) {
+        if (!uiState.finished) {
+            if (!reduceMotion) fill.animateTo(uiState.progress.coerceIn(0f, 0.9f), tween(700, easing = FastOutSlowInEasing))
+            return@LaunchedEffect
         }
+        if (!reduceMotion) {
+            fill.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
+            exit.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+        }
+        onSplashFinished()
     }
 
-    AetherBackground(modifier = modifier) {
+    Box(modifier.fillMaxSize().background(palette.bg)) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(palette.bg, palette.accentContainer.copy(alpha = 0.55f), palette.bg)))
-                .graphicsLayer {
-                    alpha = 1f - exit.value
-                    scaleX = 1f + exit.value * 0.12f
-                    scaleY = 1f + exit.value * 0.12f
-                },
-            contentAlignment = Alignment.Center,
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = 1f - exit.value
+                scaleX = 1f + exit.value * 0.06f
+                scaleY = scaleX
+            },
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-            ) {
-                SplashLogo(
-                    entrance = { logoEntrance.value },
-                    spinning = !uiState.failed && !reduceMotion,
-                )
-                Spacer(Modifier.height(30.dp))
-                // Huruf muncul berurutan dari bawah.
-                Row {
-                    WORDMARK.forEachIndexed { index, letter ->
-                        Text(
-                            text = letter.toString(),
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 3.sp,
-                            color = if (index == WORDMARK.lastIndex) colors.primary else colors.onBackground,
-                            modifier = Modifier.graphicsLayer {
-                                val start = index * 0.09f
-                                val p = FastOutSlowInEasing.transform(((textEntrance.value - start) / 0.42f).coerceIn(0f, 1f))
-                                alpha = p
-                                translationY = (1f - p) * 26.dp.toPx()
-                            },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.splash_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.graphicsLayer { alpha = ((textEntrance.value - 0.6f) / 0.4f).coerceIn(0f, 1f) },
-                )
-                Spacer(Modifier.height(28.dp))
-                Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.TopCenter) {
-                    AnimatedContent(
-                        targetState = uiState.failed,
-                        transitionSpec = {
-                            (fadeIn(tween(260)) + slideInVertically(spring(0.75f, Spring.StiffnessMediumLow)) { it / 3 }) togetherWith fadeOut(tween(140))
-                        },
-                        label = "splashStatus",
-                    ) { failed ->
-                        if (failed) SplashError(onRetry = viewModel::retry)
-                    }
-                }
-            }
+            SplashLogo(fill = { fill.value }, modifier = Modifier.align(Alignment.Center))
             Text(
-                text = "v${BuildConfig.VERSION_NAME}",
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.onBackground,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = LogoSize / 2 + 36.dp)
+                    .graphicsLayer {
+                        alpha = name.value
+                        translationY = (1f - name.value) * 14.dp.toPx()
+                    },
             )
+            Box(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 32.dp, vertical = 28.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                if (!uiState.failed) {
+                    Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = uiState.failed,
+                    enter = fadeIn() + slideInVertically { it / 3 },
+                    exit = fadeOut(),
+                ) { SplashError(onRetry = viewModel::retry) }
+            }
         }
     }
 }
 
-/** Logo dengan busur yang mengorbit dan gelombang halus selama pemeriksaan berjalan. */
 @Composable
-private fun SplashLogo(entrance: () -> Float, spinning: Boolean) {
+private fun SplashLogo(fill: () -> Float, modifier: Modifier = Modifier) {
     val palette = LocalAetherPalette.current
-    val transition = if (spinning) rememberInfiniteTransition(label = "splash") else null
-    val orbit = transition?.animateFloat(0f, 360f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "orbit")
-    val wave = transition?.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "wave")
-    Box(
-        modifier = Modifier
-            .size(190.dp)
-            .graphicsLayer {
-                val p = entrance()
-                alpha = p.coerceIn(0f, 1f)
-                scaleX = 0.6f + 0.4f * p
-                scaleY = 0.6f + 0.4f * p
-            }
-            .drawBehind {
-                wave?.value?.let { w ->
-                    repeat(2) { i ->
-                        val p = (w + i * 0.5f) % 1f
-                        drawCircle(palette.accent.copy(alpha = 0.16f * (1f - p)), radius = size.minDimension * (0.34f + 0.3f * p))
-                    }
-                }
-                val ring = 156.dp.toPx()
-                val topLeft = Offset((size.width - ring) / 2, (size.height - ring) / 2)
-                val stroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(palette.accent.copy(alpha = 0.16f), 0f, 360f, false, topLeft, Size(ring, ring), style = stroke)
-                orbit?.value?.let { a ->
-                    drawArc(palette.accent, a, 84f, false, topLeft, Size(ring, ring), style = stroke)
-                    drawArc(palette.accent.copy(alpha = 0.45f), a + 180f, 36f, false, topLeft, Size(ring, ring), style = stroke)
-                }
+    val painter = painterResource(R.drawable.logo)
+    val path = remember { Path() }
+    Box(modifier.size(LogoSize)) {
+        Image(
+            painter, null, Modifier.fillMaxSize(),
+            colorFilter = ColorFilter.tint(palette.textPrimary.copy(alpha = 0.14f)),
+        )
+        Image(
+            painter, stringResource(R.string.app_name),
+            Modifier.fillMaxSize().drawWithContent {
+                val slant = size.height * SLASH
+                val edge = -slant + (size.width + slant) * fill()
+                path.rewind()
+                path.moveTo(-slant, 0f)
+                path.lineTo(edge + slant, 0f)
+                path.lineTo(edge, size.height)
+                path.lineTo(-slant, size.height)
+                path.close()
+                clipPath(path) { this@drawWithContent.drawContent() }
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(116.dp).clip(RoundedCornerShape(40.dp)).background(palette.accent),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.logo),
-                contentDescription = stringResource(R.string.app_name),
-                colorFilter = ColorFilter.tint(palette.onAccent),
-                modifier = Modifier.size(74.dp),
-            )
-        }
+            colorFilter = ColorFilter.tint(palette.accent),
+        )
     }
 }
 

@@ -1,5 +1,15 @@
 package com.aether.x.core.monitor
 
+import androidx.core.content.ContextCompat
+import android.os.SystemClock
+import android.os.PowerManager
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
+import com.aether.x.core.kernel.readBattery
+import com.aether.x.core.kernel.KernelConfigStore
+import com.aether.x.core.kernel.ChargeControl
+import com.aether.x.core.kernel.BootApplier
+import com.aether.x.core.kernel.AutoProfileController
 import kotlinx.coroutines.flow.first
 import android.app.ActivityManager
 import android.app.Notification
@@ -48,6 +58,9 @@ class GameProfileMonitorService : Service() {
         private const val NOTIFICATION_ID = 4104
         private const val MONITOR_EVENT_NOTIFICATION_ID = 4105
         private const val FPS_EVENT_NOTIFICATION_ID = 4106
+        private const val BOOT_EVENT_NOTIFICATION_ID = 4107
+        private const val ROOT_WAIT_MS = 90_000L
+        private const val CHARGE_WAKE_MS = 20_000L
         private const val POLL_INTERVAL_MS = 2500L
         private const val IDLE_POLL_INTERVAL_MS = 4000L
         private const val METRIC_SAMPLE_INTERVAL_MS = 5000L
@@ -78,7 +91,21 @@ class GameProfileMonitorService : Service() {
 
     private var activeProfilePackage: String? = null
     private var activeProfile: GameProfile? = null
-    private var bootChecked = false
+    private lateinit var boot: BootApplier
+    private lateinit var autoProfile: AutoProfileController
+    private lateinit var kernelConfig: KernelConfigStore
+    private var startedAtMs = 0L
+
+    /** Menahan CPU tetap bangun hanya selama mengisi daya dengan kontrol pengisian aktif. */
+    private val chargeWakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aetherx:charge")
+            .apply { setReferenceCounted(false) }
+    }
+
+    private val shutdownReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = boot.markStable()
+    }
     private var hasConfiguredProfiles = false
     private var activeRecordedGamePackage: String? = null
     private var gameMissPolls = 0
@@ -94,6 +121,13 @@ class GameProfileMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         preferences = AetherXPreferences(applicationContext)
+        kernelConfig = KernelConfigStore.get(applicationContext)
+        boot = BootApplier(applicationContext)
+        autoProfile = AutoProfileController(applicationContext)
+        startedAtMs = SystemClock.elapsedRealtime()
+        ContextCompat.registerReceiver(
+            this, shutdownReceiver, IntentFilter(Intent.ACTION_SHUTDOWN), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         GameSessionRepository.initialize(applicationContext)
         activeRecordedGamePackage = GameSessionRepository.activeSession?.packageName
     }
@@ -103,6 +137,10 @@ class GameProfileMonitorService : Service() {
             ACTION_STOP -> {
                 serviceScope.launch {
                     resetActiveProfileIfAny()
+                    PrivilegeManager.getExecutorAwaitingConnection()?.let { executor ->
+                        autoProfile.release(executor)
+                        ChargeControl.stop(applicationContext, executor)
+                    }
                     GameSessionRepository.finishActiveSession()
                     stopSelf()
                 }
@@ -234,6 +272,11 @@ class GameProfileMonitorService : Service() {
     private suspend fun pollOnce() {
 
         if (!PrivilegeManager.status.value.rootGranted) {
+            // Sesaat setelah boot, aplikasi root belum tentu siap. Tunggu dulu sebelum menyerah.
+            if (SystemClock.elapsedRealtime() - startedAtMs < ROOT_WAIT_MS) {
+                if (!PrivilegeManager.status.value.checkingRoot) PrivilegeManager.checkRootSilently()
+                return
+            }
             resetActiveProfileIfAny()
             GameSessionRepository.finishActiveSession()
             stopSelf()
@@ -242,7 +285,22 @@ class GameProfileMonitorService : Service() {
 
         val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return
 
-        reapplyAfterBoot(executor)
+        if (boot.tick(executor)) {
+            postEventNotification(
+                title = str(R.string.boot_safe_title),
+                message = str(R.string.boot_safe_message),
+                notificationId = BOOT_EVENT_NOTIFICATION_ID,
+            )
+        }
+        val config = kernelConfig.config.value
+        if (config.chargeControlActive && readBattery(this)?.plugged == true) chargeWakeLock.acquire(CHARGE_WAKE_MS)
+        ChargeControl.tick(applicationContext, executor)
+        boot.bootId?.let { id ->
+            autoProfile.tick(
+                executor, id,
+                suspended = activeProfilePackage != null || config.safeMode || !boot.ready,
+            )
+        }
 
         val foregroundPackage = foregroundAppReader.readForegroundPackage(executor)
         trackGameSession(executor, foregroundPackage)
@@ -269,6 +327,7 @@ class GameProfileMonitorService : Service() {
                 if (current != null) {
                     restoreGlobalTweaks(executor, current)
                 }
+                autoProfile.release(executor)
                 profiles[foregroundPackage]?.let { profile ->
                     repository.applyGameProfile(executor, profile)
                 }
@@ -400,17 +459,6 @@ class GameProfileMonitorService : Service() {
         repository.applySavedRootTweaks(executor, preferences.preferences.first())
     }
 
-    /** Nilai kernel hilang setiap reboot; pasang ulang tweak tersimpan sekali per boot. */
-    private suspend fun reapplyAfterBoot(executor: ShellExecutor) {
-        if (bootChecked) return
-        val bootId = repository.readBootId(executor) ?: return
-        bootChecked = true
-        val state = getSharedPreferences("aetherx_boot", MODE_PRIVATE)
-        if (state.getString("boot_id", null) == bootId) return
-        repository.applySavedAfterBoot(executor, preferences.preferences.first())
-        state.edit().putString("boot_id", bootId).apply()
-    }
-
     private suspend fun resetActiveProfileIfAny() {
         val current = activeProfilePackage ?: preferences.getActiveGameProfilePackage() ?: return
         val executor: ShellExecutor = PrivilegeManager.getExecutorAwaitingConnection() ?: return
@@ -422,6 +470,8 @@ class GameProfileMonitorService : Service() {
 
     override fun onDestroy() {
         pollLoopStarted = false
+        unregisterReceiver(shutdownReceiver)
+        if (chargeWakeLock.isHeld) chargeWakeLock.release()
         serviceScope.coroutineContext[Job]?.cancel()
         super.onDestroy()
     }

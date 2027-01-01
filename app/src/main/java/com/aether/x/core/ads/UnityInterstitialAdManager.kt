@@ -1,19 +1,13 @@
 package com.aether.x.core.ads
 
+import android.content.Context
 import android.app.Activity
 import android.util.Log
-import com.unity3d.ads.IUnityAdsInitializationListener
 import com.unity3d.ads.IUnityAdsLoadListener
 import com.unity3d.ads.IUnityAdsShowListener
 import com.unity3d.ads.UnityAds
 import com.unity3d.ads.UnityAdsShowOptions
 import com.aether.x.core.security.SecretStrings
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import com.aether.x.core.locale.str
 import com.aether.x.R
 
@@ -22,21 +16,10 @@ class UnityInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
     private companion object {
         const val TAG = "UnityInterstitialAdManager"
 
-        // GAME_ID/PLACEMENT_ID disimpan terenkripsi (lihat SecretStrings.kt)
-        // supaya tidak muncul plaintext di classes.dex — bukan `const val`
-        // lagi karena nilainya baru ada setelah dekripsi runtime (lazy,
-        // sekali per proses). Payload digenerate lewat tools/encode_secret.py.
-        val GAME_ID: String by lazy {
-            SecretStrings.reveal("BloZVjORRRZKCCSHVQsXdIKajPEPAjnhYWS8i7FmY3ihhG4=")
-        }
-
+        // Terenkripsi (lihat SecretStrings.kt), digenerate lewat tools/encode_secret.py.
         val PLACEMENT_ID: String by lazy {
             SecretStrings.reveal("h/Inr3oXDoyhEHq3xrj57+stRUb1yr/9EQSFCBPj3pSfCoZn+hRLVGLWAnmDc/aC")
         }
-
-        const val INITIAL_RETRY_DELAY_MILLIS = 2_000L
-        const val MAX_RETRY_DELAY_MILLIS = 60_000L
-        const val MAX_RETRY_ATTEMPTS = 6
     }
 
     @Volatile
@@ -45,51 +28,27 @@ class UnityInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
     @Volatile
     private var loaded = false
 
-    private val retryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var retryJob: Job? = null
-
-    @Volatile
-    private var consecutiveFailures = 0
+    private val scheduler = AdLoadScheduler(hasAd = { loaded }, load = ::requestLoad)
 
     override val isReady: Boolean get() = loaded
 
-    fun initialize(activity: Activity) {
-        if (initialized || GAME_ID.isBlank()) {
-            if (GAME_ID.isBlank()) {
-                Log.w(TAG, "GAME_ID belum diisi — interstitial akan selalu skip.")
-            }
-            return
+    fun initialize(context: Context) {
+        if (initialized) return
+        UnityAdsInitializer.whenReady(context, testMode) {
+            initialized = true
+            preload()
         }
-        UnityAds.initialize(activity, GAME_ID, testMode, object : IUnityAdsInitializationListener {
-            override fun onInitializationComplete() {
-                initialized = true
-                Log.d(TAG, "Unity Ads initialized (interstitial)")
-                preload()
-            }
-
-            override fun onInitializationFailed(
-                error: UnityAds.UnityAdsInitializationError?,
-                message: String?,
-            ) {
-                Log.e(TAG, "Unity Ads init gagal: $error / $message")
-            }
-        })
     }
 
     override fun preload() {
-        if (!initialized || GAME_ID.isBlank() || PLACEMENT_ID.isBlank() || loaded) return
-
-        retryJob?.cancel()
-        retryJob = null
-
-        requestLoad()
+        if (initialized && PLACEMENT_ID.isNotBlank()) scheduler.request()
     }
 
     private fun requestLoad() {
         UnityAds.load(PLACEMENT_ID, object : IUnityAdsLoadListener {
             override fun onUnityAdsAdLoaded(placementId: String?) {
                 loaded = true
-                consecutiveFailures = 0
+                scheduler.onLoaded()
             }
 
             override fun onUnityAdsFailedToLoad(
@@ -99,33 +58,9 @@ class UnityInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
             ) {
                 loaded = false
                 Log.w(TAG, "Gagal memuat interstitial ad: $error / $message")
-                scheduleRetry()
+                scheduler.onFailed()
             }
         })
-    }
-
-    private fun scheduleRetry() {
-        // Dulu retry berhenti total setelah MAX_RETRY_ATTEMPTS kali gagal dan
-        // menunggu "trigger eksternal" — tapi tidak ada satupun caller (gate/
-        // viewmodel) yang pernah memanggil preload() lagi setelah itu, jadi
-        // begitu retry habis, iklan STUCK selamanya tidak pernah muat lagi
-        // sampai proses app di-restart. Sekarang retry tidak pernah menyerah
-        // selama proses masih hidup — delay hanya di-cap di MAX_RETRY_DELAY_MILLIS
-        // (attempt count dipakai buat backoff eksponensial, bukan buat berhenti).
-        val attempt = consecutiveFailures.coerceAtMost(MAX_RETRY_ATTEMPTS)
-        consecutiveFailures++
-
-        val delayMillis = (INITIAL_RETRY_DELAY_MILLIS shl attempt)
-            .coerceAtMost(MAX_RETRY_DELAY_MILLIS)
-
-        retryJob?.cancel()
-        retryJob = retryScope.launch {
-            delay(delayMillis)
-
-            if (!loaded) {
-                requestLoad()
-            }
-        }
     }
 
     override fun show(activity: Activity, onResult: (InterstitialAdResult) -> Unit) {

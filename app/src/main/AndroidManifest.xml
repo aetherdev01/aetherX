@@ -18,6 +18,8 @@
          declaration) — jelaskan bahwa AetherX perlu mendeteksi & menerapkan
          profil tweak untuk game yang terpasang dari katalog game yang
          didukung, bukan untuk tujuan lain. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
@@ -82,6 +84,14 @@
 
         <!-- Overlay crosshair: foreground service, "specialUse" karena menampilkan
              elemen bantu di atas aplikasi lain (bukan media/lokasi/dll bawaan Android). -->
+        <receiver
+            android:name=".core.kernel.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".core.overlay.CrosshairOverlayService"
             android:exported="false"

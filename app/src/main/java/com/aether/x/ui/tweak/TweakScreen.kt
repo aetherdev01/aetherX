@@ -309,6 +309,21 @@ fun TweakScreen(
                     return@Column
                 }
 
+                if (route == TweakSubTab.BOOT_AUTOMATION) {
+                    BootAutomationScreen()
+                    return@Column
+                }
+
+                if (route == TweakSubTab.CHARGE_CONTROL) {
+                    ChargeControlScreen()
+                    return@Column
+                }
+
+                if (route == TweakSubTab.ROOT_MODULES) {
+                    RootModulesScreen(onOpenPower = { selectedSubTab = TweakSubTab.POWER })
+                    return@Column
+                }
+
                 if (route == TweakSubTab.DEVICE_HEALTH) {
                     DeviceHealthScreen()
                     return@Column

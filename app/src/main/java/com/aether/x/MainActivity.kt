@@ -1,5 +1,6 @@
 package com.aether.x
 
+import kotlinx.coroutines.delay
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
@@ -69,9 +70,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        (AetherXApp.rewardedAdManager as? UnityRewardedAdManager)?.initialize(this)
-        (AetherXApp.interstitialAdManager as? FallbackInterstitialAdManager)?.initialize(this, this)
-
         var keepSplashScreen = true
         splashScreen.setKeepOnScreenCondition { keepSplashScreen }
 
@@ -82,6 +80,17 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(appPrefs) {
                 if (appPrefs != null) keepSplashScreen = false
+            }
+
+            // SDK iklan dimuat setelah layar pertama tampil, dan interstitial hanya untuk non-member.
+            val isMember = appPrefs?.isMembershipActive
+            LaunchedEffect(isMember) {
+                if (isMember == null) return@LaunchedEffect
+                delay(1_200L)
+                (AetherXApp.rewardedAdManager as? UnityRewardedAdManager)?.initialize(applicationContext)
+                if (!isMember) {
+                    (AetherXApp.interstitialAdManager as? FallbackInterstitialAdManager)?.initialize(applicationContext)
+                }
             }
 
             appPrefs?.let { prefsValue ->

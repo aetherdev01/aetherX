@@ -1,5 +1,9 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.core.kernel.KernelWrite
+import com.aether.x.core.kernel.KernelTrial
+import com.aether.x.core.kernel.KernelPresets
+import com.aether.x.core.kernel.KernelPreset
 import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -14,7 +18,6 @@ import com.aether.x.core.kernel.KernelInfoReader
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.core.shell.ShellExecutor
 import com.aether.x.data.AetherXPreferences
-import com.aether.x.data.KernelManagerRepository
 import com.aether.x.data.TweakHistoryRepository
 import com.aether.x.ui.components.showAetherToast
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,12 +42,9 @@ data class KernelManagerUiState(
     val remainingFreePresetUses: Int? = null,
 )
 
-enum class KernelPreset { BATTERY_SAVER, BALANCED, PERFORMANCE }
-
 class KernelManagerViewModel(application: Application) : AndroidViewModel(application) {
 
     private val reader = KernelInfoReader()
-    private val repository = KernelManagerRepository()
     private val preferences = AetherXPreferences(application)
     private val history = TweakHistoryRepository(application)
     private val rewardGate = RewardGate(preferences, AetherXApp.rewardedAdManager)
@@ -55,6 +55,36 @@ class KernelManagerViewModel(application: Application) : AndroidViewModel(applic
     init {
         refresh()
         viewModelScope.launch { refreshRemainingFreeUses() }
+        // Nilai bisa kembali sendiri saat uji coba 30 detik berakhir.
+        viewModelScope.launch {
+            KernelTrial.settled.collect {
+                PrivilegeManager.getExecutorAwaitingConnection()?.let { reload(it) }
+            }
+        }
+    }
+
+    private suspend fun reload(executor: ShellExecutor) {
+        val cores = reader.readCpuCores(executor)
+        val gpu = reader.readGpuInfo(executor)
+        _state.update { it.copy(cpuCores = cores, gpu = gpu) }
+    }
+
+    /** Jalur bersama semua kontrol manual: tulis lewat uji coba, catat riwayat, baca ulang. */
+    private fun apply(
+        historyTitle: String,
+        detail: String,
+        errorText: () -> String,
+        writes: List<KernelWrite>,
+        activity: Activity?,
+    ) {
+        viewModelScope.launch {
+            val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return@launch
+            val report = KernelTrial.apply(getApplication(), executor, detail, writes)
+            history.record(historyTitle, detail, report.success)
+            if (!report.success) _state.update { it.copy(message = errorText()) }
+            reload(executor)
+            if (report.success) maybeShowAd(activity)
+        }
     }
 
     fun refresh() {
@@ -79,64 +109,42 @@ class KernelManagerViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun applyCoreFrequency(coreIndex: Int, minKhz: Int?, maxKhz: Int?, activity: Activity? = null) {
-        viewModelScope.launch {
-            val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return@launch
-            val result = repository.setCoreFrequency(executor, coreIndex, minKhz, maxKhz)
-            history.record(str(R.string.kernel_history_cpu), str(R.string.kernel_manager_frekuensi_core_diubah, coreIndex), result.success)
-            if (!result.success) {
-                _state.update { it.copy(message = appString(R.string.kernel_manager_error_core_frequency, coreIndex)) }
-            }
-            refreshSingleCore(executor, coreIndex)
-            if (result.success) maybeShowAd(activity)
-        }
-    }
+    fun applyCoreFrequency(coreIndex: Int, minKhz: Int?, maxKhz: Int?, activity: Activity? = null) = apply(
+        str(R.string.kernel_history_cpu),
+        str(R.string.kernel_manager_frekuensi_core_diubah, coreIndex),
+        { appString(R.string.kernel_manager_error_core_frequency, coreIndex) },
+        KernelPresets.coreFrequency(coreIndex, minKhz, maxKhz),
+        activity,
+    )
 
-    fun applyCoreGovernor(coreIndex: Int, governorName: String, activity: Activity? = null) {
-        viewModelScope.launch {
-            val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return@launch
-            val result = repository.setCoreGovernor(executor, coreIndex, governorName)
-            history.record(str(R.string.kernel_history_cpu), str(R.string.kernel_manager_governor_core, coreIndex, governorName), result.success)
-            if (!result.success) {
-                _state.update { it.copy(message = appString(R.string.kernel_manager_error_core_governor, coreIndex)) }
-            }
-            refreshSingleCore(executor, coreIndex)
-            if (result.success) maybeShowAd(activity)
-        }
-    }
-
-    private suspend fun refreshSingleCore(executor: ShellExecutor, coreIndex: Int) {
-
-        val cores = reader.readCpuCores(executor)
-        _state.update { it.copy(cpuCores = cores) }
-    }
+    fun applyCoreGovernor(coreIndex: Int, governorName: String, activity: Activity? = null) = apply(
+        str(R.string.kernel_history_cpu),
+        str(R.string.kernel_manager_governor_core, coreIndex, governorName),
+        { appString(R.string.kernel_manager_error_core_governor, coreIndex) },
+        listOf(KernelPresets.coreGovernor(coreIndex, governorName)),
+        activity,
+    )
 
     fun applyGpuFrequency(minKhz: Int?, maxKhz: Int?, activity: Activity? = null) {
         val path = _state.value.gpu?.devfreqPath ?: return
-        viewModelScope.launch {
-            val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return@launch
-            val result = repository.setGpuFrequency(executor, path, minKhz, maxKhz)
-            history.record(str(R.string.kernel_history_gpu), str(R.string.kernel_manager_frekuensi_gpu_diubah), result.success)
-            if (!result.success) {
-                _state.update { it.copy(message = appString(R.string.kernel_manager_error_gpu_frequency)) }
-            }
-            _state.update { it.copy(gpu = reader.readGpuInfo(executor)) }
-            if (result.success) maybeShowAd(activity)
-        }
+        apply(
+            str(R.string.kernel_history_gpu),
+            str(R.string.kernel_manager_frekuensi_gpu_diubah),
+            { appString(R.string.kernel_manager_error_gpu_frequency) },
+            KernelPresets.gpuFrequency(path, minKhz, maxKhz),
+            activity,
+        )
     }
 
     fun applyGpuGovernor(governorName: String, activity: Activity? = null) {
         val path = _state.value.gpu?.devfreqPath ?: return
-        viewModelScope.launch {
-            val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return@launch
-            val result = repository.setGpuGovernor(executor, path, governorName)
-            history.record(str(R.string.kernel_history_gpu), str(R.string.kernel_manager_governor_gpu, governorName), result.success)
-            if (!result.success) {
-                _state.update { it.copy(message = appString(R.string.kernel_manager_error_gpu_governor)) }
-            }
-            _state.update { it.copy(gpu = reader.readGpuInfo(executor)) }
-            if (result.success) maybeShowAd(activity)
-        }
+        apply(
+            str(R.string.kernel_history_gpu),
+            str(R.string.kernel_manager_governor_gpu, governorName),
+            { appString(R.string.kernel_manager_error_gpu_governor) },
+            listOf(KernelPresets.gpuGovernor(path, governorName)),
+            activity,
+        )
     }
 
     /**
@@ -219,77 +227,26 @@ class KernelManagerViewModel(application: Application) : AndroidViewModel(applic
         val executor = PrivilegeManager.getExecutorAwaitingConnection() ?: return
         _state.update { it.copy(applyingPreset = preset) }
 
-        var presetSucceeded = true
-        val cores = _state.value.cpuCores
-        cores.forEach { core ->
-            if (core.isUnavailable) return@forEach
-            val freqs = core.availableFrequenciesKhz.sorted()
-            if (freqs.isEmpty()) return@forEach
-            val governor = pickGovernor(core.availableGovernors, preset)
-            val (minKhz, maxKhz) = presetFrequencyRange(freqs, preset)
-            if (governor != null) {
-                presetSucceeded = repository.setCoreGovernor(executor, core.coreIndex, governor).success && presetSucceeded
-            }
-            presetSucceeded = repository.setCoreFrequency(executor, core.coreIndex, minKhz = minKhz, maxKhz = maxKhz).success && presetSucceeded
-        }
-
-        val gpu = _state.value.gpu
-        val gpuPath = gpu?.devfreqPath
-        if (gpu != null && gpuPath != null) {
-            val freqs = gpu.availableFrequenciesKhz.sorted()
-            if (freqs.isNotEmpty()) {
-                val governor = pickGovernor(gpu.availableGovernors, preset)
-                val (minKhz, maxKhz) = presetFrequencyRange(freqs, preset)
-                if (governor != null) {
-                    presetSucceeded = repository.setGpuGovernor(executor, gpuPath, governor).success && presetSucceeded
-                }
-                presetSucceeded = repository.setGpuFrequency(executor, gpuPath, minKhz = minKhz, maxKhz = maxKhz).success && presetSucceeded
-            }
-        }
-
-        rewardGate.consumeUse(PRESET_FEATURE_KEY, isMember, PRESET_FREE_USES_PER_DAY)
-
-        val refreshedCores = reader.readCpuCores(executor)
-        val refreshedGpu = reader.readGpuInfo(executor)
         val presetLabel = appString(presetLabelRes(preset))
-        history.record(str(R.string.kernel_history_preset), presetLabel, presetSucceeded)
+        val writes = KernelPresets.writes(preset, _state.value.cpuCores, _state.value.gpu)
+        val report = KernelTrial.apply(getApplication(), executor, presetLabel, writes)
+        // Kuota gratis hanya terpakai kalau preset benar-benar mengubah sesuatu.
+        if (report.anyAccepted) rewardGate.consumeUse(PRESET_FEATURE_KEY, isMember, PRESET_FREE_USES_PER_DAY)
+        history.record(str(R.string.kernel_history_preset), presetLabel, report.success)
+        reload(executor)
         _state.update {
             it.copy(
-                cpuCores = refreshedCores,
-                gpu = refreshedGpu,
                 applyingPreset = null,
-                message = getApplication<Application>().getString(
-                    R.string.kernel_manager_preset_applied,
-                    presetLabel,
-                ),
+                message = when {
+                    report.success -> appString(R.string.kernel_manager_preset_applied, presetLabel)
+                    report.anyAccepted ->
+                        appString(R.string.kernel_manager_preset_partial, presetLabel, report.accepted.size, report.total)
+                    else -> appString(R.string.kernel_manager_preset_failed, presetLabel)
+                },
             )
         }
         refreshRemainingFreeUses()
         maybeShowAd(activity)
-    }
-
-    private fun pickGovernor(available: List<String>, preset: KernelPreset): String? {
-        if (available.isEmpty()) return null
-        val priority = when (preset) {
-            KernelPreset.PERFORMANCE -> listOf("performance")
-            KernelPreset.BATTERY_SAVER -> listOf("powersave")
-            KernelPreset.BALANCED -> listOf("schedutil", "interactive", "ondemand")
-        }
-        return priority.firstOrNull { it in available } ?: available.first()
-    }
-
-    /** freqs HARUS sudah terurut ascending. Return Pair(minKhz, maxKhz). */
-    private fun presetFrequencyRange(freqs: List<Int>, preset: KernelPreset): Pair<Int, Int> {
-        val lowest = freqs.first()
-        val highest = freqs.last()
-        return when (preset) {
-            KernelPreset.PERFORMANCE -> highest to highest
-            KernelPreset.BALANCED -> lowest to highest
-            KernelPreset.BATTERY_SAVER -> {
-                val capIndex = ((freqs.size - 1) * 0.4).toInt().coerceIn(0, freqs.size - 1)
-                lowest to freqs[capIndex]
-            }
-        }
     }
 
     private fun presetLabelRes(preset: KernelPreset): Int = when (preset) {

@@ -1,5 +1,6 @@
 package com.aether.x
 
+import com.aether.x.core.ads.AdForeground
 import android.app.Application
 import com.aether.x.core.ads.AdBackBlocker
 import com.aether.x.core.ads.AdMobInterstitialAdManager
@@ -66,6 +67,7 @@ class AetherXApp : Application() {
         super.onCreate()
         // Blokir tombol back selama iklan (AdMob/Unity) tampil.
         AdBackBlocker.install(this)
+        AdForeground.install(this)
         PrivilegeManager.init(this)
 
         FcmTokenRepository.subscribeToDefaultTopics()

@@ -1,5 +1,6 @@
 package com.aether.x.core.ads
 
+import android.os.SystemClock
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -11,12 +12,6 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import com.aether.x.core.locale.str
 import com.aether.x.R
 
@@ -51,9 +46,8 @@ class AdMobInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
         // asli bisa saja gagal/fill rate nol — itu NORMAL, bukan bug kode).
         const val TEST_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
 
-        const val INITIAL_RETRY_DELAY_MILLIS = 2_000L
-        const val MAX_RETRY_DELAY_MILLIS = 60_000L
-        const val MAX_RETRY_ATTEMPTS = 6
+        /** AdMob menganggap iklan kedaluwarsa setelah satu jam. */
+        const val AD_LIFETIME_MS = 55 * 60_000L
     }
 
     private val adUnitId: String get() = if (testMode) TEST_AD_UNIT_ID else AD_UNIT_ID
@@ -67,16 +61,18 @@ class AdMobInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
     @Volatile
     private var interstitialAd: InterstitialAd? = null
 
-    private val retryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var retryJob: Job? = null
-
     @Volatile
-    private var consecutiveFailures = 0
+    private var loadedAt = 0L
 
-    override val isReady: Boolean get() = interstitialAd != null
+    private var initializing = false
+    private val scheduler = AdLoadScheduler(hasAd = { isReady }, load = ::requestLoad)
+
+    override val isReady: Boolean
+        get() = interstitialAd != null && SystemClock.elapsedRealtime() - loadedAt < AD_LIFETIME_MS
 
     fun initialize(context: Context) {
-        if (initialized) return
+        if (initialized || initializing) return
+        initializing = true
         appContext = context.applicationContext
 
         MobileAds.initialize(context) {
@@ -87,12 +83,7 @@ class AdMobInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
     }
 
     override fun preload() {
-        if (!initialized || interstitialAd != null) return
-
-        retryJob?.cancel()
-        retryJob = null
-
-        requestLoad()
+        if (initialized) scheduler.request()
     }
 
     private fun requestLoad() {
@@ -105,37 +96,17 @@ class AdMobInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitialAd = ad
-                    consecutiveFailures = 0
+                    loadedAt = SystemClock.elapsedRealtime()
+                    scheduler.onLoaded()
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     interstitialAd = null
                     Log.w(TAG, "Gagal memuat interstitial ad: ${error.code} / ${error.message}")
-                    scheduleRetry()
+                    scheduler.onFailed()
                 }
             },
         )
-    }
-
-    private fun scheduleRetry() {
-        // Sama seperti UnityInterstitialAdManager: retry tidak pernah
-        // menyerah selama proses masih hidup — delay di-cap di
-        // MAX_RETRY_DELAY_MILLIS, attempt count cuma dipakai buat backoff
-        // eksponensial, bukan buat berhenti total.
-        val attempt = consecutiveFailures.coerceAtMost(MAX_RETRY_ATTEMPTS)
-        consecutiveFailures++
-
-        val delayMillis = (INITIAL_RETRY_DELAY_MILLIS shl attempt)
-            .coerceAtMost(MAX_RETRY_DELAY_MILLIS)
-
-        retryJob?.cancel()
-        retryJob = retryScope.launch {
-            delay(delayMillis)
-
-            if (interstitialAd == null) {
-                requestLoad()
-            }
-        }
     }
 
     override fun show(activity: Activity, onResult: (InterstitialAdResult) -> Unit) {
@@ -144,7 +115,7 @@ class AdMobInterstitialAdManager(private val testMode: Boolean) : InterstitialAd
             return
         }
 
-        val ad = interstitialAd
+        val ad = interstitialAd.takeIf { isReady }
         if (ad == null) {
             onResult(InterstitialAdResult.NotReady)
             return
