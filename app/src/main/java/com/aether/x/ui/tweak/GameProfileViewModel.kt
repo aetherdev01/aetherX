@@ -51,8 +51,9 @@ class GameProfileViewModel(application: Application) : AndroidViewModel(applicat
 
     init {
         viewModelScope.launch {
-            val games = GameProfileCatalog.loadInstalledGames(application)
-            _state.update { it.copy(installedGames = games, loadingGames = false) }
+            GameProfileCatalog.installedGames(application).collect { games ->
+                _state.update { it.copy(installedGames = games, loadingGames = false) }
+            }
         }
         viewModelScope.launch {
             val saved = preferences.preferences.first()

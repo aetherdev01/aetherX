@@ -16,7 +16,7 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.aether.x.MainActivity
 import com.aether.x.R
-import com.aether.x.core.apps.GameLauncher
+import com.aether.x.core.monitor.GameSessionRepository
 import com.aether.x.core.monitor.ForegroundAppReader
 import com.aether.x.core.monitor.GfxInfoFpsReader
 import com.aether.x.core.monitor.SystemStatsProvider
@@ -227,7 +227,7 @@ class FpsMonitorOverlayService : Service() {
 
     private suspend fun readFpsForForegroundApp(executor: ShellExecutor): Int {
         val foregroundPackage = foregroundAppReader.readForegroundPackage(executor)
-            ?: fallbackInstalledGamePackage()
+            ?: GameSessionRepository.activeSession?.packageName
             ?: return 0
 
         if (foregroundPackage == packageName) return 0
@@ -239,9 +239,6 @@ class FpsMonitorOverlayService : Service() {
 
         return fpsReader?.readFps(executor) ?: 0
     }
-
-    private fun fallbackInstalledGamePackage(): String? =
-        GameLauncher.detectInstalled(applicationContext).firstOrNull()?.packageName
 
     private fun observePreferences() {
         preferences.preferences.onEach { prefs ->

@@ -87,8 +87,10 @@ fun GameLibraryScreen(
 
     LaunchedEffect(appContext) {
         GameSessionRepository.initialize(appContext)
-        games = GameProfileCatalog.loadInstalledGames(appContext)
-        loading = false
+        GameProfileCatalog.installedGames(appContext).collect {
+            games = it
+            loading = false
+        }
     }
 
     val recentPackages = remember(savedPreferences.recentGamePackages, sessions) {

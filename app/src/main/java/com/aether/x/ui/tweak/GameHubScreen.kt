@@ -1,7 +1,5 @@
 package com.aether.x.ui.tweak
 
-import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -39,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -47,7 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
+import com.aether.x.core.apps.GameProfileCatalog
 import com.aether.x.core.locale.AppLanguage
 import com.aether.x.core.locale.LocaleManager
 import com.aether.x.core.permission.PrivilegeManager
@@ -68,18 +65,6 @@ import kotlinx.coroutines.withContext
 
 private data class HubGame(val pkg: String, val label: String, val icon: ImageBitmap?)
 
-private fun loadGames(context: Context): List<HubGame> {
-    val pm = context.packageManager
-    @Suppress("DEPRECATION")
-    return pm.getInstalledApplications(0)
-        .filter { it.category == ApplicationInfo.CATEGORY_GAME || it.flags and ApplicationInfo.FLAG_IS_GAME != 0 }
-        .map { info ->
-            val icon = runCatching { pm.getApplicationIcon(info).toBitmap(width = 128, height = 128).asImageBitmap() }.getOrNull()
-            HubGame(info.packageName, pm.getApplicationLabel(info).toString(), icon)
-        }
-        .sortedBy { it.label.lowercase() }
-}
-
 /** Pusat game: hanya perintah resmi Android, jadi tidak tergantung chipset. */
 @Composable
 fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
@@ -97,8 +82,11 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
     var succeeded by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(Unit) {
-        games = withContext(Dispatchers.IO) { loadGames(context) }
-        selected = games?.firstOrNull()
+        GameProfileCatalog.installedGames(context.applicationContext).collect { installed ->
+            val list = installed.map { HubGame(it.packageName, it.label, it.icon) }
+            games = list
+            selected = list.firstOrNull { it.pkg == selected?.pkg } ?: list.firstOrNull()
+        }
     }
 
     fun run(name: String, vararg commands: String) {

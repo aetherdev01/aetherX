@@ -71,11 +71,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun loadGames() {
         viewModelScope.launch {
-            val games = withContext(Dispatchers.IO) {
-                GameProfileCatalog.loadInstalledGames(getApplication())
+            GameProfileCatalog.installedGames(getApplication()).collect { games ->
+                _state.update { it.copy(installedGames = reorderByLastPlayed(games, it.lastPlayedPackage), loadingGames = false) }
+                refreshRecentGames()
             }
-            _state.update { it.copy(installedGames = reorderByLastPlayed(games, it.lastPlayedPackage), loadingGames = false) }
-            refreshRecentGames()
         }
     }
 

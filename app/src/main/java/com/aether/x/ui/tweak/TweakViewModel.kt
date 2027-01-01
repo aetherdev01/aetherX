@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aether.x.AetherXApp
 import com.aether.x.R
-import com.aether.x.core.apps.DetectedGame
 import com.aether.x.core.apps.GameLauncher
 import com.aether.x.core.display.DisplayInfo
 import com.aether.x.core.display.DisplayInfoProvider
@@ -51,7 +50,6 @@ data class TweakUiState(
     val animationSpeed: AnimationSpeed = AnimationSpeed.DEFAULT,
     val extraTweaks: Set<ExtraTweak> = emptySet(),
     val message: String? = null,
-    val detectedGames: List<DetectedGame> = emptyList(),
     val userId: String? = null,
     val isMembershipActive: Boolean = false,
 )
@@ -70,12 +68,8 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Keep cold-start responsive: package enumeration and device queries run off UI.
         viewModelScope.launch {
-            val initialData = withContext(Dispatchers.IO) {
-                DisplayInfoProvider.read(application) to GameLauncher.detectInstalled(application)
-            }
-            _state.update { current ->
-                current.copy(displayInfo = initialData.first, detectedGames = initialData.second)
-            }
+            val displayInfo = withContext(Dispatchers.IO) { DisplayInfoProvider.read(application) }
+            _state.update { it.copy(displayInfo = displayInfo) }
         }
 
         viewModelScope.launch {
@@ -122,14 +116,6 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
 
     fun retryResolveUserIdIfMissing() {
         resolveAndRecordUserId()
-    }
-
-    fun refreshDetectedGames() {
-        val app = getApplication<Application>()
-        viewModelScope.launch {
-            val games = withContext(Dispatchers.IO) { GameLauncher.detectInstalled(app) }
-            _state.update { it.copy(detectedGames = games) }
-        }
     }
 
     fun launchGame(packageName: String) {

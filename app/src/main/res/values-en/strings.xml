@@ -359,9 +359,9 @@
     <string name="game_monitor_root_dibutuhkan">ROOT REQUIRED</string>
     <string name="game_monitor_sedang_merekam_sesi_game">Recording game session</string>
     <string name="game_monitor_menunggu_game_dibuka">Waiting for a game to open</string>
-    <string name="game_monitor_game_yang_dikenali_dari_katalog">Games recognized from the catalog are recorded automatically in the background. Sampling runs periodically to stay lightweight.</string>
+    <string name="game_monitor_game_yang_dikenali_dari_katalog">All detected games are recorded automatically in the background. Sampling runs periodically to stay lightweight.</string>
     <string name="game_monitor_berikan_akses_root_melalui_magisk">Grant Root access through Magisk, KernelSU, or APatch so AetherX can detect the active game and record stats automatically. Past history remains viewable.</string>
-    <string name="game_monitor_mengumpulkan_data_fps_jika_belum">Collecting FPS data… If nothing shows up, make sure the game is detected in the catalog and Root access is active.</string>
+    <string name="game_monitor_mengumpulkan_data_fps_jika_belum">Collecting FPS data… If nothing shows up, make sure the game is detected in the Library and Root access is active.</string>
     <string name="game_monitor_fps_terlalu_rendah_peringatan_telah">FPS too low — a warning was sent by AetherX.</string>
     <string name="game_monitor_riwayat_game">Game history</string>
     <string name="game_monitor_riwayat_masih_kosong_setelah_akses">History is still empty. Once Root access is active, game sessions will be saved here automatically.</string>
@@ -402,7 +402,7 @@
     <string name="game_library_favorit">%1$s favorites</string>
     <string name="game_library_belum_ada_favorit_tekan_ikon">No favorites yet. Tap the star icon on a game to save it here.</string>
     <string name="game_library_belum_ada_game_terbaru_buka">No recent games yet. Open a game through Game Library so access history is recorded.</string>
-    <string name="game_library_game_dari_katalog_aetherx_belum">Games from the AetherX catalog haven\'t been detected as installed on this device.</string>
+    <string name="game_library_game_dari_katalog_aetherx_belum">No games detected on this device yet.</string>
     <string name="game_library_tidak_ada_game_yang_cocok">No games match your search.</string>
     <string name="game_library_sesi_avg_fps">Session %1$s · AVG %2$s FPS</string>
     <string name="game_library_sesi">Session %1$s</string>
@@ -632,7 +632,7 @@
     <!-- Localized UI strings migrated from hardcoded Kotlin text. -->
     <string name="advanced_hardware_metrics_title">Advanced Hardware Metrics</string>
     <string name="game_monitor_first_sample_help">The first sample has been received. The chart will appear after the next sample.</string>
-    <string name="game_monitor_history_empty_root">No history yet. Launch a game listed in the AetherX catalog and its session will appear here automatically.</string>
+    <string name="game_monitor_history_empty_root">No history yet. Launch any game and its session will appear here automatically.</string>
     <string name="game_monitor_session_running">Running</string>
     <string name="game_monitor_session_completed">Completed</string>
     <string name="app_manager_bloatware_metric">Bloatware</string>

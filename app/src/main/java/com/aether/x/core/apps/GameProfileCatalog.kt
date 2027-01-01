@@ -1,13 +1,23 @@
 package com.aether.x.core.apps
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 data class InstalledGameEntry(
@@ -18,40 +28,35 @@ data class InstalledGameEntry(
 
 object GameProfileCatalog {
 
-    private const val ASSET_FILE_NAME = "gamelist.txt"
-
-    @Volatile
-    private var cachedPackageNames: List<String>? = null
-
-    private suspend fun readCatalogPackageNames(context: Context): List<String> {
-        cachedPackageNames?.let { return it }
-        return withContext(Dispatchers.IO) {
-            val names = try {
-                context.assets.open(ASSET_FILE_NAME).bufferedReader().useLines { lines ->
-                    lines
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('.') }
-                        .distinct()
-                        .toList()
-                }
-            } catch (t: Throwable) {
-                emptyList()
-            }
-            cachedPackageNames = names
-            names
-        }
-    }
-
     suspend fun loadInstalledGames(context: Context): List<InstalledGameEntry> =
         withContext(Dispatchers.IO) {
-            val catalog = readCatalogPackageNames(context)
             val pm = context.packageManager
-            catalog.mapNotNull { packageName -> loadEntryIfInstalled(pm, packageName) }
+            pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                .filter { GameDetector.isGame(context, it) && pm.getLaunchIntentForPackage(it.packageName) != null }
+                .mapNotNull { loadEntry(pm, it) }
                 .sortedBy { it.label.lowercase() }
         }
 
-    suspend fun isKnownGamePackage(context: Context, packageName: String): Boolean =
-        readCatalogPackageNames(context).contains(packageName)
+    /** Daftar game terpasang, dimuat ulang setiap kali ada aplikasi dipasang, diperbarui, atau dihapus. */
+    fun installedGames(context: Context): Flow<List<InstalledGameEntry>> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        trySend(Unit)
+        awaitClose { context.unregisterReceiver(receiver) }
+    }.conflate().map { loadInstalledGames(context) }
+
+    suspend fun isGamePackage(context: Context, packageName: String): Boolean =
+        withContext(Dispatchers.IO) { GameDetector.isGame(context, packageName) }
 
     suspend fun loadIconForPackage(context: Context, packageName: String): ImageBitmap? =
         withContext(Dispatchers.IO) {
@@ -64,23 +69,18 @@ object GameProfileCatalog {
             }
         }
 
-    private fun loadEntryIfInstalled(pm: PackageManager, packageName: String): InstalledGameEntry? {
-        val appInfo = try {
-            pm.getApplicationInfo(packageName, 0)
-        } catch (e: PackageManager.NameNotFoundException) {
-            return null
-        }
+    private fun loadEntry(pm: PackageManager, appInfo: ApplicationInfo): InstalledGameEntry? {
         val label = try {
             pm.getApplicationLabel(appInfo).toString()
         } catch (t: Throwable) {
-            packageName
+            appInfo.packageName
         }
         val icon = try {
             drawableToImageBitmap(pm.getApplicationIcon(appInfo))
         } catch (t: Throwable) {
             return null
         }
-        return InstalledGameEntry(packageName = packageName, label = label, icon = icon)
+        return InstalledGameEntry(packageName = appInfo.packageName, label = label, icon = icon)
     }
 
     internal fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {

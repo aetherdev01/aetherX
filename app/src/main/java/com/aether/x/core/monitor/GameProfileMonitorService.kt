@@ -361,14 +361,14 @@ class GameProfileMonitorService : Service() {
     }
 
     /**
-     * Rekam sesi game saat paket katalog berada di foreground. FPS gfxinfo dicoba
+     * Rekam sesi game saat sebuah game berada di foreground. FPS gfxinfo dicoba
      * tiap 5 detik, sedangkan pembacaan GPU lewat root dibatasi tiap 15 detik.
      * Saat idle dan tanpa profil tweak, deteksi foreground dijalankan lebih jarang.
      */
     private suspend fun trackGameSession(executor: ShellExecutor, foregroundPackage: String?) {
         val candidate = foregroundPackage?.takeIf { it != packageName }
         val isGame = candidate != null && runCatching {
-            GameProfileCatalog.isKnownGamePackage(applicationContext, candidate)
+            GameProfileCatalog.isGamePackage(applicationContext, candidate)
         }.getOrDefault(false)
 
         if (!isGame || candidate == null) {

@@ -359,9 +359,9 @@
     <string name="game_monitor_root_dibutuhkan">ROOT DIBUTUHKAN</string>
     <string name="game_monitor_sedang_merekam_sesi_game">Sedang merekam sesi game</string>
     <string name="game_monitor_menunggu_game_dibuka">Menunggu game dibuka</string>
-    <string name="game_monitor_game_yang_dikenali_dari_katalog">Game yang dikenali dari katalog akan direkam otomatis di latar belakang. Sampling dibuat berkala agar tetap ringan.</string>
+    <string name="game_monitor_game_yang_dikenali_dari_katalog">Semua game yang terdeteksi akan direkam otomatis di latar belakang. Sampling dibuat berkala agar tetap ringan.</string>
     <string name="game_monitor_berikan_akses_root_melalui_magisk">Berikan akses Root melalui Magisk, KernelSU, atau APatch agar AetherX bisa mendeteksi game yang sedang aktif dan merekam statistik otomatis. Riwayat lama tetap dapat dilihat.</string>
-    <string name="game_monitor_mengumpulkan_data_fps_jika_belum">Mengumpulkan data FPS… Jika belum muncul, pastikan game terdeteksi di katalog dan akses Root aktif.</string>
+    <string name="game_monitor_mengumpulkan_data_fps_jika_belum">Mengumpulkan data FPS… Jika belum muncul, pastikan game terdeteksi di Pustaka Game dan akses Root aktif.</string>
     <string name="game_monitor_fps_terlalu_rendah_peringatan_telah">FPS terlalu rendah — peringatan telah dikirim oleh AetherX.</string>
     <string name="game_monitor_riwayat_game">Riwayat game</string>
     <string name="game_monitor_riwayat_masih_kosong_setelah_akses">Riwayat masih kosong. Setelah akses Root aktif, sesi game akan tersimpan otomatis di sini.</string>
@@ -402,7 +402,7 @@
     <string name="game_library_favorit">%1$s favorit</string>
     <string name="game_library_belum_ada_favorit_tekan_ikon">Belum ada favorit. Tekan ikon bintang pada game untuk menyimpannya di sini.</string>
     <string name="game_library_belum_ada_game_terbaru_buka">Belum ada game terbaru. Buka game lewat Game Library agar riwayat akses tercatat.</string>
-    <string name="game_library_game_dari_katalog_aetherx_belum">Game dari katalog AetherX belum terdeteksi terpasang di perangkat ini.</string>
+    <string name="game_library_game_dari_katalog_aetherx_belum">Belum ada game yang terdeteksi di perangkat ini.</string>
     <string name="game_library_tidak_ada_game_yang_cocok">Tidak ada game yang cocok dengan pencarian.</string>
     <string name="game_library_sesi_avg_fps">Sesi %1$s · AVG %2$s FPS</string>
     <string name="game_library_sesi">Sesi %1$s</string>
@@ -632,7 +632,7 @@
     <!-- Localized UI strings migrated from hardcoded Kotlin text. -->
     <string name="advanced_hardware_metrics_title">Metrik Perangkat Keras Lanjutan</string>
     <string name="game_monitor_first_sample_help">Sampel pertama diterima. Grafik akan terbentuk setelah sampel berikutnya.</string>
-    <string name="game_monitor_history_empty_root">Belum ada riwayat. Buka game yang terdaftar di katalog AetherX; sesinya akan masuk ke daftar ini secara otomatis.</string>
+    <string name="game_monitor_history_empty_root">Belum ada riwayat. Buka game apa pun; sesinya akan masuk ke daftar ini secara otomatis.</string>
     <string name="game_monitor_session_running">Sedang berjalan</string>
     <string name="game_monitor_session_completed">Selesai</string>
     <string name="app_manager_bloatware_metric">Bloatware</string>
