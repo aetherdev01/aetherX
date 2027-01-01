@@ -103,7 +103,7 @@ import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.monitor.GameMonitorScreen
 import com.aether.x.ui.monitor.RootMonitorSection
 import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.theme.LocalReduceMotionEnabled
+import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

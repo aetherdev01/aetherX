@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aether.x.ui.icons.RemixIcons
-import com.aether.x.ui.theme.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.Spacing
 
 /**

@@ -60,7 +60,7 @@ import com.aether.x.R
 import com.aether.x.ui.components.AetherBackground
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.theme.LocalReduceMotionEnabled
+import com.aether.x.ui.components.LocalReduceMotionEnabled
 
 private const val WORDMARK = "AETHERX"
 

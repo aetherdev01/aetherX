@@ -79,7 +79,7 @@ import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.AccentBlue
 import com.aether.x.ui.theme.AccentGreen
 import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.theme.LocalReduceMotionEnabled
+import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.StrokeSubtle
 import com.aether.x.ui.theme.TextMuted
 import com.aether.x.ui.theme.TextPrimary

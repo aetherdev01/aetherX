@@ -49,7 +49,7 @@ import com.aether.x.ui.components.pressScale
 import com.aether.x.ui.components.rememberPressScaleInteractionSource
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
-import com.aether.x.ui.theme.LocalReduceMotionEnabled
+import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.theme.Spacing
 
 /**
