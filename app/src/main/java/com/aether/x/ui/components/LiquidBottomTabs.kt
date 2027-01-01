@@ -99,13 +99,14 @@ private const val HELD_CONTENT_SCALE = 1.14f
 private const val CAPSULE_PRESSED_SCALE = 78f / 56f
 private const val CAPSULE_MAX_STRETCH = 0.10f
 
-// Pembesaran kapsul per sisi saat ditahan. Nol: kapsul tetap di dalam navbar, hanya isinya yang membesar.
-private val CAPSULE_SWELL_X = 0.dp
-private val CAPSULE_SWELL_Y = 0.dp
+// Pembesaran kapsul per sisi saat ditahan atau digeser; sedikit melewati tepi panel. Nilainya tetap
+// (bukan skala) supaya kapsul lebar pada pill dua opsi tidak melebar berlebihan.
+private val CAPSULE_SWELL_X = 10.dp
+private val CAPSULE_SWELL_Y = 10.dp
 
 // Tonjolan panel di belakang kapsul; tidak boleh lebih besar daripada pembesaran kapsul di atas.
-private val BACK_SWELL_X = 0.dp
-private val BACK_SWELL_Y = 0.dp
+private val BACK_SWELL_X = 7.dp
+private val BACK_SWELL_Y = 5.dp
 
 // Lebar leher cairan antara kapsul dan panel, serta ruang gambar di luar bar.
 private val MERGE_BLEND = 14.dp
@@ -171,8 +172,8 @@ private class CapsuleTravel(private val scope: CoroutineScope) {
 /**
  * Liquid Glass bottom tabs. Urutan lapisan: panel cair, ikon, lalu kapsul paling depan.
  * 1. diam: kapsul buram beraksen di dalam panel;
- * 2. ditahan: kapsul menjadi kaca bening ([LIQUID_LENS_SHADER]) dengan ukuran tetap; ikon dan
- *    label di dalamnya membesar, dan tepi panel melebur halus dengannya ([LIQUID_PANEL_SHADER]);
+ * 2. ditahan: kapsul menjadi kaca bening ([LIQUID_LENS_SHADER]) yang membesar; ikon dan
+ *    label di dalamnya ikut membesar, dan tepi panel melebur halus dengannya ([LIQUID_PANEL_SHADER]);
  * 3. dilepas: isi kembali ke ukuran semula.
  *
  * Gesture tetap dikelola satu jalur: tekan untuk membawa kapsul ke tab tujuan, seret untuk
