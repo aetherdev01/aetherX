@@ -83,6 +83,22 @@ layout(color) uniform half4 accent;
 uniform float frost;
 uniform float shadowAlpha;
 
+// Blur khusus area kapsul. Sudut awal diacak per piksel supaya tidak terlihat bergaris.
+float3 frosted(float2 coord, float radius) {
+    float a = fract(52.9829189 * fract(dot(coord, float2(0.06711056, 0.00583715)))) * 6.2831853;
+    float2 dir = float2(cos(a), sin(a));
+    float3 sum = float3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 32; i++) {
+        float t = (float(i) + 0.5) / 32.0;
+        float w = exp(-2.0 * t);
+        sum += float3(content.eval(coord + dir * sqrt(t) * radius).rgb) * w;
+        total += w;
+        dir = float2(dir.x * -0.7373688 - dir.y * 0.6754903, dir.x * 0.6754903 + dir.y * -0.7373688);
+    }
+    return sum / total;
+}
+
 half4 main(float2 coord) {
     float2 p = coord - origin;
     float d = merged(p);
@@ -95,14 +111,19 @@ half4 main(float2 coord) {
     float panel = clamp(0.5 - d, 0.0, 1.0);
 
     float2 n = mergedNormal(p);
-    float2 src = coord - n * 22.0 * dp * bendAt(d, 18.0 * dp) * panel;
-    float3 c = float3(content.eval(src).rgb);
+    // Panel: lensa bening tanpa blur, membias di tepi dengan sedikit pemisahan warna.
+    float bend = bendAt(d, 18.0 * dp) * panel;
+    float2 src = coord - n * 22.0 * dp * bend;
+    float2 fringe = n * 2.0 * dp * bend;
+    float3 c = float3(content.eval(src - fringe).r, content.eval(src).g, content.eval(src + fringe).b);
+
+    // Kapsul diam: satu-satunya bagian yang blur. Menjernih saat ditekan karena berubah menjadi lensa.
+    float pill = clamp(0.5 - dPill, 0.0, 1.0) * float(accent.a);
+    if (pill > 0.0) c = mix(c, frosted(coord, 18.0 * dp * float(accent.a)), pill);
 
     float y = clamp((p.y - barCenter.y) / (2.0 * barHalf.y) + 0.5, 0.0, 1.0);
     c = mix(c, float3(tint.rgb), clamp(float(tint.a) * mix(0.70, 1.15, y), 0.0, 1.0) * panel);
 
-    // Kapsul diam: kaca buram beraksen. Memudar saat ditekan karena berubah menjadi lensa.
-    float pill = clamp(0.5 - dPill, 0.0, 1.0) * float(accent.a);
     c = mix(c, float3(1.0), pill * frost);
     c = mix(c, float3(accent.rgb), pill * 0.14);
     c += rimAt(dPill, pillNormal(p)) * pill * rimAlpha * 0.6;

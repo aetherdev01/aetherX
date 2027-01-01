@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -440,8 +442,8 @@ private fun BoxScope.MergedGlass(
                 backdrop = backdrop,
                 shape = { RectangleShape },
                 effects = {
+                    // Tanpa blur di sini: panel bening, blur hanya dihitung shader di area kapsul.
                     vibrancy()
-                    blur(14.dp.toPx())
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         val frame = frameOf(size)
                         effect(
@@ -463,7 +465,7 @@ private fun BoxScope.MergedGlass(
     )
 }
 
-/** Android 12: tanpa RuntimeShader, kapsul tetap membesar di atas panel buram tetapi tidak melebur. */
+/** Android 12: tanpa RuntimeShader, panel bening dan kapsul blur, tetapi tanpa pembiasan dan leburan. */
 @Composable
 private fun BoxScope.PlainGlass(
     backdrop: Backdrop,
@@ -480,11 +482,38 @@ private fun BoxScope.PlainGlass(
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { Capsule() },
+                effects = { vibrancy() },
+                onDrawSurface = { drawRect(tint) },
+            ),
+    )
+    // Hanya kapsul yang blur; kotaknya mengikuti posisi kapsul.
+    Box(
+        Modifier
+            .matchParentSize()
+            .layout { measurable, constraints ->
+                val box = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                val frame = frameOf(box)
+                val placeable = measurable.measure(
+                    Constraints.fixed(
+                        (frame.pillHalf.width * 2f).fastRoundToInt().coerceAtLeast(1),
+                        (frame.pillHalf.height * 2f).fastRoundToInt().coerceAtLeast(1),
+                    ),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place(
+                        (frame.pillCenter.x - frame.pillHalf.width).fastRoundToInt(),
+                        (frame.pillCenter.y - frame.pillHalf.height).fastRoundToInt(),
+                    )
+                }
+            }
+            .graphicsLayer { alpha = capsuleAlpha().fastCoerceIn(0f, 1f) }
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { Capsule() },
                 effects = {
                     vibrancy()
                     blur(14.dp.toPx())
                 },
-                onDrawSurface = { drawRect(tint) },
             ),
     )
     Canvas(Modifier.matchParentSize()) {
