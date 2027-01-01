@@ -6,6 +6,11 @@ const JNINativeMethod kDeviceFingerprintMethods[] = {
     {"nativeDeriveFingerprint", "([B)[B", reinterpret_cast<void*>(nfgp)},
 };
 
+const JNINativeMethod kLicenseVaultMethods[] = {
+    {"nativeInspect", "(Ljava/lang/String;)I", reinterpret_cast<void*>(nlvi)},
+    {"nativeSeal", "([B)[B", reinterpret_cast<void*>(nlvs)},
+};
+
 const JNINativeMethod kSysMonitorMethods[] = {
     {"nativeReadCpuSnapshot", "()[F", reinterpret_cast<void*>(nsmc)},
     {"nativeReadGpuSnapshot", "()[F", reinterpret_cast<void*>(nsmg)},
@@ -42,6 +47,11 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
         sizeof(kDeviceFingerprintMethods) / sizeof(kDeviceFingerprintMethods[0]));
     if (!fingerprintOk) {
     }
+
+    registerClass(
+        env, "com/aether/x/core/security/LicenseVault",
+        kLicenseVaultMethods,
+        sizeof(kLicenseVaultMethods) / sizeof(kLicenseVaultMethods[0]));
 
     const bool sysMonitorOk = registerClass(
         env, "com/aether/x/core/monitor/RootSystemMonitor",

@@ -5,12 +5,14 @@ import android.content.ClipboardManager
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -30,8 +32,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -41,13 +44,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +64,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +76,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -75,10 +87,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.aether.x.R
 import com.aether.x.core.kernel.FlashPhase
 import com.aether.x.core.kernel.FlashState
@@ -88,7 +99,6 @@ import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidOutlinedButton
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.components.PageEdge
-import com.aether.x.ui.components.PopupDialog
 import com.aether.x.ui.components.animatedFraction
 import com.aether.x.ui.components.pulseAlpha
 import com.aether.x.ui.icons.RemixIcons
@@ -97,91 +107,100 @@ import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Satu layar penuh dari unduhan, konfirmasi, sampai hasil pemasangan. */
+/** Satu bottom sheet dari unduhan, konfirmasi, sampai hasil pemasangan. */
 @Composable
-internal fun ModuleFlashDialog(state: FlashState, onOpenPower: () -> Unit) {
-    val context = LocalContext.current
-    when {
-        // Memeriksa berkas hanya sebentar; tombol di halaman modul yang menunjukkannya.
-        state.phase == FlashPhase.CHECKING -> Unit
-        // Gagal sebelum pemasangan dimulai: tidak ada keluaran untuk ditampilkan.
-        state.phase == FlashPhase.FAILED && state.module == null -> PopupDialog(
-            onDismissRequest = { ModuleFlasher.close(context) },
-            icon = RemixIcons.Warning,
-            title = str(R.string.flash_failed),
-            message = state.error?.let { str(it) }.orEmpty(),
-            confirmLabel = str(R.string.flash_close),
-            onConfirm = { ModuleFlasher.close(context) },
-        )
-        else -> FlashScreen(state, onOpenPower)
-    }
-}
+internal fun ModuleFlashSheet(state: FlashState, onOpenPower: () -> Unit) {
+    // Memeriksa berkas hanya sebentar; tombol di halaman modul yang menunjukkannya.
+    if (state.phase == FlashPhase.CHECKING) return
 
-@Composable
-private fun FlashScreen(state: FlashState, onOpenPower: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalAetherPalette.current
+    val scope = rememberCoroutineScope()
     val running = state.phase == FlashPhase.RUNNING
-    val console = running || state.phase == FlashPhase.SUCCESS || state.phase == FlashPhase.FAILED
+    val isRunning by rememberUpdatedState(running)
+    // Gagal sebelum pemasangan dimulai tidak punya keluaran untuk ditampilkan.
+    val console = running || state.phase == FlashPhase.SUCCESS || (state.phase == FlashPhase.FAILED && state.module != null)
+    // Selama memasang, sheet yang digeser atau diketuk di luar kembali ke tempatnya.
+    val sheet = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden || !isRunning },
+    )
+    val bodyHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 
-    Dialog(
+    fun close(then: () -> Unit = {}) {
+        scope.launch { sheet.hide() }.invokeOnCompletion {
+            ModuleFlasher.close(context)
+            then()
+        }
+    }
+
+    ModalBottomSheet(
         onDismissRequest = { ModuleFlasher.close(context) },
-        properties = DialogProperties(
-            dismissOnBackPress = !running,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-        ),
+        sheetState = sheet,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = palette.bg,
+        contentColor = palette.textPrimary,
+        dragHandle = {
+            val handle by animateFloatAsState(if (running) 0f else 1f, label = "flashHandle")
+            BottomSheetDefaults.DragHandle(Modifier.graphicsLayer { alpha = handle }, color = palette.textMuted)
+        },
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !running),
     ) {
         val view = LocalView.current
         DisposableEffect(state.busy) {
             view.keepScreenOn = state.busy
             onDispose { view.keepScreenOn = false }
         }
-        Surface(Modifier.fillMaxSize(), color = palette.bg, contentColor = palette.textPrimary) {
-            Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = PageEdge, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                FlashHero(state, compact = console)
-                AnimatedContent(
-                    targetState = when {
-                        console -> 2
-                        state.phase == FlashPhase.READY -> 1
-                        else -> 0
-                    },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    transitionSpec = {
-                        (fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 8 }) togetherWith fadeOut(tween(140))
-                    },
-                    label = "flashBody",
-                ) { body ->
-                    when (body) {
-                        2 -> FlashConsole(state.lines, running)
-                        1 -> FlashDetails(state)
-                        else -> Box(Modifier.fillMaxSize())
-                    }
+        Column(
+            Modifier.fillMaxWidth().padding(start = PageEdge, end = PageEdge, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            FlashHero(state, compact = console)
+            AnimatedContent(
+                targetState = when {
+                    console -> 2
+                    state.phase == FlashPhase.READY -> 1
+                    else -> 0
+                },
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
+                transitionSpec = {
+                    (fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 8 }) togetherWith fadeOut(tween(140)) using
+                        SizeTransform { _, _ -> spring(0.85f, Spring.StiffnessMediumLow) }
+                },
+                label = "flashBody",
+            ) { body ->
+                when (body) {
+                    2 -> FlashConsole(state.lines, running, Modifier.height(bodyHeight))
+                    1 -> FlashDetails(state, Modifier.heightIn(max = bodyHeight))
+                    else -> Box(Modifier.fillMaxWidth())
                 }
-                FlashActions(state, onOpenPower)
             }
+            FlashActions(state, onClose = { close() }, onOpenPower = { close(onOpenPower) })
         }
     }
+}
+
+/** Sisa guliran log tidak diteruskan ke sheet, jadi membaca log tidak ikut menutupnya. */
+private val KeepScrollInside = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
 }
 
 @Composable
 private fun FlashHero(state: FlashState, compact: Boolean) {
     val palette = LocalAetherPalette.current
     val orb by animateDpAsState(
-        if (compact) 92.dp else 132.dp, spring(0.75f, Spring.StiffnessMediumLow), label = "flashOrb",
+        if (compact) 76.dp else 112.dp, spring(0.75f, Spring.StiffnessMediumLow), label = "flashOrb",
     )
     val module = state.module
     Column(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
+        Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StatusOrb(state, orb)
         Text(
-            module?.name ?: state.title,
+            module?.name ?: state.title.ifBlank { str(R.string.flash_failed) },
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp, start = 12.dp, end = 12.dp),
@@ -332,10 +351,10 @@ private fun ElapsedTime(state: FlashState) {
 }
 
 @Composable
-private fun FlashDetails(state: FlashState) {
+private fun FlashDetails(state: FlashState, modifier: Modifier) {
     val palette = LocalAetherPalette.current
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -364,7 +383,7 @@ private fun DetailBlock(title: String, text: String) {
 }
 
 @Composable
-private fun FlashConsole(lines: List<String>, running: Boolean) {
+private fun FlashConsole(lines: List<String>, running: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val palette = LocalAetherPalette.current
     val scope = rememberCoroutineScope()
@@ -380,7 +399,9 @@ private fun FlashConsole(lines: List<String>, running: Boolean) {
     }
     var newest by remember { mutableIntStateOf(-1) }
 
-    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(palette.surface)) {
+    Column(
+        modifier.fillMaxWidth().nestedScroll(KeepScrollInside).clip(RoundedCornerShape(24.dp)).background(palette.surface),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -470,13 +491,13 @@ private fun Cursor() {
 }
 
 @Composable
-private fun FlashActions(state: FlashState, onOpenPower: () -> Unit) {
+private fun FlashActions(state: FlashState, onClose: () -> Unit, onOpenPower: () -> Unit) {
     val context = LocalContext.current
     AnimatedVisibility(visible = state.phase != FlashPhase.RUNNING) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val before = state.phase == FlashPhase.READY || state.phase == FlashPhase.DOWNLOADING
             LiquidOutlinedButton(
-                onClick = { ModuleFlasher.close(context) },
+                onClick = onClose,
                 modifier = Modifier.weight(1f),
             ) { Text(str(if (before) R.string.membership_logout_cancel else R.string.flash_close)) }
             when (state.phase) {
@@ -485,10 +506,7 @@ private fun FlashActions(state: FlashState, onOpenPower: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 ) { Text(str(R.string.flash_install)) }
                 FlashPhase.SUCCESS -> LiquidButton(
-                    onClick = {
-                        ModuleFlasher.close(context)
-                        onOpenPower()
-                    },
+                    onClick = onOpenPower,
                     modifier = Modifier.weight(1f),
                 ) { Text(str(R.string.modules_open_power)) }
                 else -> Unit

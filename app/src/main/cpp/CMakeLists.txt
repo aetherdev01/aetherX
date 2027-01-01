@@ -46,6 +46,11 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     ${AETHERX_NATIVE_HEADERS}
 )
 
+# SHA-256 sertifikat rilis, dikirim Gradle dari keystore penanda tangan (lihat licensevault.cpp).
+if(AETHERX_CERT_SHA256)
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE AETHERX_CERT_SHA256="${AETHERX_CERT_SHA256}")
+endif()
+
 # Linker hardening and dead-code elimination.
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
     -flto

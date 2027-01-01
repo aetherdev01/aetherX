@@ -1,6 +1,7 @@
 package com.aether.x.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -9,6 +10,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.aether.x.core.security.LicenseVault
+import com.aether.x.core.security.TrustedClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -122,6 +125,9 @@ data class AppPreferences(
 
     val licenseExpiresAtMillis: Long? = null,
 
+    /** Kapan server terakhir mengesahkan lisensi; null bila segel cache hilang atau tidak cocok. */
+    val licenseVerifiedAtMillis: Long? = null,
+
     val gameProfiles: Map<String, GameProfile> = emptyMap(),
 
     val activeGameProfilePackage: String? = null,
@@ -142,8 +148,22 @@ data class AppPreferences(
 ) {
 
     val isMembershipActive: Boolean
-        get() = licenseKey != null && (licenseExpiresAtMillis ?: 0L) > System.currentTimeMillis()
+        get() {
+            val verifiedAt = licenseVerifiedAtMillis ?: return false
+            val now = TrustedClock.now()
+            return licenseKey != null && (licenseExpiresAtMillis ?: 0L) > now &&
+                now in (verifiedAt - LICENSE_CLOCK_TOLERANCE_MILLIS)..(verifiedAt + LICENSE_OFFLINE_GRACE_MILLIS)
+        }
 }
+
+/** Jam HP yang mundur lebih dari ini dianggap diubah. */
+private const val LICENSE_CLOCK_TOLERANCE_MILLIS = 60 * 60 * 1_000L
+
+/** Lama status member bertahan tanpa pemeriksaan server. */
+private const val LICENSE_OFFLINE_GRACE_MILLIS = 3 * 24 * 60 * 60 * 1_000L
+
+/** Cache yang masih sama tidak ditulis ulang lebih sering dari ini. */
+private const val LICENSE_RESEAL_MILLIS = 60 * 60 * 1_000L
 
 class AetherXPreferences(private val context: Context) {
 
@@ -202,6 +222,9 @@ class AetherXPreferences(private val context: Context) {
 
         val LICENSE_KEY = stringPreferencesKey("license_key")
         val LICENSE_EXPIRES_AT_MILLIS = longPreferencesKey("license_expires_at_millis")
+
+        val LICENSE_VERIFIED_AT_MILLIS = longPreferencesKey("license_verified_at_millis")
+        val LICENSE_SEAL = stringPreferencesKey("license_seal")
 
         val LICENSE_FAILED_ATTEMPT_COUNT = intPreferencesKey("license_failed_attempt_count")
 
@@ -282,6 +305,7 @@ class AetherXPreferences(private val context: Context) {
             fpsMonitorOffsetY = prefs[Keys.FPS_MONITOR_OFFSET_Y] ?: 0,
             licenseKey = prefs[Keys.LICENSE_KEY],
             licenseExpiresAtMillis = prefs[Keys.LICENSE_EXPIRES_AT_MILLIS],
+            licenseVerifiedAtMillis = sealedVerifiedAt(prefs),
             gameProfiles = GameProfileSerializer.deserialize(prefs[Keys.GAME_PROFILES_JSON]),
             activeGameProfilePackage = prefs[Keys.ACTIVE_GAME_PROFILE_PACKAGE],
             lastPlayedGamePackage = prefs[Keys.LAST_PLAYED_GAME_PACKAGE],
@@ -480,16 +504,43 @@ class AetherXPreferences(private val context: Context) {
     }
 
     suspend fun setLicenseCache(key: String, expiresAtMillis: Long) {
+        val now = TrustedClock.now()
         context.dataStore.edit { prefs ->
+            val verifiedAt = sealedVerifiedAt(prefs)
+            val fresh = verifiedAt != null && now - verifiedAt in 0 until LICENSE_RESEAL_MILLIS
+            if (fresh && prefs[Keys.LICENSE_KEY] == key && prefs[Keys.LICENSE_EXPIRES_AT_MILLIS] == expiresAtMillis) return@edit
             prefs[Keys.LICENSE_KEY] = key
             prefs[Keys.LICENSE_EXPIRES_AT_MILLIS] = expiresAtMillis
+            val seal = LicenseVault.seal(context, deviceId, key, expiresAtMillis, now)
+            if (seal == null) {
+                prefs.remove(Keys.LICENSE_VERIFIED_AT_MILLIS)
+                prefs.remove(Keys.LICENSE_SEAL)
+            } else {
+                prefs[Keys.LICENSE_VERIFIED_AT_MILLIS] = now
+                prefs[Keys.LICENSE_SEAL] = seal
+            }
         }
     }
 
-    suspend fun clearLicenseCache() {
+    /** Waktu verifikasi dari cache, hanya bila segelnya cocok dengan isi cache dan perangkat ini. */
+    private fun sealedVerifiedAt(prefs: Preferences): Long? {
+        val key = prefs[Keys.LICENSE_KEY] ?: return null
+        val expiresAt = prefs[Keys.LICENSE_EXPIRES_AT_MILLIS] ?: return null
+        val verifiedAt = prefs[Keys.LICENSE_VERIFIED_AT_MILLIS] ?: return null
+        val seal = prefs[Keys.LICENSE_SEAL] ?: return null
+        return verifiedAt.takeIf { LicenseVault.matches(context, seal, deviceId, key, expiresAt, it) }
+    }
+
+    private val deviceId: String by lazy { DeviceId.read(context) }
+
+    /** Hapus lisensi tersimpan. Dengan [onlyKey], lisensi lain yang baru saja diaktifkan tidak ikut terhapus. */
+    suspend fun clearLicenseCache(onlyKey: String? = null) {
         context.dataStore.edit { prefs ->
+            if (onlyKey != null && prefs[Keys.LICENSE_KEY] != onlyKey) return@edit
             prefs.remove(Keys.LICENSE_KEY)
             prefs.remove(Keys.LICENSE_EXPIRES_AT_MILLIS)
+            prefs.remove(Keys.LICENSE_VERIFIED_AT_MILLIS)
+            prefs.remove(Keys.LICENSE_SEAL)
         }
     }
 

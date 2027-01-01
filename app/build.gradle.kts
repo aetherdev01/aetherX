@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -14,6 +17,18 @@ val localProperties = rootProject.file("local.properties")
         k.trim() to v.trim()
     }
     ?: emptyMap()
+
+// Sidik sertifikat penanda tangan, ditanam ke kode native supaya APK yang ditandatangani ulang
+// dikenali. Ikut berubah sendiri kalau keystore diganti; kosong kalau build tanpa keystore.
+val releaseCertSha256: String = runCatching {
+    val store = rootProject.file(localProperties.getValue("STORE_FILE"))
+    val password = localProperties.getValue("STORE_PASSWORD").toCharArray()
+    val certificate = KeyStore.getInstance(store, password).getCertificate(localProperties.getValue("KEY_ALIAS"))
+    MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString("") { "%02x".format(it) }
+}.getOrElse {
+    logger.warn("AetherX: sertifikat rilis tidak terbaca, pemeriksaan tanda tangan APK dinonaktifkan.")
+    ""
+}
 
 android {
     namespace   = "com.aether.x"
@@ -39,7 +54,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=none")
+                arguments += listOf("-DANDROID_STL=none", "-DAETHERX_CERT_SHA256=$releaseCertSha256")
             }
         }
 

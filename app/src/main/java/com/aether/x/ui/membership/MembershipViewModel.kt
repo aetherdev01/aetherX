@@ -104,6 +104,11 @@ class MembershipViewModel(application: Application) : AndroidViewModel(applicati
                         notifyLicenseChanged(R.string.notif_license_revoked_text)
                     }
                 }
+                LicenseResult.Unofficial -> {
+                    _status.value = MembershipUiStatus.INACTIVE
+                    _expiresAtMillis.value = null
+                    _errorMessage.value = appString(R.string.membership_key_error_unofficial)
+                }
                 LicenseResult.NetworkError -> {
                     // Server verification failed: do not keep presenting a cached membership as live.
                     _status.value = MembershipUiStatus.INACTIVE
@@ -201,6 +206,10 @@ class MembershipViewModel(application: Application) : AndroidViewModel(applicati
                     _activationStage.value = ActivationStage.VERIFYING
                     attemptGuard.recordFailure()
                     _errorMessage.value = appString(R.string.membership_key_error_not_found)
+                }
+                LicenseResult.Unofficial -> {
+                    _activationStage.value = ActivationStage.CHECKING_GUARD
+                    _errorMessage.value = appString(R.string.membership_key_error_unofficial)
                 }
                 LicenseResult.NetworkError -> {
 

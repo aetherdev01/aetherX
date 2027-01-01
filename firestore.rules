@@ -19,19 +19,25 @@ service cloud.firestore {
     match /devices/{deviceId} {
       allow get: if isVerifiedApp();
 
-      allow list: if isVerifiedApp();
+      // Aplikasi hanya memeriksa apakah satu userId sudah terpakai; jangan izinkan unduh semua data.
+      allow list: if isVerifiedApp() && request.query.limit <= 1;
 
       allow create: if isVerifiedApp()
         && request.resource.data.deviceId == deviceId
         && request.resource.data.firstLoginAt == request.time
         && request.resource.data.lastLoginAt == request.time
         && request.resource.data.userId is string
-        && request.resource.data.userId.matches('^[A-Za-z0-9]{8}$');
+        && request.resource.data.userId.matches('^[A-Za-z0-9]{8}$')
+        && request.resource.data.get('licenseActive', false) == false
+        && request.resource.data.get('licenseExpiresAt', null) == null;
 
       allow update: if isVerifiedApp()
         && request.resource.data.deviceId == resource.data.deviceId
-        && request.resource.data.firstLoginAt == resource.data.firstLoginAt
-        && request.resource.data.lastLoginAt == request.time;
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['firstLoginAt', 'licenseActive', 'licenseExpiresAt'])
+        // Sinkronisasi token dan info perangkat tidak menyentuh lastLoginAt.
+        && (request.resource.data.lastLoginAt == request.time
+          || request.resource.data.lastLoginAt == resource.data.lastLoginAt);
 
       allow delete: if false;
     }
@@ -53,25 +59,19 @@ service cloud.firestore {
 
       allow create: if false;
 
-      allow update: if
-        (
-          resource.data.deviceId == null &&
-          resource.data.status == "unused" &&
-          request.resource.data.deviceId is string &&
-          request.resource.data.deviceId.matches('^[a-f0-9]{64}$') &&
-          request.resource.data.status == "active" &&
-          request.resource.data.activatedAt == request.time &&
-          request.resource.data.expiresAt == resource.data.expiresAt &&
-          request.resource.data.createdAt == resource.data.createdAt
-        )
-        ||
-        request.resource.data.deviceId == resource.data.deviceId
-        ||
-        (
-          resource.data.deviceId.matches('^[0-9a-f]{16}$') &&
-          request.resource.data.deviceId.matches('^[0-9a-f]{64}$') &&
-          request.resource.data.migratedFromLegacyDeviceId == resource.data.deviceId
-        );
+      // Satu-satunya perubahan dari aplikasi: mengklaim kode yang belum dipakai, sekali saja.
+      // Masa berlaku, pencabutan, dan pindah perangkat hanya lewat Console atau Admin SDK.
+      allow update: if isVerifiedApp()
+        && resource.data.get('deviceId', null) == null
+        && resource.data.status == "unused"
+        && resource.data.expiresAt is timestamp
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['deviceId', 'status', 'activatedAt'])
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.status == "active"
+        && request.resource.data.activatedAt == request.time;
 
       allow delete: if false;
     }

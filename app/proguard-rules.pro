@@ -1,15 +1,11 @@
-# AetherX - standard R8/ProGuard rules
-# No signing-certificate, signature, integrity, or App Check rules.
-
-# Nama class/method/field TIDAK diacak R8 (tetap com.aether.x.xxx, bukan a/a0/a1).
-# Shrinking (penghapusan kode tak terpakai) & optimasi tetap berjalan seperti biasa.
-# Proteksi terhadap reverse-engineering jadi tanggung jawab di luar R8 (mis. custom
-# native protection), karena baris ini justru MENGHILANGKAN satu lapis proteksi bawaan.
--dontobfuscate
+# AetherX - aturan R8
+# Nama class dan method diacak supaya APK lebih sulit dibaca dan dimodifikasi. Pakai mapping.txt dari
+# app/build/outputs/mapping/release untuk membaca stack trace rilis.
 
 # Keep JNI bridge classes/methods that are called from native code.
 -keep class com.aether.x.core.monitor.RootSystemMonitor { *; }
 -keep class com.aether.x.core.security.DeviceFingerprint { *; }
+-keep class com.aether.x.core.security.LicenseVault { native <methods>; }
 -keep class com.aether.x.core.monitor.RamMonitor { *; }
 
 # Keep native method declarations so R8 does not remove/rename JNI entry points.
@@ -19,7 +15,7 @@
 
 # ─────────────────────────────────────────────────────────────────────────
 # Ditambahkan saat minifyEnabled/shrinkResources dinyalakan (sebelumnya
-# false, APK release ~60MB tanpa shrink). Rules di atas (JNI + dontobfuscate)
+# false, APK release ~60MB tanpa shrink). Rules di atas (JNI)
 # TIDAK diubah — hanya menambah keep-rules untuk dependency yang pakai
 # refleksi, supaya shrinking tidak mematahkan Firebase/libsu/Unity Ads.
 # ─────────────────────────────────────────────────────────────────────────

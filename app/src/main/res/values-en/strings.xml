@@ -40,6 +40,7 @@
     <string name="membership_key_error_bound">This code is already used on another device.</string>
     <string name="membership_key_error_not_found">Code not found. Check the spelling again.</string>
     <string name="membership_key_error_network">Couldn\'t connect to the server. Try again.</string>
+    <string name="membership_key_error_unofficial">This is not an official AetherX build. Install the official version to use a license code.</string>
     <string name="membership_status_checking">Checking status…</string>
     <string name="membership_status_checking_desc">Connecting to server…</string>
     <string name="membership_status_active">Membership Active</string>

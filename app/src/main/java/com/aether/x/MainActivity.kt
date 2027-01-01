@@ -45,6 +45,7 @@ import com.aether.x.core.monitor.GameProfileMonitorService
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.AppPreferences
+import com.aether.x.data.LicenseRepository
 import com.aether.x.data.DarkModePref
 import com.aether.x.ui.main.MainScreen
 import com.aether.x.ui.maintenance.MaintenanceGate
@@ -132,6 +133,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val LICENSE_REFRESH_MILLIS = 60 * 60 * 1_000L
+private const val LICENSE_RETRY_MILLIS = 60_000L
+
 @Composable
 private fun AetherXRoot(
     onboardingCompleted: Boolean,
@@ -152,6 +156,14 @@ private fun AetherXRoot(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(Unit) {
+        val licenses = LicenseRepository(context)
+        while (true) {
+            val checked = licenses.refreshCache(preferences)
+            delay(if (checked) LICENSE_REFRESH_MILLIS else LICENSE_RETRY_MILLIS)
+        }
     }
 
     val privilegeStatus by PrivilegeManager.status.collectAsStateWithLifecycle()

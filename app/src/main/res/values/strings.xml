@@ -40,6 +40,7 @@
     <string name="membership_key_error_bound">Kode ini sudah dipakai di perangkat lain.</string>
     <string name="membership_key_error_not_found">Kode tidak ditemukan. Periksa lagi penulisannya.</string>
     <string name="membership_key_error_network">Gagal terhubung ke server. Coba lagi.</string>
+    <string name="membership_key_error_unofficial">Aplikasi ini bukan versi resmi AetherX. Pasang versi resmi untuk memakai kode lisensi.</string>
     <string name="membership_status_checking">Memeriksa status…</string>
     <string name="membership_status_checking_desc">Menyambungkan ke server…</string>
     <string name="membership_status_active">Membership Aktif</string>

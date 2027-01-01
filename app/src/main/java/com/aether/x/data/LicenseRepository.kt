@@ -2,11 +2,15 @@ package com.aether.x.data
 
 import android.content.Context
 import android.util.Log
+import com.aether.x.core.security.LicenseVault
+import com.aether.x.core.security.TrustedClock
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.tasks.await
 
@@ -24,46 +28,17 @@ sealed interface LicenseResult {
 
     data object NetworkError : LicenseResult
 
+    /** APK ditandatangani ulang oleh pihak lain; lisensi tidak diproses. */
+    data object Unofficial : LicenseResult
+
     /** Terlalu banyak percobaan gagal — rate limit CLIENT-SIDE (lihat LicenseAttemptGuard). */
     data class RateLimited(val remainingSeconds: Int) : LicenseResult
 }
 
 /**
- * LicenseRepository — ROLLBACK ke akses Firestore LANGSUNG dari client
- * (bukan lewat Cloud Functions `activateLicense`/`revalidateLicense` lagi).
- *
- * KENAPA DIROMBAK BALIK: source Cloud Functions (`cloud_functions/functions/
- * src) hilang/tidak bisa ditemukan lagi dan APK didistribusikan lewat
- * Telegram (sideload manual, bukan Play Store) — Firebase App Check dengan
- * Play Integrity provider TIDAK BISA mengeluarkan token valid untuk APK yang
- * tidak melalui jalur distribusi resmi Play Console, apa pun signing key-nya.
- * Ini bikin SEMUA panggilan Cloud Function ditolak (UNAUTHENTICATED) sebelum
- * logic lisensi sempat jalan. Tanpa source Cloud Functions untuk
- * didiagnosis/diperbaiki, dan tanpa jalur Play Console yang dipakai, jalur
- * client -> Cloud Function -> Firestore Admin SDK tidak bisa dipertahankan.
- *
- * Rules `firestore.rules` yang ada SUDAH didesain untuk mode ini —
- * `isVerifiedApp()` sudah `return true` (App Check tidak diwajibkan di
- * level rules), dan struktur `match /licenses/{key}` sudah mendukung
- * transisi device-binding one-shot (unused -> active) langsung dari client
- * lewat `allow update`.
- *
- * TRADE-OFF YANG DISADARI (dibanding versi Cloud Functions):
- *   - Logic evaluasi lisensi (expired/revoked/device-binding) sekarang ada
- *     di APK, bisa dibaca lewat decompile. Firestore Security Rules tetap
- *     jadi penjaga TERAKHIR yang tidak bisa dipatch dari APK (rules jalan
- *     di server Firebase, bukan di device) — SELAMA rules-nya ketat, client
- *     yang di-patch untuk selalu menganggap sukses tetap tidak bisa menulis
- *     dokumen licenses/{key} yang melanggar rules.
- *   - Rate limit percobaan gagal sekarang murni client-side
- *     (LicenseAttemptGuard, SharedPreferences) — bisa dilewati lewat
- *     root/Frida/clear-app-data. Diterima sebagai trade-off sementara
- *     karena tidak ada infra server (Cloud Functions) yang bisa dipakai.
- *   - Device ID pengikat lisensi TETAP dikirim sebagai field biasa
- *     (bukan lagi UID Firebase Auth yang ditandatangani server) — sama
- *     seperti arsitektur "versi lama" yang disebut di riwayat proyek ini.
- *     Ini risiko yang sama dengan versi lama, tapi diterima sebagai kompromi wajar untuk app
- *     hobi/skala kecil yang didistribusikan lewat Telegram.
+ * Lisensi dibaca dan diklaim langsung ke Firestore: APK dibagikan lewat Telegram, sehingga App Check
+ * dengan Play Integrity tidak bisa dipakai. Penjaga utamanya `firestore.rules` di server, yang hanya
+ * mengizinkan klaim kode yang belum dipakai. Pemeriksaan di aplikasi hanya lapisan tambahan.
  */
 class LicenseRepository(context: Context) {
 
@@ -80,7 +55,6 @@ class LicenseRepository(context: Context) {
         const val FIELD_STATUS = "status"
         const val FIELD_ACTIVATED_AT = "activatedAt"
         const val FIELD_EXPIRES_AT = "expiresAt"
-        const val FIELD_CREATED_AT = "createdAt"
 
         const val STATUS_UNUSED = "unused"
         const val STATUS_ACTIVE = "active"
@@ -91,6 +65,9 @@ class LicenseRepository(context: Context) {
     suspend fun activate(key: String): LicenseResult {
         val trimmedKey = key.trim()
         if (trimmedKey.isEmpty()) return LicenseResult.NotFound
+        // Diperiksa sebelum klaim supaya kode pengguna tidak hangus di APK modifikasi.
+        if (LicenseVault.isModified(appContext)) return LicenseResult.Unofficial
+        TrustedClock.sync()
 
         val docRef = firestore.collection(COLLECTION).document(trimmedKey)
 
@@ -111,7 +88,7 @@ class LicenseRepository(context: Context) {
                     // clear app data), tidak perlu tulis ulang dokumen.
                     boundDeviceId == deviceId && status == STATUS_ACTIVE -> {
                         val millis = expiresAt?.toDate()?.time
-                        if (millis != null && millis > System.currentTimeMillis()) {
+                        if (millis != null && millis > TrustedClock.now()) {
                             LicenseResult.Valid(millis)
                         } else if (millis != null) {
                             LicenseResult.Expired(millis)
@@ -128,7 +105,7 @@ class LicenseRepository(context: Context) {
                         LicenseResult.Revoked
                     }
 
-                    expiresAt != null && expiresAt.toDate().time <= System.currentTimeMillis() -> {
+                    expiresAt != null && expiresAt.toDate().time <= TrustedClock.now() -> {
                         LicenseResult.Expired(expiresAt.toDate().time)
                     }
 
@@ -136,18 +113,16 @@ class LicenseRepository(context: Context) {
                         // Klaim key ini untuk device sekarang — field yang
                         // ditulis di sini WAJIB persis cocok dengan yang
                         // diwajibkan firestore.rules (match /licenses/{key}
-                        // allow update, cabang pertama), kalau tidak
+                        // allow update), kalau tidak
                         // transaksi akan ditolak PERMISSION_DENIED oleh
                         // server walau logic di atas sudah lolos di client.
                         val updates = mapOf(
                             FIELD_DEVICE_ID to deviceId,
                             FIELD_STATUS to STATUS_ACTIVE,
-                            FIELD_ACTIVATED_AT to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                            FIELD_EXPIRES_AT to expiresAt,
-                            FIELD_CREATED_AT to snapshot.get(FIELD_CREATED_AT),
+                            FIELD_ACTIVATED_AT to FieldValue.serverTimestamp(),
                         )
-                        tx.update(docRef, updates)
                         val millis = expiresAt?.toDate()?.time ?: return@runTransaction LicenseResult.NetworkError
+                        tx.update(docRef, updates)
                         LicenseResult.Valid(millis)
                     }
                 }
@@ -169,9 +144,28 @@ class LicenseRepository(context: Context) {
         }
     }
 
+    /**
+     * Cek ulang lisensi tersimpan ke server tanpa membuka halaman Membership, supaya lisensi yang dicabut
+     * atau habis langsung berhenti. Mengembalikan false bila server tidak terjangkau.
+     */
+    suspend fun refreshCache(preferences: AetherXPreferences): Boolean {
+        val key = preferences.preferences.first().licenseKey ?: return true
+        when (val result = revalidateOnce(key)) {
+            is LicenseResult.Valid ->
+                if (preferences.preferences.first().licenseKey == key) preferences.setLicenseCache(key, result.expiresAtMillis)
+            is LicenseResult.Expired, LicenseResult.Revoked, LicenseResult.BoundToOtherDevice, LicenseResult.NotFound ->
+                preferences.clearLicenseCache(onlyKey = key)
+            LicenseResult.NetworkError, is LicenseResult.RateLimited -> return false
+            LicenseResult.Unofficial -> Unit
+        }
+        return true
+    }
+
     private suspend fun revalidateOnce(key: String): LicenseResult {
         val trimmedKey = key.trim()
         if (trimmedKey.isEmpty()) return LicenseResult.NotFound
+        if (LicenseVault.isModified(appContext)) return LicenseResult.Unofficial
+        TrustedClock.sync()
 
         return runCatching {
             val snapshot = firestore.collection(COLLECTION).document(trimmedKey).get(Source.SERVER).await()
@@ -182,10 +176,10 @@ class LicenseRepository(context: Context) {
             val expiresAt = snapshot.getTimestamp(FIELD_EXPIRES_AT)?.toDate()?.time
 
             when {
-                boundDeviceId != null && boundDeviceId != deviceId -> LicenseResult.BoundToOtherDevice
+                boundDeviceId != deviceId -> LicenseResult.BoundToOtherDevice
                 status != STATUS_ACTIVE -> LicenseResult.NotFound
                 expiresAt == null -> LicenseResult.NetworkError
-                expiresAt <= System.currentTimeMillis() -> LicenseResult.Expired(expiresAt)
+                expiresAt <= TrustedClock.now() -> LicenseResult.Expired(expiresAt)
                 else -> LicenseResult.Valid(expiresAt)
             }
         }.getOrElse { e -> mapFirestoreException(e) }

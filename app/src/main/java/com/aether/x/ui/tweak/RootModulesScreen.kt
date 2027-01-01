@@ -88,7 +88,7 @@ internal fun RootModulesScreen(onOpenPower: () -> Unit, modifier: Modifier = Mod
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) ModuleFlasher.open(context, uri)
     }
-    flash?.let { ModuleFlashDialog(it, onOpenPower) }
+    flash?.let { ModuleFlashSheet(it, onOpenPower) }
 
     val flashed = flash?.phase == FlashPhase.SUCCESS
     LaunchedEffect(flashed) {
