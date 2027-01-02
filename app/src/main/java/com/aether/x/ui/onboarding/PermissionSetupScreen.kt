@@ -74,6 +74,7 @@ import com.aether.x.core.permission.RequestFailureReason
 import com.aether.x.core.permission.RequestFeedback
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.AppPreferences
+import com.aether.x.ui.components.AdminContactItem
 import com.aether.x.ui.components.AetherBackground
 import com.aether.x.ui.components.ExpandReveal
 import com.aether.x.ui.components.Group
@@ -97,8 +98,8 @@ private const val PAGE_COUNT = 4
 
 /**
  * Izin AetherX. [stepByStep] true = onboarding empat halaman yang bisa digeser; false = satu
- * halaman ringkas untuk layar Kelola Akses. Root tidak wajib: tanpa root aplikasi tetap bisa
- * dibuka, hanya kontrol root yang terkunci.
+ * halaman ringkas untuk layar Kelola Akses. Root wajib: halaman setelah "Akses root" baru bisa
+ * dibuka setelah root diizinkan.
  */
 @Composable
 fun PermissionSetupScreen(
@@ -265,7 +266,7 @@ fun PermissionSetupScreen(
             return@AetherBackground
         }
 
-        val pager = rememberPagerState { PAGE_COUNT }
+        val pager = rememberPagerState { if (status.rootGranted) PAGE_COUNT else PAGE_ROOT + 1 }
         val goTo: (Int) -> Unit = { page -> setupScope.launch { pager.animateScrollToPage(page, animationSpec = spring(0.85f, 260f)) } }
         BackHandler(enabled = pager.currentPage > 0) { goTo(pager.currentPage - 1) }
         // Izin yang baru saja diberikan membawa ke halaman berikutnya, setelah centangnya sempat terlihat.
@@ -276,7 +277,10 @@ fun PermissionSetupScreen(
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 when (page) {
                     PAGE_WELCOME -> SetupPage(pager, page, null, R.string.setup_welcome_title, R.string.setup_welcome_subtitle) {}
-                    PAGE_ROOT -> SetupPage(pager, page, RemixIcons.Shield, R.string.setup_root_title, R.string.setup_root_subtitle) { rootGroup() }
+                    PAGE_ROOT -> SetupPage(pager, page, RemixIcons.Shield, R.string.setup_root_title, R.string.setup_root_subtitle) {
+                        rootGroup()
+                        if (!status.rootGranted) Group(enterIndex = 2) { AdminContactItem() }
+                    }
                     PAGE_SUPPORT -> SetupPage(pager, page, RemixIcons.Layers, R.string.setup_supporting_title, R.string.setup_support_subtitle) { supportGroup(false) }
                     else -> SetupPage(pager, page, RemixIcons.RocketLaunch, R.string.setup_finish_title, R.string.setup_finish_subtitle) {
                         extraGroup(false)
@@ -284,15 +288,21 @@ fun PermissionSetupScreen(
                     }
                 }
             }
-            StepIndicator(pager)
+            StepIndicator(pager, PAGE_COUNT)
             SetupButton(
                 label = when (pager.targetPage) {
                     PAGE_WELCOME -> R.string.setup_start
-                    PAGE_ROOT -> if (status.rootGranted) R.string.setup_next else R.string.setup_skip_root
+                    PAGE_ROOT -> if (status.rootGranted) R.string.setup_next else R.string.setup_allow_root
                     PAGE_SUPPORT -> if (supportingGranted == 3) R.string.setup_next else R.string.setup_skip
-                    else -> if (status.rootGranted) R.string.setup_open_app else R.string.setup_open_limited
+                    else -> R.string.setup_open_app
                 },
-                onClick = { if (pager.currentPage >= PAGE_FINISH) onContinue() else goTo(pager.currentPage + 1) },
+                onClick = {
+                    when {
+                        pager.currentPage >= PAGE_ROOT && !status.rootGranted -> PrivilegeManager.requestRoot(context)
+                        pager.currentPage >= PAGE_FINISH -> onContinue()
+                        else -> goTo(pager.currentPage + 1)
+                    }
+                },
             )
         }
     }
@@ -380,15 +390,15 @@ private fun SetupHeading(@StringRes title: Int, @StringRes subtitle: Int, modifi
 
 /** Titik aktif memanjang dan mengikuti jari. */
 @Composable
-internal fun StepIndicator(pager: PagerState) {
+internal fun StepIndicator(pager: PagerState, count: Int = pager.pageCount) {
     val palette = LocalAetherPalette.current
     Canvas(Modifier.fillMaxWidth().height(20.dp)) {
         val dot = 8.dp.toPx()
         val extra = 18.dp.toPx()
         val gap = 8.dp.toPx()
-        var x = (size.width - (dot * pager.pageCount + extra + gap * (pager.pageCount - 1))) / 2f
+        var x = (size.width - (dot * count + extra + gap * (count - 1))) / 2f
         val position = pager.currentPage + pager.currentPageOffsetFraction
-        repeat(pager.pageCount) { index ->
+        repeat(count) { index ->
             val focus = (1f - (position - index).absoluteValue).coerceIn(0f, 1f)
             val width = dot + extra * focus
             drawRoundRect(

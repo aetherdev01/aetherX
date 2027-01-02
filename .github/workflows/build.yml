@@ -17,6 +17,18 @@ jobs:
       # Checkout source code.
       - name: Checkout Source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Stop the build if a signing key or local secret is ever committed again.
+      - name: Check Committed Secrets
+        shell: bash
+        run: |
+          FOUND=$(git ls-files | grep -iE '\.(jks|keystore|p12)$|(^|/)(keystore[^/]*\.txt|local\.properties|serviceAccountKey\.json)$' || true)
+          if [ -n "$FOUND" ]; then
+            echo "::error::Remove these files from the repository: $FOUND"
+            exit 1
+          fi
 
       # Generate a unique build ID (serial number) for this run, combining
       # a UTC timestamp with the short commit hash. Used later to give each
@@ -256,6 +268,9 @@ jobs:
       - name: Send AetherX APKs to Telegram
         if: success()
         shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           SHA="${{ github.sha }}"
           SHA_SHORT="${SHA:0:7}"
@@ -269,13 +284,16 @@ jobs:
 
             CAPTION=$(printf '🚀 <b>AetherX Release Build</b>\n\n📦 <b>APK:</b> <code>%s</code>\n🏷 <b>Version:</b> <code>%s</code>\n🆔 <b>Build ID:</b> <code>%s</code>\n💾 <b>Size:</b> <code>%s MB</code>\n🔖 <b>Commit:</b> <code>%s</code>\n\n🔗 <a href="%s">GitHub Actions</a>' "$APK_NAME" "$VERSION" "$BUILD_ID" "$SIZE_MB" "$SHA_SHORT" "$RUN_URL")
 
-            curl -sS -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendDocument" -F "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" -F "parse_mode=HTML" -F "caption=${CAPTION}" -F "document=@${APK_PATH}" || true
+            curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" -F "chat_id=${TELEGRAM_CHAT_ID}" -F "parse_mode=HTML" -F "caption=${CAPTION}" -F "document=@${APK_PATH}" || true
           done <<< "${{ env.APK_PATHS }}"
 
       # Notify Telegram if any workflow step fails.
       - name: Telegram Build Failure
         if: failure()
         shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           SHA="${{ github.sha }}"
           SHA_SHORT="${SHA:0:7}"
@@ -283,7 +301,7 @@ jobs:
 
           TEXT=$(printf             '❌ <b>AetherX Release Build Failed</b>\n\n🔖 <b>Commit:</b> <code>%s</code>\n\n🔗 <a href="%s">Open build logs</a>'             "$SHA_SHORT" "$RUN_URL")
 
-          curl -sS -X POST             "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage"             -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}"             -d "parse_mode=HTML"             --data-urlencode "text=${TEXT}"             || true
+          curl -sS -X POST             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"             -d "chat_id=${TELEGRAM_CHAT_ID}"             -d "parse_mode=HTML"             --data-urlencode "text=${TEXT}"             || true
 
       # Always remove temporary signing files from the runner.
       - name: Cleanup Signing Files

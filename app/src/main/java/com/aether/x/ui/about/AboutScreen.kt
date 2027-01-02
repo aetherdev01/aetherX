@@ -208,6 +208,8 @@ private fun AboutDeviceInfo(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AboutMaintainer(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val adminUrl = str(R.string.maintenance_telegram_url)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -219,6 +221,8 @@ private fun AboutMaintainer(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .clickable(onClickLabel = str(R.string.admin_contact_title)) { openUrl(context, adminUrl) }
                 .aetherCardSurface(shape = RoundedCornerShape(28.dp))
                 .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -253,7 +257,7 @@ private fun AboutMaintainer(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = stringResource(R.string.about_maintainer_handle),
+                    text = str(R.string.admin_contact_desc),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,

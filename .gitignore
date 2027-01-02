@@ -71,6 +71,17 @@ serviceAccountKey.json
 # Android signing keystore
 *.jks
 *.keystore
+*.p12
+keystore*.txt
+*.jks.base64
+local.properties
+
+# Hasil build
+.gradle/
+build/
+*.apk
+*.aab
+mapping.txt
 
 # dataconnect generated files
 .dataconnect

@@ -58,3 +58,7 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Satukan class yang diacak ke satu package dan sembunyikan nama file sumber.
+-repackageclasses ''
+-renamesourcefileattribute x

@@ -89,7 +89,7 @@ android {
                 "proguard-rules.pro"
             )
             ndk {
-                debugSymbolLevel = "SYMBOL_TABLE" // ganti "NONE" kalau mau nol info native sama sekali
+                debugSymbolLevel = "NONE"
             }
         }
     }
