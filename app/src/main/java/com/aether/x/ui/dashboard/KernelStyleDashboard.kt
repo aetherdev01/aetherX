@@ -1,5 +1,8 @@
 package com.aether.x.ui.dashboard
 
+import com.aether.x.ui.components.SectionHeading
+import com.aether.x.ui.components.HeroChip
+import com.aether.x.ui.components.heroSurface
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -214,20 +216,7 @@ private fun DeviceHero(rootGranted: Boolean, deviceName: String, info: DeviceInf
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
-            .drawBehind {
-                // Lingkaran konsentris halus di pojok kanan sebagai aksen visual.
-                val center = Offset(size.width * 0.94f, size.height * 0.16f)
-                repeat(4) { ring ->
-                    drawCircle(
-                        color = palette.accent.copy(alpha = 0.16f - ring * 0.035f),
-                        radius = (34 + ring * 30).dp.toPx(),
-                        center = center,
-                        style = Stroke(1.5.dp.toPx()),
-                    )
-                }
-            }
+            .heroSurface()
             .clickable(enabled = !rootGranted) { PrivilegeManager.requestRoot() }
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -278,19 +267,6 @@ private fun PulsingDot(color: Color) {
 }
 
 @Composable
-private fun HeroChip(icon: ImageVector, text: String) {
-    val palette = LocalAetherPalette.current
-    Row(
-        Modifier.clip(CircleShape).background(palette.accent.copy(alpha = 0.14f)).padding(horizontal = 11.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(icon, null, tint = palette.accent, modifier = Modifier.size(15.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-    }
-}
-
-@Composable
 private fun GaugeCard(modifier: Modifier, icon: ImageVector, label: String, fraction: Float?, detail: String) {
     val colors = MaterialTheme.colorScheme
     val animated = animateFloatAsState(
@@ -327,17 +303,6 @@ private fun GaugeCard(modifier: Modifier, icon: ImageVector, label: String, frac
         }
         Text(detail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
-
-@Composable
-private fun SectionHeading(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 6.dp, top = 8.dp),
-    )
 }
 
 /** Kartu aksi utama selebar layar dengan warna aksen penuh. */

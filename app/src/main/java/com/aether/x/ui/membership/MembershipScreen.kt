@@ -1,12 +1,18 @@
 package com.aether.x.ui.membership
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.aether.x.ui.components.aetherCardSurface
+import com.aether.x.ui.components.heroSurface
+import com.aether.x.ui.components.HeroChip
+import com.aether.x.ui.components.SectionHeading
+import com.aether.x.ui.components.IconBadge
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,13 +54,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.R
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.PageHeader
-import com.aether.x.ui.components.SectionCard
 import com.aether.x.ui.components.cardEnterAnimation
 import com.aether.x.ui.components.withoutBottom
 import com.aether.x.ui.dashboard.DailyBonusCard
 import com.aether.x.ui.icons.RemixIcons
-import com.aether.x.ui.theme.AccentBlue
-import com.aether.x.ui.theme.AccentGreen
 import com.aether.x.ui.theme.AccentRed
 import com.aether.x.ui.theme.Spacing
 import java.text.SimpleDateFormat
@@ -102,10 +103,10 @@ fun MembershipScreen(
             .padding(
                 start = Spacing.screen,
                 end = Spacing.screen,
-                top = 32.dp,
+                top = Spacing.lg,
                 bottom = Spacing.lg + contentPadding.calculateBottomPadding(),
             ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         PageHeader(
             title = stringResource(R.string.membership_headline),
@@ -130,17 +131,24 @@ fun MembershipScreen(
             )
         }
 
-        // Tunggu status membership selesai diperiksa; bonus hanya untuk non-VIP.
-        if (shown == MembershipUiStatus.INACTIVE || shown == MembershipUiStatus.EXPIRED) {
-            DailyBonusCard(modifier = Modifier.cardEnterAnimation(index = 1))
-        }
-
         if (shown != MembershipUiStatus.ACTIVE) {
-            SectionCard(
-                title = stringResource(R.string.membership_key_label),
-                watermarkIcon = RemixIcons.VpnKey,
-                modifier = Modifier.cardEnterAnimation(index = 1),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .cardEnterAnimation(index = 1)
+                    .aetherCardSurface(RoundedCornerShape(28.dp))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconBadge(RemixIcons.VpnKey, size = 46.dp, shape = RoundedCornerShape(16.dp))
+                    Text(
+                        stringResource(R.string.membership_key_label),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
 
                 var isKeyVisible by remember { mutableStateOf(false) }
 
@@ -185,7 +193,7 @@ fun MembershipScreen(
                     isError = errorMessage != null,
                     shape = MaterialTheme.shapes.large,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AccentBlue,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
                         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -206,9 +214,8 @@ fun MembershipScreen(
                     enabled = !isSubmitting,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(54.dp),
                     shape = MaterialTheme.shapes.large,
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                 ) {
 
                     Crossfade(
@@ -247,22 +254,26 @@ fun MembershipScreen(
             }
         }
 
-        SectionCard(
-            title = stringResource(R.string.membership_benefits_title),
-            watermarkIcon = RemixIcons.CardGiftcard,
-            modifier = Modifier.cardEnterAnimation(index = 2),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                BenefitRow(text = stringResource(R.string.membership_benefit_1))
-                BenefitRow(text = stringResource(R.string.membership_benefit_2))
-                BenefitRow(text = stringResource(R.string.membership_benefit_3))
-                BenefitRow(text = stringResource(R.string.membership_benefit_4))
-            }
+        if (shown != MembershipUiStatus.ACTIVE) {
+            MembershipProCard(modifier = Modifier.cardEnterAnimation(index = 2))
         }
 
-        if (shown != MembershipUiStatus.ACTIVE) {
-            MembershipProCard(modifier = Modifier.cardEnterAnimation(index = 3))
+        // Tunggu status membership selesai diperiksa; bonus hanya untuk non-VIP.
+        if (shown == MembershipUiStatus.INACTIVE || shown == MembershipUiStatus.EXPIRED) {
+            DailyBonusCard(modifier = Modifier.cardEnterAnimation(index = 3))
         }
+
+        SectionHeading(stringResource(R.string.membership_benefits_title))
+        BenefitPair(
+            index = 4,
+            RemixIcons.Bolt to R.string.membership_benefit_1,
+            RemixIcons.RocketLaunch to R.string.membership_benefit_2,
+        )
+        BenefitPair(
+            index = 5,
+            RemixIcons.People to R.string.membership_benefit_3,
+            RemixIcons.Block to R.string.membership_benefit_4,
+        )
     }
 }
 
@@ -275,13 +286,34 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val purchaseUrl = stringResource(R.string.membership_pro_purchase_url)
 
-    SectionCard(
-        title = stringResource(R.string.membership_pro_title),
-        watermarkIcon = RemixIcons.WorkspacePremium,
-        modifier = modifier,
+    Column(
+        modifier = modifier.fillMaxWidth().heroSurface().padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        MembershipPlanCard()
-
+        Text(
+            text = stringResource(R.string.membership_pro_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = stringResource(R.string.membership_pro_plan_monthly_price),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.membership_pro_plan_price_unit),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.xs, bottom = 6.dp),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            HeroChip(RemixIcons.WorkspacePremium, stringResource(R.string.membership_pro_plan_monthly_label))
+            HeroChip(RemixIcons.CardGiftcard, stringResource(R.string.membership_pro_plan_monthly_badge))
+        }
         Text(
             text = stringResource(R.string.membership_pro_description),
             style = MaterialTheme.typography.bodyMedium,
@@ -299,7 +331,7 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(54.dp),
             shape = MaterialTheme.shapes.large,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -324,73 +356,30 @@ private fun MembershipProCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Aksen bawaan AetherX versi terang, supaya teks hitam terbaca di kedua mode. */
-private val BrandAccent = Color(0xFFADD28A)
-
-/** Kartu harga tunggal: "1 Bulan — Rp15.000 /bulan". */
+/** Dua keuntungan berdampingan dengan tinggi yang sama. */
 @Composable
-private fun MembershipPlanCard(modifier: Modifier = Modifier) {
-    val shape = MaterialTheme.shapes.large
+private fun BenefitPair(index: Int, vararg items: Pair<ImageVector, Int>) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(BrandAccent)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max).cardEnterAnimation(index),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
-            Text(
-                text = stringResource(R.string.membership_pro_plan_monthly_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.Black,
-            )
-            Box(
+        items.forEach { (icon, text) ->
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.Black.copy(alpha = 0.12f)),
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .aetherCardSurface(RoundedCornerShape(28.dp))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
+                IconBadge(icon, size = 46.dp, shape = RoundedCornerShape(16.dp))
                 Text(
-                    text = stringResource(R.string.membership_pro_plan_monthly_badge),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp),
+                    text = stringResource(text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = stringResource(R.string.membership_pro_plan_monthly_price),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black,
-            )
-            Text(
-                text = stringResource(R.string.membership_pro_plan_price_unit),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Black,
-                modifier = Modifier.padding(start = 2.dp, bottom = 3.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun BenefitRow(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Icon(
-            imageVector = RemixIcons.CheckCircle,
-            contentDescription = null,
-            tint = AccentGreen,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

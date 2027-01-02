@@ -1,5 +1,8 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.heroSurface
+import com.aether.x.ui.components.SectionHeading
+import com.aether.x.ui.components.ActionTile
 import com.aether.x.ui.components.pressBounce
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
@@ -36,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -127,16 +129,10 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
                 loading = games == null,
                 emptyText = t("Belum ada game terdeteksi", "No games detected"),
                 playText = t("Mainkan", "Play"),
+                games = games.orEmpty(),
+                onSelect = { selected = it; result = "" },
                 onPlay = { pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }?.let(context::startActivity) },
             )
-        }
-        val list = games.orEmpty()
-        if (list.size > 1) item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
-                items(list, key = { it.pkg }) { game ->
-                    HubGameIcon(game, selected = game.pkg == pkg) { selected = game; result = "" }
-                }
-            }
         }
         if (!status.rootGranted) item {
             HubCard(RemixIcons.Lock, t("Akses root diperlukan", "Root access required"), t("Semua pengaturan di bawah ini berjalan lewat root.", "Everything below runs through root."), index = 1) {
@@ -204,36 +200,58 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
                 }
             }
         }
+        item { SectionHeading(t("Alat cepat", "Quick tools")) }
         item {
-            HubCard(RemixIcons.RocketLaunch, t("Optimalkan kode game", "Optimize game code"), t("Kompilasi penuh agar buka dan main lebih lancar. Bisa beberapa menit.", "Full compile for smoother loading. May take minutes."), index = 3) {
-                FilledTonalButton(modifier = Modifier.pressBounce(), enabled = ready, onClick = { run(t("Kompilasi", "Compile"), "cmd package compile -m speed -f $pkg") }) { Text(t("Jalankan", "Run")) }
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max).cardEnterAnimation(3),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ActionTile(
+                    icon = RemixIcons.RocketLaunch,
+                    title = t("Optimalkan kode game", "Optimize game code"),
+                    description = t("Agar game terpilih lebih lancar. Bisa beberapa menit.", "Smoother loading for the selected game. May take minutes."),
+                    action = t("Jalankan", "Run"),
+                    enabled = ready,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) { run(t("Kompilasi", "Compile"), "cmd package compile -m speed -f $pkg") }
+                ActionTile(
+                    icon = RemixIcons.CleaningServices,
+                    title = t("Bersihkan latar belakang", "Clear background apps"),
+                    description = t("Menutup proses latar yang aman ditutup.", "Closes background processes that are safe to close."),
+                    action = t("Bersihkan", "Clear"),
+                    enabled = status.rootGranted && !busy,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) { run("RAM", "am kill-all") }
             }
         }
         item {
-            HubCard(RemixIcons.CleaningServices, t("Bersihkan latar belakang", "Clear background apps"), t("Menutup proses latar yang aman ditutup.", "Kills background processes that are safe to kill."), index = 4) {
-                FilledTonalButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("RAM", "am kill-all") }) { Text(t("Bersihkan", "Clear")) }
-            }
-        }
-        item {
-            HubCard(RemixIcons.NotificationsOff, t("Jangan ganggu", "Do not disturb"), t("Saring notifikasi selama bermain.", "Filter notifications while playing."), index = 5) {
+            HubCard(RemixIcons.NotificationsOff, t("Jangan ganggu", "Do not disturb"), t("Saring notifikasi selama bermain.", "Filter notifications while playing."), index = 4) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd priority") }) { Text(t("Aktifkan", "On")) }
-                    TextButton(modifier = Modifier.pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd off") }) { Text(t("Matikan", "Off")) }
+                    FilledTonalButton(modifier = Modifier.weight(1f).pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd priority") }) { Text(t("Aktifkan", "On")) }
+                    OutlinedButton(modifier = Modifier.weight(1f).pressBounce(), enabled = status.rootGranted && !busy, onClick = { run("DND", "cmd notification set_dnd off") }) { Text(t("Matikan", "Off")) }
                 }
             }
         }
         item {
+            val colors = MaterialTheme.colorScheme
             val source = rememberPressScaleInteractionSource()
             Row(
-                Modifier.fillMaxWidth().pressScale(source, 0.97f).aetherCardSurface(RoundedCornerShape(28.dp))
-                    .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onOpenProfiles)
+                Modifier.fillMaxWidth().cardEnterAnimation(5).pressScale(source, 0.97f)
+                    .clip(RoundedCornerShape(28.dp)).background(colors.primary)
+                    .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onOpenProfiles)
                     .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                IconBadge(RemixIcons.Tune, size = 46.dp, shape = RoundedCornerShape(16.dp))
-                Text(t("Profil per game", "Per-game profiles"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Icon(RemixIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconBadge(
+                    RemixIcons.Tune, size = 46.dp, shape = RoundedCornerShape(16.dp),
+                    container = colors.onPrimary.copy(alpha = 0.16f), tint = colors.onPrimary,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(t("Profil per game", "Per-game profiles"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onPrimary)
+                    Text(t("Atur tweak berbeda untuk tiap game.", "Use different tweaks for each game."), style = MaterialTheme.typography.bodySmall, color = colors.onPrimary)
+                }
+                Icon(RemixIcons.ChevronRight, null, tint = colors.onPrimary)
             }
         }
     }
@@ -241,15 +259,22 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
 
 /** Kartu utama: game terpilih berganti dengan animasi, tombol main selalu di tempat yang sama. */
 @Composable
-private fun HubHero(game: HubGame?, loading: Boolean, emptyText: String, playText: String, onPlay: () -> Unit) {
+private fun HubHero(
+    game: HubGame?,
+    games: List<HubGame>,
+    loading: Boolean,
+    emptyText: String,
+    playText: String,
+    onSelect: (HubGame) -> Unit,
+    onPlay: () -> Unit,
+) {
     val palette = LocalAetherPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .cardEnterAnimation(0)
-            .clip(RoundedCornerShape(34.dp))
-            .background(Brush.linearGradient(listOf(palette.accentContainer, palette.surface)))
-            .padding(22.dp),
+            .heroSurface()
+            .padding(vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         AnimatedContent(
@@ -258,21 +283,30 @@ private fun HubHero(game: HubGame?, loading: Boolean, emptyText: String, playTex
                 (fadeIn(tween(240)) + scaleIn(spring(0.7f, Spring.StiffnessMediumLow), initialScale = 0.85f)) togetherWith
                     (fadeOut(tween(120)) + scaleOut(targetScale = 0.92f))
             },
+            modifier = Modifier.padding(horizontal = 22.dp),
             label = "hubHero",
         ) { current ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                HubIcon(current, 76.dp)
+                HubIcon(current, 84.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (current == null && loading) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
                     } else {
-                        Text(current?.label ?: emptyText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(current?.label ?: emptyText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         current?.let { Text(it.pkg, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }
         }
-        Button(onClick = onPlay, enabled = game != null, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+        // Deretan game menyentuh tepi kartu supaya terlihat bisa digeser.
+        if (games.size > 1) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
+                items(games, key = { it.pkg }) { item ->
+                    HubGameIcon(item, selected = item.pkg == game?.pkg) { onSelect(item) }
+                }
+            }
+        }
+        Button(onClick = onPlay, enabled = game != null, modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(54.dp).pressBounce()) {
             Icon(RemixIcons.PlayArrow, null)
             Text(playText, Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
         }

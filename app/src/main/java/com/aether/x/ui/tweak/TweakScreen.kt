@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.heroSurface
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -588,11 +589,16 @@ private val PERFORMANCE_EXTRAS = listOf(
     ExtraRow(ExtraTweak.BACKGROUND_CORES, R.string.tweak_background_cores, R.string.tweak_background_cores_desc, RemixIcons.Apps),
     ExtraRow(ExtraTweak.LIGHT_STORAGE, R.string.tweak_light_storage, R.string.tweak_light_storage_desc, RemixIcons.SdStorage),
     ExtraRow(ExtraTweak.PHANTOM_PROCESS, R.string.tweak_phantom, R.string.tweak_phantom_desc, RemixIcons.Terminal),
+    ExtraRow(ExtraTweak.READ_AHEAD, R.string.tweak_read_ahead, R.string.tweak_read_ahead_desc, RemixIcons.SportsEsports),
+    ExtraRow(ExtraTweak.APP_FREEZER, R.string.tweak_freezer, R.string.tweak_freezer_desc, RemixIcons.Block),
+    ExtraRow(ExtraTweak.NO_BLUR, R.string.tweak_no_blur, R.string.tweak_no_blur_desc, RemixIcons.VisibilityOff),
 )
 
 private val NETWORK_EXTRAS = listOf(
     ExtraRow(ExtraTweak.NETWORK, R.string.tweak_network, R.string.tweak_network_desc, RemixIcons.NetworkCheck),
     ExtraRow(ExtraTweak.WIFI_SCAN, R.string.tweak_wifi_scan, R.string.tweak_wifi_scan_desc, RemixIcons.BatteryFull),
+    ExtraRow(ExtraTweak.TCP_BBR, R.string.tweak_bbr, R.string.tweak_bbr_desc, RemixIcons.Speed),
+    ExtraRow(ExtraTweak.MOBILE_DATA_IDLE, R.string.tweak_mobile_idle, R.string.tweak_mobile_idle_desc, RemixIcons.PhoneAndroid),
 )
 
 @Composable
@@ -649,7 +655,7 @@ private val TweakSubTab.edgePadding: Dp
 private fun TweakOverview(rootGranted: Boolean, activeCount: Int, totalCount: Int) {
     val palette = LocalAetherPalette.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).cardEnterAnimation(0),
+        modifier = Modifier.fillMaxWidth().cardEnterAnimation(0).heroSurface().padding(22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -677,7 +683,7 @@ private fun TweakOverview(rootGranted: Boolean, activeCount: Int, totalCount: In
             )
             StatusPill(
                 text = str(if (rootGranted) R.string.tweak_root_aktif else R.string.tweak_tanpa_root),
-                containerColor = palette.surface,
+                containerColor = palette.bg.copy(alpha = 0.55f),
                 contentColor = palette.textPrimary,
                 dotColor = if (rootGranted) palette.accent else palette.warning,
             )

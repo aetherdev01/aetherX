@@ -1,5 +1,6 @@
 package com.aether.x.ui.membership
 
+import com.aether.x.ui.components.drawHeroRings
 import com.aether.x.ui.components.pressBounce
 import com.aether.x.ui.icons.RemixIcons
 import android.os.Build
@@ -160,7 +161,7 @@ internal fun MembershipPassCard(
 
     val active = status == MembershipUiStatus.ACTIVE
     val expired = status == MembershipUiStatus.EXPIRED
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(32.dp)
 
     val now by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -200,9 +201,9 @@ internal fun MembershipPassCard(
     val onCardMuted = onCard.copy(alpha = if (active) 0.74f else 0.68f)
 
     val brush = when {
-        active -> androidx.compose.ui.graphics.SolidColor(Color(0xFF3A5A1C))
-        expired -> androidx.compose.ui.graphics.SolidColor(palette.warningContainer)
-        else -> androidx.compose.ui.graphics.SolidColor(palette.surface)
+        active -> Brush.linearGradient(listOf(Color(0xFF4A7324), Color(0xFF22380F)))
+        expired -> Brush.linearGradient(listOf(palette.warningContainer, palette.surface))
+        else -> Brush.linearGradient(listOf(palette.accentContainer, palette.surface))
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -256,6 +257,7 @@ internal fun MembershipPassCard(
                 .clip(shape)
                 .background(brush)
                 .drawBehind {
+                    drawHeroRings(if (active) Color.White else if (expired) palette.warning else palette.accent)
                     if (active) {
                         // Scrim bawah supaya teks putih tetap terbaca di semua aksen tema.
                         drawRect(

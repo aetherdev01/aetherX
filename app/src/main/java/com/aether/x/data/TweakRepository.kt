@@ -26,6 +26,11 @@ enum class ExtraTweak(val id: String, val volatile: Boolean) {
     LIGHT_STORAGE("light_storage", true),
     WIFI_SCAN("wifi_scan", false),
     PHANTOM_PROCESS("phantom_process", false),
+    READ_AHEAD("read_ahead", true),
+    APP_FREEZER("app_freezer", false),
+    NO_BLUR("no_blur", false),
+    TCP_BBR("tcp_bbr", true),
+    MOBILE_DATA_IDLE("mobile_data_idle", false),
 }
 
 /**
@@ -270,6 +275,20 @@ class TweakRepository {
             device_config put activity_manager max_phantom_processes 2147483647 >/dev/null 2>&1
             if [ "${'$'}(device_config get activity_manager max_phantom_processes 2>/dev/null)" = 2147483647 ]; then good; else bad; fi
             """
+        // Hanya dinaikkan; perangkat yang sudah memakai nilai lebih besar dibiarkan.
+        ExtraTweak.READ_AHEAD ->
+            """
+            for q in $BLOCK_QUEUES; do
+              n="${'$'}q/read_ahead_kb"; [ -e "${'$'}n" ] || continue
+              if [ "${'$'}(rd "${'$'}n")" -lt 512 ] 2>/dev/null; then put "${'$'}n" 512; else good; fi
+            done
+            """
+        // Setelan ini tidak berarti di Android yang lebih lama, jadi jangan dilaporkan berhasil di sana.
+        ExtraTweak.APP_FREEZER -> sinceSdk(30, "sput global cached_apps_freezer enabled")
+        ExtraTweak.NO_BLUR -> sinceSdk(31, "sput global disable_window_blurs 1")
+        ExtraTweak.TCP_BBR ->
+            "pick $TCP_CONTROL \"\$(cat /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null)\" bbr"
+        ExtraTweak.MOBILE_DATA_IDLE -> "sput global mobile_data_always_on 0"
     }
 
     private fun extraOff(tweak: ExtraTweak): String = when (tweak) {
@@ -289,7 +308,15 @@ class TweakRepository {
               device_config delete activity_manager max_phantom_processes >/dev/null 2>&1
             fi
             """
+        ExtraTweak.READ_AHEAD -> "for q in $BLOCK_QUEUES; do back \"\$q/read_ahead_kb\"; done"
+        ExtraTweak.APP_FREEZER -> settingBack("global", "cached_apps_freezer")
+        ExtraTweak.NO_BLUR -> settingBack("global", "disable_window_blurs")
+        ExtraTweak.TCP_BBR -> "back $TCP_CONTROL"
+        ExtraTweak.MOBILE_DATA_IDLE -> settingBack("global", "mobile_data_always_on")
     }
+
+    private fun sinceSdk(sdk: Int, command: String) =
+        "if [ \"\$(getprop ro.build.version.sdk)\" -ge $sdk ]; then $command; else bad; fi"
 
     /** Pulihkan setelan hanya kalau pernah diubah dari sini; setelan milik pengguna tidak disentuh. */
     private fun settingBack(namespace: String, key: String) =
@@ -348,6 +375,7 @@ class TweakRepository {
         val ANIMATION_KEYS = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
         const val BACKGROUND_CPUS = "/dev/cpuset/background/cpus /dev/cpuset/system-background/cpus"
         const val BLOCK_QUEUES = "/sys/block/sd*/queue /sys/block/mmcblk*/queue /sys/block/nvme*/queue"
+        const val TCP_CONTROL = "/proc/sys/net/ipv4/tcp_congestion_control"
         const val CPU_GOVERNORS = "/sys/devices/system/cpu/cpufreq/policy*/scaling_governor"
         const val GPU_GOVERNORS =
             "/sys/class/kgsl/kgsl-3d0/devfreq/governor /sys/class/devfreq/*mali*/governor /sys/class/devfreq/*.gpu/governor"

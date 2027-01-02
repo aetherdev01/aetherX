@@ -910,4 +910,20 @@
     <string name="guide_notice_again_desc">Open Settings, then How to use AetherX.</string>
     <string name="guide_notif_title">Welcome to AetherX</string>
     <string name="guide_notif_text">AetherX is ready to use. You can reopen the guide from Settings.</string>
+    <string name="tweak_read_ahead">Faster game loading</string>
+    <string name="tweak_read_ahead_desc">Storage reads more data at once, which helps when loading large game files.</string>
+    <string name="tweak_freezer">Freeze background apps</string>
+    <string name="tweak_freezer_desc">Unused background apps stop using the CPU. Requires Android 11 or later; restart your phone to apply.</string>
+    <string name="tweak_no_blur">Turn off system blur</string>
+    <string name="tweak_no_blur_desc">Reduce GPU load from blur in the notification shade and home screen. Requires Android 12 or later.</string>
+    <string name="tweak_bbr">BBR network control</string>
+    <string name="tweak_bbr_desc">Downloads and uploads can be steadier on weak signal. Only works if your kernel includes BBR.</string>
+    <string name="tweak_mobile_idle">Rest mobile data</string>
+    <string name="tweak_mobile_idle_desc">Mobile data no longer stays active while you use Wi-Fi, which saves battery. Switching from Wi-Fi to data may take slightly longer.</string>
+    <string name="about_info_title">Device info</string>
+    <string name="about_info_desc">Include this when reporting a problem</string>
+    <string name="about_info_version">App version</string>
+    <string name="about_info_device">Device</string>
+    <string name="about_info_copy">Copy info</string>
+    <string name="about_info_copied">Info copied</string>
 </resources>

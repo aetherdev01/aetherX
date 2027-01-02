@@ -910,4 +910,20 @@
     <string name="guide_notice_again_desc">Buka Pengaturan, lalu Panduan penggunaan.</string>
     <string name="guide_notif_title">Selamat datang di AetherX</string>
     <string name="guide_notif_text">AetherX siap dipakai. Panduan bisa dibuka lagi lewat Pengaturan.</string>
+    <string name="tweak_read_ahead">Muat game lebih cepat</string>
+    <string name="tweak_read_ahead_desc">Penyimpanan membaca data lebih banyak sekaligus, membantu saat memuat file game yang besar.</string>
+    <string name="tweak_freezer">Bekukan aplikasi latar</string>
+    <string name="tweak_freezer_desc">Aplikasi latar yang tidak dipakai berhenti memakai CPU. Perlu Android 11 ke atas; mulai ulang HP agar berlaku.</string>
+    <string name="tweak_no_blur">Matikan blur sistem</string>
+    <string name="tweak_no_blur_desc">Kurangi beban GPU dari efek blur di panel notifikasi dan layar depan. Perlu Android 12 ke atas.</string>
+    <string name="tweak_bbr">Kontrol jaringan BBR</string>
+    <string name="tweak_bbr_desc">Unduhan dan unggahan bisa lebih stabil di sinyal lemah. Hanya berfungsi kalau kernel menyediakan BBR.</string>
+    <string name="tweak_mobile_idle">Istirahatkan data seluler</string>
+    <string name="tweak_mobile_idle_desc">Data seluler tidak ikut aktif saat memakai Wi-Fi, jadi lebih hemat baterai. Pindah dari Wi-Fi ke data bisa sedikit lebih lama.</string>
+    <string name="about_info_title">Info perangkat</string>
+    <string name="about_info_desc">Sertakan ini saat melaporkan masalah</string>
+    <string name="about_info_version">Versi aplikasi</string>
+    <string name="about_info_device">Perangkat</string>
+    <string name="about_info_copy">Salin info</string>
+    <string name="about_info_copied">Info disalin</string>
 </resources>

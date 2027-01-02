@@ -1,5 +1,13 @@
 package com.aether.x.ui.about
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.FilledTonalButton
+import android.content.ClipboardManager
+import android.content.ClipData
+import android.os.Build
+import com.aether.x.ui.components.pressBounce
+import com.aether.x.ui.components.heroSurface
+import com.aether.x.ui.components.HeroChip
 import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.icons.RemixIcons
 import android.content.ActivityNotFoundException
@@ -34,7 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +86,7 @@ fun AboutScreen(
         )
         AboutMaintainer(modifier = Modifier.cardEnterAnimation(index = 2))
         AboutCommunity(modifier = Modifier.cardEnterAnimation(index = 3))
+        AboutDeviceInfo(modifier = Modifier.cardEnterAnimation(index = 4))
     }
 }
 
@@ -93,97 +101,106 @@ private fun AboutPageHeading(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AboutBrandHero(versionName: String, modifier: Modifier = Modifier) {
-    val palette = LocalAetherPalette.current
-    val shape = RoundedCornerShape(32.dp)
-    val brush = androidx.compose.ui.graphics.SolidColor(palette.surface)
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(brush)
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.fillMaxWidth().heroSurface().padding(horizontal = 22.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(30.dp))
+                .background(Color(0xFF101014))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(30.dp)),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(66.dp)
-                        .clip(RoundedCornerShape(21.dp))
-                        .background(Color(0xFF101014))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(21.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_aetherx_logo),
-                        contentDescription = str(R.string.about_logo_content_description),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(47.dp),
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
+            Image(
+                painter = painterResource(R.drawable.ic_aetherx_logo),
+                contentDescription = str(R.string.about_logo_content_description),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(68.dp),
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.line),
+        ) {
+            Text(
+                text = "AETHERX",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.sp,
+                color = colors.onSurface,
+            )
+            Text(
+                text = str(R.string.about_product_descriptor),
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.15.sp,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            HeroChip(RemixIcons.Info, stringResource(R.string.about_version, versionName))
+            if (versionName.contains("beta", ignoreCase = true)) HeroChip(RemixIcons.Build, "BETA")
+        }
+        Text(
+            text = stringResource(R.string.about_app_tagline),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+/** Data yang biasanya ditanyakan saat melaporkan masalah; sekali ketuk untuk menyalin. */
+@Composable
+private fun AboutDeviceInfo(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val title = str(R.string.about_info_title)
+    val copied = str(R.string.about_info_copied)
+    val rows = listOf(
+        str(R.string.about_info_version) to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        str(R.string.about_info_device) to "${Build.MANUFACTURER} ${Build.MODEL}",
+        "Android" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+    )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        SectionLabel(title = title, subtitle = str(R.string.about_info_desc))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aetherCardSurface(RoundedCornerShape(28.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            rows.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        text = "AETHERX",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.1.sp,
+                        value,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Text(
-                        text = str(R.string.about_product_descriptor),
-                        style = MaterialTheme.typography.labelSmall,
-                        letterSpacing = 1.15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
-                        if (versionName.contains("beta", ignoreCase = true)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(palette.accentContainer)
-                                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = "BETA",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.about_version, versionName),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(
-                    text = str(R.string.about_performa_dan_kontrol_dalam_satu),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.about_app_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            FilledTonalButton(
+                modifier = Modifier.fillMaxWidth().pressBounce(),
+                onClick = {
+                    val text = "AetherX\n" + rows.joinToString("\n") { "${it.first}: ${it.second}" }
+                    context.getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText(title, text))
+                    // Android 13 ke atas sudah menampilkan pemberitahuan salin sendiri.
+                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                },
+            ) {
+                Icon(RemixIcons.ContentCopy, null, Modifier.size(18.dp))
+                Text(str(R.string.about_info_copy), Modifier.padding(start = Spacing.sm))
             }
         }
     }
@@ -202,8 +219,8 @@ private fun AboutMaintainer(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .aetherCardSurface(shape = RoundedCornerShape(32.dp))
-                .padding(Spacing.card),
+                .aetherCardSurface(shape = RoundedCornerShape(28.dp))
+                .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
@@ -212,7 +229,7 @@ private fun AboutMaintainer(modifier: Modifier = Modifier) {
                 contentDescription = stringResource(R.string.about_maintainer_name),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(62.dp)
+                    .size(72.dp)
                     .clip(CircleShape)
                     .border(
                         width = 2.dp,
@@ -289,11 +306,11 @@ private fun CommunityTile(
     Column(
         modifier = modifier
             .pressScale(interactionSource)
-            .aetherCardSurface(shape = RoundedCornerShape(23.dp))
+            .aetherCardSurface(shape = RoundedCornerShape(28.dp))
             .clickable(interactionSource = interactionSource, indication = null) {
                 openUrl(context, url)
             }
-            .padding(Spacing.md),
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Row(
