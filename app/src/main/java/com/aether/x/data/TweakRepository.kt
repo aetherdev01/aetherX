@@ -53,9 +53,13 @@ class TweakRepository {
         return result.copy(success = ok > 0 || (bad == 0 && result.output.any { it == "AETHERX_NOTHING" }))
     }
 
-    suspend fun applyPointerSpeed(executor: ShellExecutor, speed: Int): ShellResult =
+    /** Pulihkan setelan dari tweak yang fiturnya sudah dihapus (kecepatan pointer, kunci orientasi). */
+    suspend fun restoreRemovedTweaks(executor: ShellExecutor, removed: AetherXPreferences.RemovedTweaks): ShellResult =
         executor.runTweak(
-            if (speed == 0) "sback system pointer_speed 0" else "sput system pointer_speed $speed",
+            buildList {
+                if (removed.pointerSpeed) add("sback system pointer_speed 0")
+                if (removed.rotationLock) add("sback system accelerometer_rotation 1")
+            }.joinToString("\n"),
         )
 
     suspend fun applyTouchBoost(executor: ShellExecutor, enabled: Boolean): ShellResult =
@@ -91,11 +95,6 @@ class TweakRepository {
                 for k in user_refresh_rate miui_refresh_rate; do sknown secure ${'$'}k && sback secure ${'$'}k null; done
                 """
             },
-        )
-
-    suspend fun applyRotationLock(executor: ShellExecutor, locked: Boolean): ShellResult =
-        executor.runTweak(
-            if (locked) "sput system accelerometer_rotation 0" else "sback system accelerometer_rotation 1",
         )
 
     suspend fun applyGameMode(executor: ShellExecutor, enabled: Boolean): ShellResult {
@@ -214,9 +213,6 @@ class TweakRepository {
                 "for q in $IO_SCHEDULERS; do back \"\$q\"; done"
             },
         )
-
-    suspend fun applyKillBackgroundApps(executor: ShellExecutor): ShellResult =
-        executor.exec("am kill-all")
 
     /** Berlaku untuk aplikasi yang dibuka setelah zygote membaca ulang properti (soft reboot). */
     suspend fun applyVmHeapBoost(executor: ShellExecutor, enabled: Boolean): ShellResult =

@@ -380,15 +380,15 @@ private fun SetupHeading(@StringRes title: Int, @StringRes subtitle: Int, modifi
 
 /** Titik aktif memanjang dan mengikuti jari. */
 @Composable
-private fun StepIndicator(pager: PagerState) {
+internal fun StepIndicator(pager: PagerState) {
     val palette = LocalAetherPalette.current
     Canvas(Modifier.fillMaxWidth().height(20.dp)) {
         val dot = 8.dp.toPx()
         val extra = 18.dp.toPx()
         val gap = 8.dp.toPx()
-        var x = (size.width - (dot * PAGE_COUNT + extra + gap * (PAGE_COUNT - 1))) / 2f
+        var x = (size.width - (dot * pager.pageCount + extra + gap * (pager.pageCount - 1))) / 2f
         val position = pager.currentPage + pager.currentPageOffsetFraction
-        repeat(PAGE_COUNT) { index ->
+        repeat(pager.pageCount) { index ->
             val focus = (1f - (position - index).absoluteValue).coerceIn(0f, 1f)
             val width = dot + extra * focus
             drawRoundRect(
@@ -403,7 +403,7 @@ private fun StepIndicator(pager: PagerState) {
 }
 
 @Composable
-private fun SetupButton(@StringRes label: Int, onClick: () -> Unit) {
+internal fun SetupButton(@StringRes label: Int, onClick: () -> Unit) {
     LiquidButton(
         onClick = onClick,
         modifier = Modifier

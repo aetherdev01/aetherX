@@ -1,5 +1,6 @@
 package com.aether.x.ui.onboarding
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,14 +22,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.screenEnter
+import com.aether.x.ui.components.screenExit
 import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.launch
 
 private const val STAGE_SETUP = 0     // langkah persiapan
-private const val STAGE_REVEALED = 1  // onboarding selesai, Dashboard aktif
+private const val STAGE_GUIDE = 1     // panduan fitur dan ucapan selamat
+private const val STAGE_REVEALED = 2  // onboarding selesai, Dashboard aktif
 
 /**
- * [PermissionSetupScreen] langkah demi langkah, lalu terangkat ke atas dan membuka Dashboard.
+ * [PermissionSetupScreen] langkah demi langkah, lanjut ke [GuideScreen], lalu terangkat ke atas dan membuka Dashboard.
  *
  * Stage disimpan lewat rememberSaveable agar status onboarding aman saat rotasi.
  *
@@ -45,12 +50,12 @@ fun OnboardingFlow(
     val scope = rememberCoroutineScope()
 
     var stage by rememberSaveable { mutableIntStateOf(STAGE_SETUP) }
-    var setupVisible by remember { mutableStateOf(stage == STAGE_SETUP) }
+    var setupVisible by remember { mutableStateOf(stage != STAGE_REVEALED) }
 
     // Guard supaya dua ketukan cepat tidak berjalan dua kali.
     var advancing by remember { mutableIntStateOf(0) }
-    val finishSetup: () -> Unit = {
-        if (stage == STAGE_SETUP && advancing == 0) {
+    val finishGuide: () -> Unit = {
+        if (stage == STAGE_GUIDE && advancing == 0) {
             advancing = 1
             scope.launch {
                 onSetupDone()
@@ -62,11 +67,11 @@ fun OnboardingFlow(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // ── Lapis bawah: Dashboard (hidup; terlihat menembus kaca layer) ──
-        if (stage != STAGE_SETUP) {
+        if (stage == STAGE_REVEALED) {
             Box(modifier = Modifier.fillMaxSize()) { dashboard() }
         }
 
-        // ── Lapis atas: halaman Setup — terangkat ke atas dan membuka Dashboard ──
+        // ── Lapis atas: Setup dan panduan — terangkat ke atas dan membuka Dashboard ──
         AnimatedVisibility(
             visible = setupVisible,
             enter = EnterTransition.None,
@@ -75,10 +80,21 @@ fun OnboardingFlow(
         ) {
             val pageColor = LocalAetherPalette.current.bg
             Box(modifier = Modifier.fillMaxSize().background(pageColor)) {
-                PermissionSetupScreen(
-                    onContinue = finishSetup,
-                    stepByStep = true,
-                )
+                // Tetap menampilkan panduan selama layer terangkat, jadi hanya STAGE_SETUP yang dibedakan.
+                AnimatedContent(
+                    targetState = stage != STAGE_SETUP,
+                    transitionSpec = { screenEnter(1, reduceMotion) togetherWith screenExit(1, reduceMotion) },
+                    label = "onboardingStage",
+                ) { guide ->
+                    if (guide) {
+                        GuideScreen(newInstall = true, onFinish = finishGuide)
+                    } else {
+                        PermissionSetupScreen(
+                            onContinue = { if (stage == STAGE_SETUP) stage = STAGE_GUIDE },
+                            stepByStep = true,
+                        )
+                    }
+                }
             }
         }
     }

@@ -66,6 +66,9 @@ import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.components.screenEnter
 import com.aether.x.ui.components.screenExit
 import com.aether.x.ui.membership.MembershipScreen
+import com.aether.x.ui.onboarding.GuideScreen
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.aether.x.ui.settings.SettingsScreen
 import com.aether.x.ui.tweak.TweakScreen
 import com.aether.x.ui.tweak.TweakViewModel
@@ -84,6 +87,7 @@ fun MainScreen(
     var gameAdvanced by remember { mutableStateOf(false) }
     BackHandler(enabled = gameAdvanced && selectedTab == MainTab.GAME) { gameAdvanced = false }
     var settingsPage by remember { mutableStateOf(SettingsPage.ROOT) }
+    var guideOpen by rememberSaveable { mutableStateOf(false) }
 
     // Counter event, bukan Boolean, supaya setiap tap Dashboard dianggap
     // sebagai perintah baru—even ketika tab utama memang sudah Dashboard.
@@ -163,6 +167,7 @@ fun MainScreen(
     val gameLabel = stringResource(R.string.nav_tab_game)
     val membershipLabel = stringResource(R.string.nav_membership)
     val aboutLabel = stringResource(R.string.nav_about)
+    val guideLabel = stringResource(R.string.guide_menu)
     val settingsLabel = stringResource(R.string.nav_settings)
 
     val tabAccent = MaterialTheme.colorScheme.primary
@@ -273,6 +278,7 @@ fun MainScreen(
                                 settingsPage = SettingsPage.MEMBERSHIP
                             }
                             SettingsLink(RemixIcons.Info, aboutLabel) { settingsPage = SettingsPage.ABOUT }
+                            SettingsLink(RemixIcons.RocketLaunch, guideLabel) { guideOpen = true }
                         },
                     )
                 }
@@ -290,6 +296,14 @@ fun MainScreen(
                 }
             },
         )
+        // Panduan yang dibuka ulang menutupi seluruh layar, termasuk navbar.
+        AnimatedVisibility(
+            visible = guideOpen,
+            enter = screenEnter(1, reduceMotion),
+            exit = screenExit(-1, reduceMotion),
+        ) {
+            GuideScreen(newInstall = false, onFinish = { guideOpen = false })
+        }
     }
 }
 

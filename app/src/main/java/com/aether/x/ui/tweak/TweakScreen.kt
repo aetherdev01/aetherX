@@ -86,7 +86,6 @@ import com.aether.x.ui.components.GaugeRing
 import com.aether.x.ui.components.Group
 import com.aether.x.ui.components.PageEdge
 import com.aether.x.ui.components.RollingText
-import com.aether.x.ui.components.SliderItem
 import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.SwitchItem
 import com.aether.x.ui.components.cardEnterAnimation
@@ -424,17 +423,7 @@ fun TweakScreen(
                 )
                 RamCleanerCard(enterIndex = 1)
 
-                Group(title = str(R.string.tweak_section_touch), enterIndex = 2) {
-                    SliderItem(
-                        label = str(R.string.tweak_pointer_speed),
-                        description = str(R.string.tweak_pointer_speed_desc),
-                        valueText = state.pointerSpeed.toString(),
-                        value = state.pointerSpeed.toFloat(),
-                        range = -7f..7f,
-                        steps = 13,
-                        onValueChange = viewModel::onPointerSpeedChange,
-                        onValueChangeFinished = { viewModel.onPointerSpeedChangeFinished(activity) },
-                    )
+                Group(title = str(R.string.tweak_section_display_game), enterIndex = 2) {
                     SwitchItem(
                         label = str(R.string.tweak_touch_boost),
                         description = str(R.string.tweak_touch_boost_desc),
@@ -442,22 +431,12 @@ fun TweakScreen(
                         onCheckedChange = { viewModel.onTouchBoostChange(it, activity) },
                         icon = RemixIcons.TouchApp,
                     )
-                }
-
-                Group(title = str(R.string.tweak_section_display_game), enterIndex = 3) {
                     SwitchItem(
                         label = str(R.string.tweak_force_refresh),
                         description = str(R.string.tweak_force_refresh_desc) + " (${state.displayInfo.maxRefreshRate.toInt()}Hz)",
                         checked = state.forceMaxRefreshRate,
                         onCheckedChange = { viewModel.onForceRefreshChange(it, activity) },
                         icon = RemixIcons.Bolt,
-                    )
-                    SwitchItem(
-                        label = str(R.string.tweak_rotation_lock),
-                        description = str(R.string.tweak_rotation_lock_desc),
-                        checked = state.rotationLockEnabled,
-                        onCheckedChange = { viewModel.onRotationLockChange(it, activity) },
-                        icon = RemixIcons.RestartAlt,
                     )
                     SwitchItem(
                         label = str(R.string.tweak_game_mode),
@@ -479,7 +458,7 @@ fun TweakScreen(
                 }
 
                 if (privilegeStatus.rootGranted) {
-                    Group(title = str(R.string.tweak_section_root_cpu), enterIndex = 4) {
+                    Group(title = str(R.string.tweak_section_root_cpu), enterIndex = 3) {
                         ChoiceItem(
                             label = str(R.string.tweak_cpu_governor),
                             description = str(R.string.tweak_cpu_governor_desc),
@@ -518,7 +497,7 @@ fun TweakScreen(
                         )
                     }
 
-                    Group(title = str(R.string.tweak_section_root_system), enterIndex = 5) {
+                    Group(title = str(R.string.tweak_section_root_system), enterIndex = 4) {
                         SwitchItem(
                             label = str(R.string.tweak_io_scheduler_boost),
                             description = str(R.string.tweak_io_scheduler_boost_desc),
@@ -540,19 +519,12 @@ fun TweakScreen(
                             onCheckedChange = { viewModel.onDozeDisabledChange(it, activity) },
                             icon = RemixIcons.BatteryChargingFull,
                         )
-                        SwitchItem(
-                            label = str(R.string.tweak_kill_background_apps),
-                            description = str(R.string.tweak_kill_background_apps_desc),
-                            checked = state.killBackgroundApps,
-                            onCheckedChange = { viewModel.onKillBackgroundAppsChange(it, activity) },
-                            icon = RemixIcons.CleaningServices,
-                        )
                     }
 
-                    ExtraTweakGroup(R.string.tweak_section_smooth, PERFORMANCE_EXTRAS, state.extraTweaks, enterIndex = 6) { tweak, on, label ->
+                    ExtraTweakGroup(R.string.tweak_section_smooth, PERFORMANCE_EXTRAS, state.extraTweaks, enterIndex = 5) { tweak, on, label ->
                         viewModel.onExtraTweakChange(tweak, on, label, activity)
                     }
-                    ExtraTweakGroup(R.string.tweak_section_network, NETWORK_EXTRAS, state.extraTweaks, enterIndex = 7) { tweak, on, label ->
+                    ExtraTweakGroup(R.string.tweak_section_network, NETWORK_EXTRAS, state.extraTweaks, enterIndex = 6) { tweak, on, label ->
                         viewModel.onExtraTweakChange(tweak, on, label, activity)
                     }
                 }
@@ -600,12 +572,12 @@ private fun cpuGovernorLabel(governor: CpuGovernor): String = when (governor) {
 /** Jumlah tweak tersimpan yang sedang aktif. */
 private val TweakUiState.activeTweakCount: Int
     get() = listOf(
-        pointerSpeed != 0, touchBoost, forceMaxRefreshRate, rotationLockEnabled, gameModeEnabled,
+        touchBoost, forceMaxRefreshRate, gameModeEnabled,
         cpuGovernor != CpuGovernor.UNIVERSAL, ramPriorityMode, thermalThrottleOverride,
         gpuPerformanceMode, ioSchedulerBoost, vmHeapBoost, dozeDisabled, animationSpeed != AnimationSpeed.DEFAULT,
     ).count { it } + extraTweaks.size
 
-private const val BASIC_TWEAKS = 6
+private const val BASIC_TWEAKS = 4
 private val TOTAL_TWEAKS = BASIC_TWEAKS + 7 + ExtraTweak.entries.size
 
 private class ExtraRow(val tweak: ExtraTweak, @param:StringRes val label: Int, @param:StringRes val description: Int, val icon: ImageVector)

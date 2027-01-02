@@ -34,17 +34,14 @@ import com.aether.x.core.locale.str
 
 data class TweakUiState(
     val displayInfo: DisplayInfo = DisplayInfo(1080, 2400, 420, listOf(60f)),
-    val pointerSpeed: Int = 0,
     val touchBoost: Boolean = false,
     val forceMaxRefreshRate: Boolean = false,
-    val rotationLockEnabled: Boolean = false,
     val gameModeEnabled: Boolean = false,
     val cpuGovernor: CpuGovernor = CpuGovernor.UNIVERSAL,
     val ramPriorityMode: Boolean = false,
     val thermalThrottleOverride: Boolean = false,
     val gpuPerformanceMode: Boolean = false,
     val ioSchedulerBoost: Boolean = false,
-    val killBackgroundApps: Boolean = false,
     val vmHeapBoost: Boolean = false,
     val dozeDisabled: Boolean = false,
     val animationSpeed: AnimationSpeed = AnimationSpeed.DEFAULT,
@@ -76,17 +73,14 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
             val saved = preferences.preferences.first()
             _state.update { current ->
                 current.copy(
-                    pointerSpeed = saved.pointerSpeed,
                     touchBoost = saved.touchBoostEnabled,
                     forceMaxRefreshRate = saved.forceMaxRefreshRate,
-                    rotationLockEnabled = saved.rotationLockEnabled,
                     gameModeEnabled = saved.gameModeEnabled,
                     cpuGovernor = saved.cpuGovernor,
                     ramPriorityMode = saved.ramPriorityMode,
                     thermalThrottleOverride = saved.thermalThrottleOverride,
                     gpuPerformanceMode = saved.gpuPerformanceMode,
                     ioSchedulerBoost = saved.ioSchedulerBoost,
-                    killBackgroundApps = saved.killBackgroundApps,
                     vmHeapBoost = saved.vmHeapBoost,
                     dozeDisabled = saved.dozeDisabled,
                     animationSpeed = saved.animationSpeed,
@@ -96,11 +90,24 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         resolveAndRecordUserId()
+        restoreRemovedTweaks()
 
         viewModelScope.launch {
             preferences.preferences.collect { prefs ->
                 _state.update { it.copy(isMembershipActive = prefs.isMembershipActive) }
             }
+        }
+    }
+
+    /** Sekali saja: tweak yang dihapus dari aplikasi tidak boleh tertinggal aktif di HP pengguna lama. */
+    private fun restoreRemovedTweaks() {
+        viewModelScope.launch {
+            val removed = preferences.getRemovedTweaks()
+            if (!removed.any) return@launch
+            PrivilegeManager.status.first { it.rootGranted }
+            val executor = PrivilegeManager.getExecutor() ?: return@launch
+            val restored = commandLock.withLock { repository.restoreRemovedTweaks(executor, removed) }
+            if (restored.success) preferences.clearRemovedTweaks()
         }
     }
 
@@ -126,15 +133,6 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onPointerSpeedChange(value: Float) {
-        _state.update { it.copy(pointerSpeed = value.toInt()) }
-    }
-
-    fun onPointerSpeedChangeFinished(activity: Activity? = null) {
-        val speed = _state.value.pointerSpeed
-        applyAndPersist(activity, str(R.string.tweak_kecepatan_pointer, speed), revert = { it.copy(pointerSpeed = preferences.preferences.first().pointerSpeed) }) { executor -> repository.applyPointerSpeed(executor, speed) }
-    }
-
     fun onTouchBoostChange(checked: Boolean, activity: Activity? = null) {
         val previous = _state.value.touchBoost
         _state.update { it.copy(touchBoost = checked) }
@@ -146,14 +144,6 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(forceMaxRefreshRate = checked) }
         applyAndPersist(activity, str(R.string.tweak_refresh_rate_maksimal, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(forceMaxRefreshRate = previous) }) { executor ->
             repository.applyRefreshRate(executor, checked, _state.value.displayInfo.maxRefreshRate)
-        }
-    }
-
-    fun onRotationLockChange(checked: Boolean, activity: Activity? = null) {
-        val previous = _state.value.rotationLockEnabled
-        _state.update { it.copy(rotationLockEnabled = checked) }
-        applyAndPersist(activity, str(R.string.tweak_kunci_orientasi, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(rotationLockEnabled = previous) }) { executor ->
-            repository.applyRotationLock(executor, checked)
         }
     }
 
@@ -191,32 +181,6 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
         val previous = _state.value.ioSchedulerBoost
         _state.update { it.copy(ioSchedulerBoost = checked) }
         applyAndPersist(activity, str(R.string.tweak_i_o_scheduler_boost, str(if (checked) R.string.state_on else R.string.state_off)), revert = { it.copy(ioSchedulerBoost = previous) }) { executor -> repository.applyIoSchedulerBoost(executor, checked) }
-    }
-
-    fun onKillBackgroundAppsChange(checked: Boolean, activity: Activity? = null) {
-        if (!checked) return
-        _state.update { it.copy(killBackgroundApps = true) }
-        viewModelScope.launch {
-            val executor = PrivilegeManager.getExecutorAwaitingConnection()
-            if (executor == null) {
-                _state.update { it.copy(message = appString(R.string.tweak_no_access_toast)) }
-            } else {
-                val result = repository.applyKillBackgroundApps(executor)
-                history.record(str(R.string.tweak_tweak_sistem), str(R.string.tweak_bersihkan_aplikasi_latar), result.success)
-                _state.update {
-                    it.copy(
-                        message = if (result.success) {
-                            appString(R.string.tweak_kill_background_toast)
-                        } else {
-                            appString(R.string.tweak_command_failed_toast)
-                        },
-                    )
-                }
-            }
-            _state.update { it.copy(killBackgroundApps = false) }
-
-            maybeShowAd(activity)
-        }
     }
 
     fun onVmHeapBoostChange(checked: Boolean, activity: Activity? = null) {
@@ -262,10 +226,8 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
             }
             val resetSucceeded = commandLock.withLock {
                 buildList {
-                    add(repository.applyPointerSpeed(executor, 0))
                     add(repository.applyTouchBoost(executor, false))
                     add(repository.applyRefreshRate(executor, enabled = false, maxHz = 60f))
-                    add(repository.applyRotationLock(executor, locked = false))
                     add(repository.applyGameMode(executor, false))
                     addAll(repository.resetRootTweaksOnly(executor))
                     add(repository.applyDozeDisable(executor, false))
@@ -276,17 +238,14 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
             preferences.clearTweakState()
             _state.update {
                 it.copy(
-                    pointerSpeed = 0,
                     touchBoost = false,
                     forceMaxRefreshRate = false,
-                    rotationLockEnabled = false,
                     gameModeEnabled = false,
                     cpuGovernor = CpuGovernor.UNIVERSAL,
                     ramPriorityMode = false,
                     thermalThrottleOverride = false,
                     gpuPerformanceMode = false,
                     ioSchedulerBoost = false,
-                    killBackgroundApps = false,
                     vmHeapBoost = false,
                     dozeDisabled = false,
                     animationSpeed = AnimationSpeed.DEFAULT,
@@ -321,17 +280,14 @@ class TweakViewModel(application: Application) : AndroidViewModel(application) {
             }
             val s = _state.value
             preferences.saveTweakState(
-                pointerSpeed = s.pointerSpeed,
                 touchBoostEnabled = s.touchBoost,
                 forceMaxRefreshRate = s.forceMaxRefreshRate,
-                rotationLockEnabled = s.rotationLockEnabled,
                 gameModeEnabled = s.gameModeEnabled,
                 cpuGovernor = s.cpuGovernor,
                 ramPriorityMode = s.ramPriorityMode,
                 thermalThrottleOverride = s.thermalThrottleOverride,
                 gpuPerformanceMode = s.gpuPerformanceMode,
                 ioSchedulerBoost = s.ioSchedulerBoost,
-                killBackgroundApps = s.killBackgroundApps,
                 vmHeapBoost = s.vmHeapBoost,
                 dozeDisabled = s.dozeDisabled,
                 animationSpeed = s.animationSpeed,

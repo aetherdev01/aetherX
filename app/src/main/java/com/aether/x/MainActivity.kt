@@ -36,6 +36,7 @@ import com.aether.x.BuildConfig
 import com.aether.x.core.ads.FallbackInterstitialAdManager
 import com.aether.x.core.ads.UnityRewardedAdManager
 import com.aether.x.core.monitor.GameProfileMonitorService
+import com.aether.x.core.notification.AetherXNotifier
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.AppPreferences
@@ -220,6 +221,14 @@ private fun AetherXRoot(
                     // pakai versi sebelumnya (lihat WhatsNewViewModel). Disimpan SEBELUM
                     // Dashboard dikomposisi di belakang layer.
                     preferences.setLastSeenChangelogVersionCode(BuildConfig.VERSION_CODE)
+                    // Tidak tampil bila izin notifikasi belum diberikan.
+                    AetherXNotifier.notify(
+                        context = context,
+                        kind = AetherXNotifier.NotificationKind.GENERAL,
+                        title = context.getString(R.string.guide_notif_title),
+                        text = context.getString(R.string.guide_notif_text),
+                        bigText = context.getString(R.string.guide_notif_text),
+                    )
                 },
                 dashboard = {
                     MainScreen(
