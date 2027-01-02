@@ -985,4 +985,25 @@
     <string name="optimize_error_missing">Berkas game tidak ditemukan</string>
     <string name="optimize_error_failed">Android gagal mengompilasi game ini</string>
     <string name="optimize_error_not_full">Android tidak mengompilasi game ini secara penuh</string>
+    <!-- Alamat server pembayaran (https://...). Kosong: tombol Beli membuka tautan Sociabuzz. -->
+    <string name="membership_pay_server" translatable="false">https://aetherx-pay.aldigeming41-990.workers.dev</string>
+    <string name="purchase_desc">Bayar di dalam aplikasi. Setelah lunas, membership langsung aktif di HP ini.</string>
+    <string name="purchase_renew">Perpanjang</string>
+    <string name="purchase_renew_desc">Tambah 1 bulan dari sisa masa aktifmu. Kode lisensinya tetap sama.</string>
+    <string name="purchase_close">Tutup</string>
+    <string name="purchase_preparing">Menyiapkan tagihan\u2026</string>
+    <string name="purchase_waiting">Menunggu pembayaran. Untuk QRIS, screenshot kodenya lalu pilih dari galeri di e-wallet.</string>
+    <string name="purchase_done">Membership aktif</string>
+    <string name="purchase_done_desc">Simpan kode ini. Kodenya terkunci ke HP ini dan diperlukan kalau kamu memasang ulang aplikasi.</string>
+    <string name="purchase_copy_key">Salin kode</string>
+    <string name="purchase_key_copied">Kode lisensi disalin</string>
+    <string name="purchase_finish">Selesai</string>
+    <string name="purchase_failed">Pembayaran belum selesai</string>
+    <string name="purchase_retry">Coba lagi</string>
+    <string name="purchase_error_network">Server pembayaran tidak bisa dihubungi. Periksa internetmu, lalu coba lagi.</string>
+    <string name="purchase_error_rejected">Tagihan tidak bisa dibuat untuk HP ini. Hubungi admin di halaman Keanggotaan.</string>
+    <string name="purchase_error_expired">Tagihan ini sudah kedaluwarsa. Kalau kamu sudah membayar, tekan Coba lagi supaya pembayaranmu dicek ulang.</string>
+    <string name="purchase_error_test_mode">Pembayaran di dalam aplikasi belum dibuka. Sementara ini, beli lewat Sociabuzz.</string>
+    <string name="purchase_open_store">Beli di Sociabuzz</string>
+    <string name="purchase_wallet_missing">Tidak ada aplikasi untuk membuka tautan ini</string>
 </resources>

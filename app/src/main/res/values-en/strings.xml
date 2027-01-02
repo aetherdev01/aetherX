@@ -985,4 +985,23 @@
     <string name="optimize_error_missing">Game files were not found</string>
     <string name="optimize_error_failed">Android could not compile this game</string>
     <string name="optimize_error_not_full">Android did not fully compile this game</string>
+    <string name="purchase_desc">Pay inside the app. Membership starts on this phone as soon as it is paid.</string>
+    <string name="purchase_renew">Renew</string>
+    <string name="purchase_renew_desc">Adds 1 month to your remaining time. Your license code stays the same.</string>
+    <string name="purchase_close">Close</string>
+    <string name="purchase_preparing">Preparing your bill\u2026</string>
+    <string name="purchase_waiting">Waiting for payment. For QRIS, screenshot the code and pick it from the gallery in your e-wallet.</string>
+    <string name="purchase_done">Membership active</string>
+    <string name="purchase_done_desc">Save this code. It is locked to this phone and needed if you reinstall the app.</string>
+    <string name="purchase_copy_key">Copy code</string>
+    <string name="purchase_key_copied">License code copied</string>
+    <string name="purchase_finish">Done</string>
+    <string name="purchase_failed">Payment not completed</string>
+    <string name="purchase_retry">Try again</string>
+    <string name="purchase_error_network">Can\'t reach the payment server. Check your internet and try again.</string>
+    <string name="purchase_error_rejected">A bill can\'t be created for this phone. Contact the admin from the Membership page.</string>
+    <string name="purchase_error_expired">This bill has expired. If you already paid, tap Try again and your payment will be checked again.</string>
+    <string name="purchase_error_test_mode">In-app payment isn\'t open yet. For now, buy through Sociabuzz.</string>
+    <string name="purchase_open_store">Buy on Sociabuzz</string>
+    <string name="purchase_wallet_missing">No app can open this link</string>
 </resources>

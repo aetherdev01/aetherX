@@ -7,10 +7,17 @@ import com.aether.x.R
 import com.aether.x.core.notification.AetherXNotifier
 import com.aether.x.core.security.AttemptGuardResult
 import com.aether.x.core.security.LicenseAttemptGuard
+import com.aether.x.core.security.LicenseVault
 import com.aether.x.data.AetherXPreferences
 import com.aether.x.data.DeviceId
 import com.aether.x.data.LicenseRepository
 import com.aether.x.data.LicenseResult
+import com.aether.x.data.PaymentOrder
+import com.aether.x.data.PaymentRejected
+import com.aether.x.data.PaymentRepository
+import java.io.IOException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +31,16 @@ import kotlinx.coroutines.launch
 enum class MembershipUiStatus { CHECKING, INACTIVE, ACTIVE, EXPIRED }
 
 enum class ActivationStage { CHECKING_GUARD, CONNECTING, VERIFYING }
+
+/** Tahap pembelian di dalam aplikasi. */
+sealed interface PurchaseState {
+    data object Preparing : PurchaseState
+    data class Paying(val link: String) : PurchaseState
+
+    /** Kode utuh ditampilkan sekali di sini supaya pembeli bisa menyimpannya. */
+    data class Done(val key: String) : PurchaseState
+    data class Failed(val message: Int) : PurchaseState
+}
 
 class MembershipViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -61,7 +78,20 @@ class MembershipViewModel(application: Application) : AndroidViewModel(applicati
     private val _activationStage = MutableStateFlow(ActivationStage.CHECKING_GUARD)
     val activationStage: StateFlow<ActivationStage> = _activationStage.asStateFlow()
 
+    private val payments = PaymentRepository(application)
+    private var purchaseJob: Job? = null
+
+    /** Null berarti layar bayar tertutup; pengecekannya tetap berjalan sampai tagihan selesai. */
+    private val _purchase = MutableStateFlow<PurchaseState?>(null)
+    val purchase: StateFlow<PurchaseState?> = _purchase.asStateFlow()
+
+    val canPayInApp: Boolean = payments.available
+
     init {
+        // Pembayaran yang lunas setelah aplikasi ditutup diselesaikan di sini.
+        payments.pendingOrderId?.takeIf { payments.available }?.let { id ->
+            purchaseJob = viewModelScope.launch { awaitPayment(id) }
+        }
 
         viewModelScope.launch {
             preferences.preferences
@@ -144,6 +174,82 @@ class MembershipViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             preferences.clearLicenseCache()
         }
+    }
+
+    fun buy() {
+        // Dicek sebelum membayar, karena APK modifikasi tidak bisa mengaktifkan lisensi.
+        if (LicenseVault.isModified(getApplication())) {
+            _purchase.value = PurchaseState.Failed(R.string.membership_key_error_unofficial)
+            return
+        }
+        purchaseJob?.cancel()
+        _purchase.value = PurchaseState.Preparing
+        purchaseJob = viewModelScope.launch {
+            try {
+                // Tagihan lama yang ternyata sudah dibayar diselesaikan dulu, supaya tidak ditagih dua kali.
+                val order = paidPending() ?: payments.createOrder()
+                if (order.link != null) _purchase.value = PurchaseState.Paying(order.link)
+                awaitPayment(order.id)
+            } catch (e: PaymentRejected) {
+                fail(if (e.code == "test_mode") R.string.purchase_error_test_mode else R.string.purchase_error_rejected)
+            } catch (_: IOException) {
+                fail(R.string.purchase_error_network)
+            }
+        }
+    }
+
+    fun closePurchase() {
+        if (_purchase.value is PurchaseState.Preparing) purchaseJob?.cancel()
+        _purchase.value = null
+    }
+
+    private fun fail(message: Int) {
+        if (_purchase.value != null) _purchase.value = PurchaseState.Failed(message)
+    }
+
+    private suspend fun paidPending(): PaymentOrder? {
+        val id = payments.pendingOrderId ?: return null
+        return try {
+            payments.order(id).takeIf { it.status == PaymentOrder.Status.PAID }
+        } catch (_: PaymentRejected) {
+            null
+        }
+    }
+
+    private suspend fun awaitPayment(orderId: String) {
+        while (true) {
+            try {
+                val order = payments.order(orderId)
+                when (order.status) {
+                    PaymentOrder.Status.PAID -> if (order.key != null && activatePurchased(order.key)) return
+                    // ID-nya tetap disimpan: uang yang masuk terlambat masih diproses saat dicek lagi.
+                    PaymentOrder.Status.EXPIRED -> {
+                        fail(R.string.purchase_error_expired)
+                        return
+                    }
+                    PaymentOrder.Status.PENDING -> Unit
+                }
+            } catch (_: PaymentRejected) {
+                payments.pendingOrderId = null
+                fail(R.string.purchase_error_rejected)
+                return
+            } catch (_: IOException) {
+                // Koneksi sering terputus saat berpindah ke aplikasi e-wallet; coba lagi.
+            }
+            delay(PAYMENT_POLL_MILLIS)
+        }
+    }
+
+    /** Server sudah mengikat kode ke perangkat ini; lewat [LicenseRepository] supaya tetap diverifikasi. */
+    private suspend fun activatePurchased(key: String): Boolean {
+        val result = licenseRepository.activate(key) as? LicenseResult.Valid ?: return false
+        preferences.setLicenseCache(key, result.expiresAtMillis)
+        payments.pendingOrderId = null
+        _status.value = MembershipUiStatus.ACTIVE
+        _expiresAtMillis.value = result.expiresAtMillis
+        _errorMessage.value = null
+        _purchase.value = PurchaseState.Done(key)
+        return true
     }
 
     fun setKeyInput(value: String) {
@@ -232,6 +338,10 @@ class MembershipViewModel(application: Application) : AndroidViewModel(applicati
             }
             _isSubmitting.value = false
         }
+    }
+
+    private companion object {
+        const val PAYMENT_POLL_MILLIS = 5_000L
     }
 
     private fun appString(resId: Int): String = getApplication<Application>().getString(resId)

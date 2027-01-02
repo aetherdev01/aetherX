@@ -98,6 +98,8 @@ fun MembershipScreen(
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     val activationStage by viewModel.activationStage.collectAsStateWithLifecycle()
     val maskedKey by viewModel.maskedKey.collectAsStateWithLifecycle()
+    val purchase by viewModel.purchase.collectAsStateWithLifecycle()
+    purchase?.let { PurchaseScreen(it, viewModel.deviceId, onRetry = viewModel::buy, onClose = viewModel::closePurchase) }
 
     // Tahan status ACTIVE selama pengecekan ulang singkat (ACTIVE -> CHECKING -> ACTIVE) supaya
     // kartu & animasinya tidak hilang-muncul. Confetti hanya saat INACTIVE/EXPIRED -> ACTIVE.
@@ -152,7 +154,7 @@ fun MembershipScreen(
         }
 
         Group(title = stringResource(R.string.membership_pro_title), enterIndex = 2) {
-            if (!active) PriceItem()
+            if (viewModel.canPayInApp) PriceItem(renew = active, onBuy = viewModel::buy) else if (!active) PriceItem()
             GroupItem {
                 BENEFITS.forEach { (icon, text) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -303,7 +305,7 @@ private fun ActivateButton(isSubmitting: Boolean, activationStage: ActivationSta
 
 /** Satu-satunya paket: Rp15.000 per bulan. */
 @Composable
-private fun PriceItem() {
+private fun PriceItem(renew: Boolean = false, onBuy: (() -> Unit)? = null) {
     val context = LocalContext.current
     val palette = LocalAetherPalette.current
     val purchaseUrl = stringResource(R.string.membership_pro_purchase_url)
@@ -322,12 +324,18 @@ private fun PriceItem() {
                     color = palette.textSecondary,
                 )
             }
-            LiquidButton(onClick = { openExternalUrl(context, purchaseUrl) }, modifier = Modifier.height(48.dp), shape = CircleShape) {
-                Text(stringResource(R.string.membership_pro_cta), fontWeight = FontWeight.SemiBold)
+            LiquidButton(onClick = onBuy ?: { openExternalUrl(context, purchaseUrl) }, modifier = Modifier.height(48.dp), shape = CircleShape) {
+                Text(stringResource(if (renew) R.string.purchase_renew else R.string.membership_pro_cta), fontWeight = FontWeight.SemiBold)
             }
         }
         Text(
-            stringResource(R.string.membership_pro_description),
+            stringResource(
+                when {
+                    renew -> R.string.purchase_renew_desc
+                    onBuy != null -> R.string.purchase_desc
+                    else -> R.string.membership_pro_description
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = palette.textSecondary,
         )
