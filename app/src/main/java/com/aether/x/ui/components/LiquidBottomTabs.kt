@@ -36,8 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -59,7 +57,6 @@ import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -189,15 +186,8 @@ fun LiquidBottomTabs(
     val capsuleHeight = (barHeight - 8.dp).coerceAtLeast(1.dp)
     // Slider kaca tetap berpengaruh, tetapi bar tidak pernah sebening latarnya.
     val containerColor = palette.surface.copy(alpha = BAR_TINT_MIN + BAR_TINT_RANGE * glass)
-    // Tint yang sama ditaruh di belakang lensa kapsul: saat ditahan, latarnya tidak tampil mentah.
-    val tintBackdrop = rememberCanvasBackdrop {
-        // Lebih besar dari kapsul karena lensa juga mengambil gambar dari luar tepinya.
-        drawRect(
-            containerColor,
-            topLeft = Offset(-size.width, -size.height),
-            size = Size(size.width * 3f, size.height * 3f),
-        )
-    }
+    // Catatan: dulu ada tintBackdrop yang menutup latar di belakang lensa kapsul. Sekarang saat
+    // kapsul ditahan latar memang dibiarkan tembus mentah lewat lensa, jadi lapisan itu dilepas.
 
     val tabsBackdrop = rememberLayerBackdrop()
     val selectedTabReaderState = rememberUpdatedState(selectedTabIndex)
@@ -405,7 +395,7 @@ fun LiquidBottomTabs(
                     }
                 }
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tintBackdrop, tabsBackdrop),
+                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
