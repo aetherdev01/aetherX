@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aether.x.core.apps.GameOptimizer
 import com.aether.x.core.apps.GameProfileCatalog
 import com.aether.x.core.locale.AppLanguage
 import com.aether.x.core.locale.LocaleManager
@@ -95,6 +96,13 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
     LaunchedEffect(Unit) {
         GameProfileCatalog.installedGames(context.applicationContext).collect { installed ->
             games = installed.map { HubGame(it.packageName, it.label, it.icon) }
+        }
+    }
+
+    val optimizing by GameOptimizer.state.collectAsStateWithLifecycle()
+    optimizing?.takeIf { it.sheetVisible }?.let { state ->
+        GameOptimizeSheet(state) { target ->
+            context.packageManager.getLaunchIntentForPackage(target)?.let(context::startActivity)
         }
     }
 
@@ -213,9 +221,15 @@ fun GameHubScreen(contentPadding: PaddingValues, onOpenProfiles: () -> Unit) {
             Group(title = t("Alat cepat", "Quick tools"), enterIndex = 3) {
                 LinkItem(
                     RemixIcons.RocketLaunch, t("Optimalkan kode game", "Optimize game code"),
-                    onClick = { run(t("Kompilasi", "Compile"), "cmd package compile -m speed -f $pkg") },
-                    description = t("Agar game terpilih lebih lancar. Bisa beberapa menit.", "Smoother loading for the selected game. May take minutes."),
-                    enabled = ready, chevron = false,
+                    onClick = {
+                        if (optimizing != null) GameOptimizer.show()
+                        else selected?.let { GameOptimizer.start(it.pkg, it.label, it.icon) }
+                    },
+                    description = optimizing?.let {
+                        if (it.running) t("${it.label} sedang dioptimalkan. Ketuk untuk melihat.", "Optimizing ${it.label}. Tap to view.")
+                        else t("${it.label} sudah selesai. Ketuk untuk melihat hasilnya.", "${it.label} is finished. Tap to see the result.")
+                    } ?: t("Kompilasi penuh kode game terpilih. Bisa beberapa menit.", "Fully compiles the selected game's code. May take minutes."),
+                    enabled = optimizing != null || ready,
                 )
                 LinkItem(
                     RemixIcons.CleaningServices, t("Bersihkan latar belakang", "Clear background apps"),
