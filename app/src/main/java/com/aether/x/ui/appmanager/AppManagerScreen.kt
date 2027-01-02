@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
@@ -190,8 +188,7 @@ private fun AppRow(
                 else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),
                 modifier = Modifier
                     .size(44.dp)
-                    .graphicsLayer { alpha = (0.55f + 0.45f * saturation) * (busyAlpha?.value ?: 1f) }
-                    .clip(RoundedCornerShape(13.dp)),
+                    .graphicsLayer { alpha = (0.55f + 0.45f * saturation) * (busyAlpha?.value ?: 1f) },
             )
             Box(Modifier.weight(1f)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

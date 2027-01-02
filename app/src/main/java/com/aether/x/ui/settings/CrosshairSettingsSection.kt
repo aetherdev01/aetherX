@@ -141,7 +141,7 @@ fun CrosshairSettingsSection(
     val palette = LocalAetherPalette.current
     var showColorPicker by remember { mutableStateOf(false) }
 
-    Group(modifier = modifier, enterIndex = 1) {
+    Group(modifier = modifier, title = str(R.string.settings_kontrol_overlay), enterIndex = 3) {
         SwitchItem(
             label = str(R.string.crosshair_card_title),
             description = str(R.string.crosshair_card_subtitle),

@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -29,7 +27,7 @@ data class InstalledGameEntry(
 object GameProfileCatalog {
 
     /** Ikon tampil paling besar sekitar 76dp; bitmap lebih besar hanya memberatkan scroll. */
-    private const val MAX_ICON_PX = 256
+    private const val MAX_ICON_PX = 224
 
     suspend fun loadInstalledGames(context: Context): List<InstalledGameEntry> =
         withContext(Dispatchers.IO) {
@@ -86,13 +84,7 @@ object GameProfileCatalog {
         return InstalledGameEntry(packageName = appInfo.packageName, label = label, icon = icon)
     }
 
-    internal fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
-        val width = (drawable.intrinsicWidth.takeIf { it > 0 } ?: 108).coerceAtMost(MAX_ICON_PX)
-        val height = (drawable.intrinsicHeight.takeIf { it > 0 } ?: 108).coerceAtMost(MAX_ICON_PX)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        return bitmap.asImageBitmap()
-    }
+    /** Ikon siap pakai berbentuk kotak membulat; lihat [SquircleIcon]. */
+    internal fun drawableToImageBitmap(drawable: Drawable, sizePx: Int = MAX_ICON_PX): ImageBitmap =
+        SquircleIcon.render(drawable, sizePx).asImageBitmap()
 }

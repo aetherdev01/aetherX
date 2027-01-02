@@ -1,7 +1,6 @@
 package com.aether.x.ui.monitor
 
-import com.aether.x.ui.components.pressBounce
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +24,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,14 +42,15 @@ import com.aether.x.core.monitor.GameSession
 import com.aether.x.core.monitor.GameSessionRepository
 import com.aether.x.ui.components.EmptyState
 import com.aether.x.ui.components.ExpandReveal
+import com.aether.x.ui.components.GameIcon
 import com.aether.x.ui.components.GaugeRing
 import com.aether.x.ui.components.Group
 import com.aether.x.ui.components.GroupItem
-import com.aether.x.ui.components.IconBadge
 import com.aether.x.ui.components.PopupDialog
 import com.aether.x.ui.components.RollingText
 import com.aether.x.ui.components.StatRow
 import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.pressBounce
 import com.aether.x.ui.components.pulseAlphaState
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
@@ -337,12 +335,7 @@ private fun GameAppIcon(packageName: String, gameName: String, size: Dp) {
     val loaded = produceState<ImageBitmap?>(null, packageName) {
         value = GameProfileCatalog.loadIconForPackage(context, packageName)
     }
-    val icon = loaded.value
-    if (icon != null) {
-        Image(icon, str(R.string.game_monitor_ikon, gameName), Modifier.size(size).clip(RoundedCornerShape(13.dp)))
-    } else {
-        IconBadge(RemixIcons.SportsEsports, size = size)
-    }
+    GameIcon(loaded.value, size, str(R.string.game_monitor_ikon, gameName))
 }
 
 @Composable

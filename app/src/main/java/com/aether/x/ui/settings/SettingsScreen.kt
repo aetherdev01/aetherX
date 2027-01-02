@@ -5,14 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -36,12 +34,13 @@ import com.aether.x.BuildConfig
 import com.aether.x.R
 import com.aether.x.core.locale.str
 import com.aether.x.data.AetherXPreferences
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
+import com.aether.x.ui.components.InfoItem
 import com.aether.x.ui.components.LiquidButton
-import com.aether.x.ui.components.LiquidToggle
 import com.aether.x.ui.components.PageEdge
 import com.aether.x.ui.components.PageHeader
-import com.aether.x.ui.components.SectionCard
-import com.aether.x.ui.components.cardEnterAnimation
+import com.aether.x.ui.components.SwitchItem
 import com.aether.x.ui.components.withoutBottom
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.update.UpdateViewModel
@@ -53,7 +52,8 @@ fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onManageAccess: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(),
-    header: @Composable () -> Unit = {},
+    /** Baris tautan (Keanggotaan, Tentang, Panduan) untuk grup teratas. */
+    links: @Composable ColumnScope.() -> Unit = {},
 ) {
     val prefs by viewModel.state.collectAsStateWithLifecycle()
     var overlayGranted by remember { mutableStateOf(viewModel.canDrawOverlays()) }
@@ -94,12 +94,10 @@ fun SettingsScreen(
             subtitle = str(R.string.settings_atur_tampilan_kontrol_game_interaksi),
         )
 
-        header()
+        Group(enterIndex = 0, content = links)
 
-        SettingsGroupLabel(stringResource(R.string.settings_group_language))
-        LanguageSettingsSection(modifier = Modifier.cardEnterAnimation(index = 0))
+        LanguageSettingsSection(enterIndex = 1)
 
-        SettingsGroupLabel(str(R.string.settings_group_appearance))
         AppearanceSettingsSection(
             darkModePref = prefs.darkModePref,
             blurStrength = prefs.blurStrength,
@@ -107,10 +105,9 @@ fun SettingsScreen(
             onDarkModeChange = viewModel::setDarkModePref,
             onBlurChange = viewModel::setBlurStrength,
             onLiquidGlassLevelChange = viewModel::setLiquidGlassLevel,
-            modifier = Modifier.cardEnterAnimation(index = 0),
+            enterIndex = 2,
         )
 
-        SettingsGroupLabel(str(R.string.settings_kontrol_overlay))
         CrosshairSettingsSection(
             enabled = prefs.crosshairEnabled,
             style = prefs.crosshairStyle,
@@ -130,74 +127,43 @@ fun SettingsScreen(
             onNudgePosition = viewModel::nudgeCrosshairPosition,
         )
 
-        SettingsGroupLabel(stringResource(R.string.settings_group_performance))
-        SectionCard(
-            title = stringResource(R.string.settings_performance_title),
-            watermarkIcon = RemixIcons.Speed,
-            modifier = Modifier.cardEnterAnimation(index = 2),
-        ) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(stringResource(R.string.setup_low_end_title), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        stringResource(R.string.setup_low_end_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                LiquidToggle(
-                    checked = prefs.lowEndMode,
-                    onCheckedChange = { enabled -> scope.launch { preferences.setLowEndMode(enabled) } },
-                )
-            }
+        Group(title = str(R.string.settings_group_interaction), enterIndex = 4) {
+            SwitchItem(
+                label = stringResource(R.string.setup_low_end_title),
+                description = stringResource(R.string.setup_low_end_desc),
+                checked = prefs.lowEndMode,
+                onCheckedChange = { enabled -> scope.launch { preferences.setLowEndMode(enabled) } },
+                icon = RemixIcons.Speed,
+            )
+            SwitchItem(
+                label = str(R.string.settings_getaran_sentuhan),
+                description = str(R.string.settings_respons_haptik_pada_kontrol_yang),
+                checked = prefs.hapticsEnabled,
+                onCheckedChange = { enabled -> scope.launch { preferences.setHapticsEnabled(enabled) } },
+                icon = RemixIcons.Vibration,
+            )
+            SwitchItem(
+                label = str(R.string.settings_kurangi_animasi),
+                description = str(R.string.settings_kurangi_pergerakan_transisi_dan_animasi),
+                checked = prefs.reduceMotionEnabled,
+                onCheckedChange = { enabled -> scope.launch { preferences.setReduceMotionEnabled(enabled) } },
+                icon = RemixIcons.Layers,
+            )
         }
 
-        SettingsGroupLabel(str(R.string.settings_group_interaction))
-        SectionCard(
-            title = str(R.string.settings_gerakan_ui_haptik),
-            watermarkIcon = RemixIcons.Vibration,
-            modifier = Modifier.cardEnterAnimation(index = 2),
-        ) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(str(R.string.settings_getaran_sentuhan), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(str(R.string.settings_respons_haptik_pada_kontrol_yang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LiquidToggle(
-                    checked = prefs.hapticsEnabled,
-                    onCheckedChange = { enabled -> scope.launch { preferences.setHapticsEnabled(enabled) } },
+        val update = updateState.info
+        val updateAvailable = update.latestVersionCode > updateState.currentVersionCode
+        Group(title = str(R.string.settings_pusat_pembaruan), enterIndex = 5) {
+            InfoItem(str(R.string.settings_versi_terpasang), BuildConfig.VERSION_NAME, RemixIcons.Info)
+            if (updateAvailable) {
+                InfoItem(
+                    str(R.string.settings_versi_tersedia),
+                    update.latestVersionName.ifBlank { str(R.string.settings_build, update.latestVersionCode) },
+                    RemixIcons.Download,
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(str(R.string.settings_kurangi_animasi), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(str(R.string.settings_kurangi_pergerakan_transisi_dan_animasi), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LiquidToggle(
-                    checked = prefs.reduceMotionEnabled,
-                    onCheckedChange = { enabled -> scope.launch { preferences.setReduceMotionEnabled(enabled) } },
-                )
-            }
-            Text(str(R.string.settings_kekuatan_blur_diatur_pada_bagian), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        SettingsGroupLabel(str(R.string.settings_group_system))
-        SectionCard(
-            title = str(R.string.settings_pusat_pembaruan),
-            watermarkIcon = RemixIcons.Refresh,
-            modifier = Modifier.cardEnterAnimation(index = 3),
-        ) {
-            SettingsInfoRow(str(R.string.settings_versi_terpasang), BuildConfig.VERSION_NAME)
-            val update = updateState.info
-            when {
-                update.latestVersionCode <= 0 -> Text(
-                    str(R.string.settings_informasi_update_belum_tersedia_periksa),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                update.latestVersionCode > updateState.currentVersionCode -> {
-                    SettingsInfoRow(str(R.string.settings_versi_tersedia), update.latestVersionName.ifBlank { str(R.string.settings_build, update.latestVersionCode) })
+            GroupItem {
+                if (updateAvailable) {
                     LiquidButton(
                         onClick = {
                             runCatching {
@@ -209,45 +175,17 @@ fun SettingsScreen(
                         enabled = update.downloadUrl.startsWith("https://"),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(str(R.string.settings_buka_unduhan_update)) }
+                } else {
+                    Text(
+                        str(
+                            if (update.latestVersionCode <= 0) R.string.settings_informasi_update_belum_tersedia_periksa
+                            else R.string.settings_aplikasi_sudah_memakai_versi_terbaru,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
-                else -> Text(
-                    str(R.string.settings_aplikasi_sudah_memakai_versi_terbaru),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
         }
-
-    }
-}
-
-
-@Composable
-private fun SettingsGroupLabel(label: String) {
-    Text(
-        text = label,
-        modifier = Modifier.padding(start = 6.dp, top = 8.dp),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun SettingsInfoRow(label: String, value: String) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            value,
-            modifier = Modifier.weight(1f).padding(start = 16.dp),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-        )
     }
 }

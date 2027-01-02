@@ -1,6 +1,5 @@
 package com.aether.x.ui.settings
 
-import com.aether.x.ui.icons.RemixIcons
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -18,7 +17,8 @@ import androidx.compose.ui.res.stringResource
 import com.aether.x.R
 import com.aether.x.core.locale.AppLanguage
 import com.aether.x.core.locale.LocaleManager
-import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
 import com.aether.x.ui.components.LiquidPillOption
 import com.aether.x.ui.components.LiquidPillTabs
 import kotlinx.coroutines.delay
@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
  * option stays findable. The activity is recreated so every string refreshes.
  */
 @Composable
-fun LanguageSettingsSection(modifier: Modifier = Modifier) {
+fun LanguageSettingsSection(modifier: Modifier = Modifier, enterIndex: Int = 0) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(LocaleManager.current(context)) }
 
@@ -48,22 +48,19 @@ fun LanguageSettingsSection(modifier: Modifier = Modifier) {
         }
     }
 
-    SectionCard(
-        title = stringResource(R.string.settings_language_title),
-        watermarkIcon = RemixIcons.Translate,
-        modifier = modifier,
-        canCollapse = false,
-    ) {
-        LiquidPillTabs(
-            options = AppLanguage.entries.map { LiquidPillOption(it.nativeName) },
-            selectedIndex = AppLanguage.entries.indexOf(selected),
-            onSelect = { index -> selected = AppLanguage.entries[index] },
-        )
-        Text(
-            text = stringResource(R.string.settings_language_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Group(modifier, title = stringResource(R.string.settings_language_title), enterIndex = enterIndex) {
+        GroupItem {
+            LiquidPillTabs(
+                options = AppLanguage.entries.map { LiquidPillOption(it.nativeName) },
+                selectedIndex = AppLanguage.entries.indexOf(selected),
+                onSelect = { index -> selected = AppLanguage.entries[index] },
+            )
+            Text(
+                text = stringResource(R.string.settings_language_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

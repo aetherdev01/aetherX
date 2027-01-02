@@ -126,6 +126,7 @@ fun GroupTitle(
     }
 }
 
+/** [enterIndex] negatif = tanpa animasi masuk sendiri, untuk grup yang sudah ikut bergerak bersama induknya. */
 @Composable
 fun Group(
     modifier: Modifier = Modifier,
@@ -135,7 +136,7 @@ fun Group(
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().cardEnterAnimation(enterIndex)) {
+    Column(modifier.fillMaxWidth().then(if (enterIndex < 0) Modifier else Modifier.cardEnterAnimation(enterIndex))) {
         if (title != null) GroupTitle(title, trailing = trailing, action = action)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(GroupCorner)),
@@ -176,6 +177,48 @@ private fun ItemText(label: String, description: String?, modifier: Modifier = M
     }
 }
 
+/** Petak ikon di awal baris, seukuran dan sebentuk di semua layar. */
+@Composable
+fun ItemIcon(icon: ImageVector, tint: Color, container: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(container),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
+}
+
+/** Baris yang membuka halaman lain atau menjalankan satu aksi. */
+@Composable
+fun LinkItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    enabled: Boolean = true,
+    trailing: String? = null,
+    chevron: Boolean = true,
+) {
+    val palette = LocalAetherPalette.current
+    val source = rememberPressScaleInteractionSource()
+    val enabledAlpha = if (enabled) 1f else 0.45f
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(InnerCorner))
+            .background(palette.surface)
+            .clickable(source, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+            .graphicsLayer { alpha = enabledAlpha }
+            .padding(horizontal = RowInset, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ItemIcon(icon, palette.accent, palette.accentContainer, Modifier.pressScale(source, 0.86f))
+        ItemText(label, description, Modifier.weight(1f))
+        if (trailing != null) RollingText(trailing, MaterialTheme.typography.labelLarge, palette.textSecondary)
+        if (chevron) Icon(RemixIcons.ChevronRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(20.dp))
+    }
+}
+
 /** Seluruh baris bisa diketuk, bukan hanya switch-nya. */
 @Composable
 fun SwitchItem(
@@ -191,9 +234,10 @@ fun SwitchItem(
     val hapticEnabled = LocalHapticEnabled.current
     val reduceMotion = LocalReduceMotionEnabled.current
     val source = rememberPressScaleInteractionSource()
-    val tint by animateColorAsState(if (checked) palette.accent else palette.textMuted, label = "switchIcon")
+    val tint by animateColorAsState(if (checked) palette.onAccent else palette.textMuted, label = "switchIcon")
+    val tile by animateColorAsState(if (checked) palette.accent else palette.surfaceAlt, label = "switchTile")
     val iconScale by animateFloatAsState(
-        if (checked) 1.12f else 1f,
+        if (checked) 1.06f else 1f,
         if (reduceMotion) snap() else spring(0.4f, Spring.StiffnessMedium),
         label = "switchIconScale",
     )
@@ -216,10 +260,7 @@ fun SwitchItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(
-            icon, contentDescription = null, tint = tint,
-            modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale },
-        )
+        ItemIcon(icon, tint, tile, Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale })
         ItemText(label, description, Modifier.weight(1f))
         AetherToggle(checked = checked, onCheckedChange = null, interactionSource = source)
     }
@@ -258,7 +299,7 @@ fun MenuItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = palette.accent, modifier = Modifier.size(24.dp))
+        if (icon != null) ItemIcon(icon, palette.accent, palette.accentContainer)
         ItemText(label, description, Modifier.weight(1f))
         MenuValue(value) { menu(expanded) { expanded = false } }
     }

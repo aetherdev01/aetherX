@@ -295,6 +295,41 @@ private fun AboutCommunity(modifier: Modifier = Modifier) {
                 iconRes = R.drawable.ic_social_youtube,
             )
         }
+        GitHubTile()
+    }
+}
+
+@Composable
+private fun GitHubTile() {
+    val context = LocalContext.current
+    val url = stringResource(R.string.about_link_github_url)
+    val title = stringResource(R.string.about_link_github_title)
+    val colors = MaterialTheme.colorScheme
+    val source = rememberPressScaleInteractionSource()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(source)
+            .aetherCardSurface(shape = RoundedCornerShape(28.dp))
+            .clickable(interactionSource = source, indication = null) { openUrl(context, url) }
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(45.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(colors.surfaceVariant.copy(alpha = 0.62f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_social_github), null, tint = colors.onSurface, modifier = Modifier.size(27.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.onSurface)
+            Text(stringResource(R.string.about_link_github_desc), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Icon(RemixIcons.OpenInNew, str(R.string.about_buka, title), tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
     }
 }
 

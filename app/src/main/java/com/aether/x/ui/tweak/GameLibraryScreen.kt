@@ -1,13 +1,7 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.ui.components.pressBounce
-import com.aether.x.ui.components.PageHeader
-import com.aether.x.ui.icons.RemixIcons
 import android.content.Context
-import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,29 +29,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aether.x.R
 import com.aether.x.core.apps.GameLaunchTracker
 import com.aether.x.core.apps.GameProfileCatalog
 import com.aether.x.core.apps.InstalledGameEntry
+import com.aether.x.core.locale.str
 import com.aether.x.core.monitor.GameSession
 import com.aether.x.core.monitor.GameSessionRepository
-import com.aether.x.data.AppPreferences
 import com.aether.x.data.AetherXPreferences
+import com.aether.x.data.AppPreferences
+import com.aether.x.ui.components.GameIcon
+import com.aether.x.ui.components.PageHeader
 import com.aether.x.ui.components.SectionCard
 import com.aether.x.ui.components.aetherCardSurface
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import com.aether.x.ui.components.pressBounce
+import com.aether.x.ui.icons.RemixIcons
 import java.util.Locale
-import com.aether.x.core.locale.str
-import com.aether.x.R
+import kotlinx.coroutines.launch
 
 private enum class LibraryFilter(@StringRes val titleRes: Int) {
     ALL(R.string.game_library_filter_all), RECENT(R.string.game_library_filter_recent), FAVORITES(R.string.game_library_filter_favorites)
@@ -218,11 +215,7 @@ fun GameLibraryScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Image(
-                                bitmap = game.icon,
-                                contentDescription = game.label,
-                                modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)),
-                            )
+                            GameIcon(game.icon, 54.dp, game.label)
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(3.dp),

@@ -1,8 +1,8 @@
 package com.aether.x.ui.settings
 
-import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -10,26 +10,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import kotlin.math.roundToInt
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.aether.x.R
+import com.aether.x.core.locale.str
 import com.aether.x.data.DarkModePref
-import com.aether.x.ui.components.SectionCard
+import com.aether.x.ui.components.Group
+import com.aether.x.ui.components.GroupItem
 import com.aether.x.ui.components.LiquidPillOption
 import com.aether.x.ui.components.LiquidPillTabs
-import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.components.TweakSlider
+import com.aether.x.ui.icons.RemixIcons
+import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.Spacing
-import com.aether.x.core.locale.str
-import com.aether.x.R
+import kotlin.math.roundToInt
 
 /**
  * Pengaturan "Tampilan": mode terang/gelap, intensitas blur, dan level Liquid Glass.
@@ -45,14 +46,10 @@ fun AppearanceSettingsSection(
     onBlurChange: (Int) -> Unit,
     onLiquidGlassLevelChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    enterIndex: Int = 0,
 ) {
-    SectionCard(
-        title = str(R.string.settings_section_appearance),
-        watermarkIcon = RemixIcons.Palette,
-        modifier = modifier,
-        canCollapse = false,
-    ) {
-        SettingGroup(label = str(R.string.appearance_settings_mode)) {
+    Group(modifier, title = str(R.string.settings_section_appearance), enterIndex = enterIndex) {
+        GroupItem {
             // Kapsul bergerak lebih dulu, tema menyusul setelah kapsul hampir sampai.
             val effectiveDark = when (darkModePref) {
                 DarkModePref.LIGHT -> false
@@ -72,7 +69,7 @@ fun AppearanceSettingsSection(
             )
         }
 
-        SettingGroup(label = str(R.string.appearance_blur_intensity)) {
+        GroupItem {
             LevelSlider(
                 label = str(R.string.appearance_settings_kekuatan_blur),
                 description = str(R.string.appearance_settings_mengatur_seberapa_kuat_konten_di),
@@ -82,7 +79,7 @@ fun AppearanceSettingsSection(
             )
         }
 
-        SettingGroup(label = str(R.string.appearance_liquid_glass_level)) {
+        GroupItem {
             LevelSlider(
                 label = str(R.string.appearance_settings_intensitas_kaca),
                 description = str(R.string.appearance_settings_mengatur_transparansi_tint_warna_dan),
@@ -150,17 +147,5 @@ private fun LevelSlider(
                 color = if (index == level) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-internal fun SettingGroup(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        content()
     }
 }

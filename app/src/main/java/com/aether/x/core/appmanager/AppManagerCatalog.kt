@@ -80,7 +80,7 @@ object AppManagerCatalog {
             appInfo.packageName
         }
         val icon = try {
-            GameProfileCatalog.drawableToImageBitmap(pm.getApplicationIcon(appInfo))
+            GameProfileCatalog.drawableToImageBitmap(pm.getApplicationIcon(appInfo), sizePx = 132)
         } catch (t: Throwable) {
             return null
         }

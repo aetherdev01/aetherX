@@ -1,7 +1,5 @@
 package com.aether.x.ui.tweak
 
-import com.aether.x.ui.components.slideSpring
-import com.aether.x.ui.components.pressBounce
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -16,9 +14,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,10 +41,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.aether.x.ui.components.AetherToggle
-import com.aether.x.ui.components.activationWave
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -79,13 +74,18 @@ import com.aether.x.core.apps.InstalledGameEntry
 import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.GameMode
 import com.aether.x.data.GameProfile
+import com.aether.x.ui.components.AetherToggle
+import com.aether.x.ui.components.GameIcon
 import com.aether.x.ui.components.IconBadge
 import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidPillOption
 import com.aether.x.ui.components.LiquidPillTabs
 import com.aether.x.ui.components.LocalHapticEnabled
 import com.aether.x.ui.components.LocalReduceMotionEnabled
+import com.aether.x.ui.components.activationWave
 import com.aether.x.ui.components.performIfEnabled
+import com.aether.x.ui.components.pressBounce
+import com.aether.x.ui.components.slideSpring
 import com.aether.x.ui.icons.RemixIcons
 import com.aether.x.ui.theme.LocalAetherPalette
 import kotlinx.coroutines.launch
@@ -288,7 +288,7 @@ private fun GameRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Image(game.icon, contentDescription = null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)))
+        GameIcon(game.icon, 46.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 game.label,
@@ -358,7 +358,7 @@ private fun GameDetailPane(
                 Icon(RemixIcons.ArrowBack, stringResource(R.string.game_profile_kembali_ke_daftar_game), tint = palette.textPrimary)
             }
             if (game != null) {
-                Image(game.icon, contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)))
+                GameIcon(game.icon, 52.dp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

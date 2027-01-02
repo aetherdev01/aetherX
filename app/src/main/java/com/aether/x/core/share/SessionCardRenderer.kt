@@ -60,11 +60,7 @@ class SessionCardRenderer(context: Context, private val palette: AetherPalette) 
         var textX = LEFT
         if (icon != null) {
             val box = RectF(LEFT, 184f, LEFT + 144f, 328f)
-            val clip = Path().apply { addRoundRect(box, 36f, 36f, Path.Direction.CW) }
-            canvas.save()
-            canvas.clipPath(clip)
             canvas.drawBitmap(icon, null, box, image)
-            canvas.restore()
             textX = box.right + 32f
         }
         canvas.text(session.gameName, textX, 250f, 56f, palette.textPrimary, medium, RIGHT - textX)
