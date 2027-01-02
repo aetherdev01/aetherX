@@ -98,8 +98,7 @@ private const val PAGE_COUNT = 4
 
 /**
  * Izin AetherX. [stepByStep] true = onboarding empat halaman yang bisa digeser; false = satu
- * halaman ringkas untuk layar Kelola Akses. Root wajib: halaman setelah "Akses root" baru bisa
- * dibuka setelah root diizinkan.
+ * halaman ringkas untuk layar Kelola Akses. Root boleh dilewati; fitur root lalu tampil terkunci.
  */
 @Composable
 fun PermissionSetupScreen(
@@ -266,7 +265,7 @@ fun PermissionSetupScreen(
             return@AetherBackground
         }
 
-        val pager = rememberPagerState { if (status.rootGranted) PAGE_COUNT else PAGE_ROOT + 1 }
+        val pager = rememberPagerState { PAGE_COUNT }
         val goTo: (Int) -> Unit = { page -> setupScope.launch { pager.animateScrollToPage(page, animationSpec = spring(0.85f, 260f)) } }
         BackHandler(enabled = pager.currentPage > 0) { goTo(pager.currentPage - 1) }
         // Izin yang baru saja diberikan membawa ke halaman berikutnya, setelah centangnya sempat terlihat.
@@ -292,13 +291,12 @@ fun PermissionSetupScreen(
             SetupButton(
                 label = when (pager.targetPage) {
                     PAGE_WELCOME -> R.string.setup_start
-                    PAGE_ROOT -> if (status.rootGranted) R.string.setup_next else R.string.setup_allow_root
+                    PAGE_ROOT -> if (status.rootGranted) R.string.setup_next else R.string.setup_without_root
                     PAGE_SUPPORT -> if (supportingGranted == 3) R.string.setup_next else R.string.setup_skip
                     else -> R.string.setup_open_app
                 },
                 onClick = {
                     when {
-                        pager.currentPage >= PAGE_ROOT && !status.rootGranted -> PrivilegeManager.requestRoot(context)
                         pager.currentPage >= PAGE_FINISH -> onContinue()
                         else -> goTo(pager.currentPage + 1)
                     }

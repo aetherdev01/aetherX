@@ -1,5 +1,6 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.LocalRootLock
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,8 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
     val store = remember { KernelConfigStore.get(context) }
     val config by store.config.collectAsStateWithLifecycle()
     val palette = LocalAetherPalette.current
+    // Layar ini menulis langsung ke penyimpanan, jadi tombolnya ikut dikunci di sini.
+    val locked = LocalRootLock.current != null
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         AnimatedVisibility(config.safeMode) {
@@ -50,6 +53,7 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
                 Hint(stringResource(R.string.boot_safe_message))
                 LiquidButton(
                     onClick = { store.update { it.copy(safeMode = false, applyOnBoot = true) } },
+                    enabled = !locked,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.boot_safe_reenable)) }
             }
@@ -71,6 +75,7 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
             if (savedCount > 0) {
                 LiquidOutlinedButton(
                     onClick = { store.update { it.copy(saved = emptyMap(), zramBytes = 0L, zramAlgorithm = "") } },
+                    enabled = !locked,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.boot_saved_clear)) }
             }
@@ -91,7 +96,7 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
                 onCheckedChange = { on -> store.update { it.copy(autoGame = on) } },
                 icon = RemixIcons.SportsEsports,
             )
-            AnimatedVisibility(config.autoGame) {
+            AnimatedVisibility(config.autoGame || locked) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     LimitSlider(R.string.auto_game_heat, config.autoGameHeat, 38f..48f, "°C") { v ->
                         store.update { it.copy(autoGameHeat = v) }
@@ -110,7 +115,7 @@ internal fun BootAutomationScreen(modifier: Modifier = Modifier) {
                 icon = RemixIcons.RocketLaunch,
             )
             config.autoActive?.let { Hint(stringResource(R.string.auto_active_now, presetLabel(it))) }
-            AnimatedVisibility(config.autoEnabled) {
+            AnimatedVisibility(config.autoEnabled || locked) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Rule(
                         R.string.auto_rule_hot, stringResource(R.string.auto_rule_hot_desc, config.autoHotLimit),

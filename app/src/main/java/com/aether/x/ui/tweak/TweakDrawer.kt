@@ -151,11 +151,11 @@ internal fun TweakDrawerContent(
     isOpen: Boolean,
     onSelect: (TweakSubTab) -> Unit,
 ) {
-    val groups = remember(rootGranted) { listOf(
+    val groups = remember { listOf(
         R.string.drawer_section_main to MainItems,
         R.string.drawer_section_gaming to GameItems,
         R.string.drawer_section_tools to ToolItems,
-        R.string.drawer_section_root to if (rootGranted) RootItems else emptyList(),
+        R.string.drawer_section_root to RootItems,
     ) }
     val visibleTabs = remember(groups) { groups.flatMap { it.second } }
     val scroll = rememberScrollState()
@@ -240,7 +240,7 @@ internal fun TweakDrawerContent(
                         items.forEach { tab ->
                             key(tab) {
                                 DrawerItem(
-                                    tab, selected == tab, highlighted == tab, isOpen, order++,
+                                    tab, tab.needsRoot && !rootGranted, selected == tab, highlighted == tab, isOpen, order++,
                                     Modifier.onGloballyPositioned { slide.bounds[tab] = it.boundsInParent() },
                                 ) { onSelect(tab) }
                             }
@@ -395,6 +395,7 @@ private fun DrawerChip(icon: ImageVector, text: String, modifier: Modifier = Mod
 @Composable
 private fun DrawerItem(
     tab: TweakSubTab,
+    locked: Boolean,
     selected: Boolean,
     highlighted: Boolean,
     drawerOpen: Boolean,
@@ -439,5 +440,6 @@ private fun DrawerItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (locked) Icon(RemixIcons.Lock, stringResource(R.string.root_lock_state), tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }

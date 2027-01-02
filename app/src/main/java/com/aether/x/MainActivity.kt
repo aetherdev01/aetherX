@@ -264,9 +264,6 @@ private fun AetherXRoot(
     }
     }
 
-    // Pengguna baru diminta root di dalam persiapan; layar ini untuk yang rootnya hilang atau ditolak.
-    if (onboardingCompleted) com.aether.x.ui.onboarding.RootRequiredGate()
-
     MaintenanceGate()
 
     UpdateGate()

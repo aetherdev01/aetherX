@@ -31,6 +31,10 @@ fun TweakSwitch(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    if (LocalRootLock.current != null) {
+        LockedItem(label, description, modifier, icon, RoundedCornerShape(16.dp))
+        return
+    }
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
     Row(

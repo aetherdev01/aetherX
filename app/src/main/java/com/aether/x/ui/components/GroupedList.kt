@@ -229,6 +229,10 @@ fun SwitchItem(
     icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalRootLock.current != null) {
+        LockedItem(label, description, modifier, icon)
+        return
+    }
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
@@ -281,6 +285,10 @@ fun MenuItem(
     plain: Boolean = false,
     menu: @Composable (expanded: Boolean, close: () -> Unit) -> Unit,
 ) {
+    if (LocalRootLock.current != null) {
+        LockedItem(label, description, modifier, icon, plain = plain)
+        return
+    }
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
@@ -403,6 +411,10 @@ fun SliderItem(
     modifier: Modifier = Modifier,
     steps: Int = 0,
 ) {
+    if (LocalRootLock.current != null) {
+        LockedItem(label, description, modifier)
+        return
+    }
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current

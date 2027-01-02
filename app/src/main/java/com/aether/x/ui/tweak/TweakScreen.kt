@@ -1,5 +1,7 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.RootLockHost
+import com.aether.x.ui.components.RootLockBanner
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -195,14 +197,6 @@ fun TweakScreen(
         }
     }
 
-    LaunchedEffect(privilegeStatus.rootGranted) {
-        val shouldReset = selectedSubTab.needsRoot && !privilegeStatus.rootGranted
-        if (shouldReset) {
-            selectedSubTab = TweakSubTab.DASHBOARD
-            if (drawerState.isOpen) drawerState.close()
-        }
-    }
-
     val reduceMotion = LocalReduceMotionEnabled.current
     val drawerOpening = drawerState.targetValue == DrawerValue.Open
     val drawerProgress by animateFloatAsState(
@@ -256,7 +250,7 @@ fun TweakScreen(
                 isMembershipActive = state.isMembershipActive,
                 onRetryUserId = viewModel::retryResolveUserIdIfMissing,
                 onMenuClick = { coroutineScope.launch { drawerState.open() } },
-                showPowerButton = privilegeStatus.rootGranted,
+                showPowerButton = true,
                 onPowerClick = { selectedSubTab = TweakSubTab.POWER },
             )
             AnimatedContent(
@@ -273,6 +267,8 @@ fun TweakScreen(
                 },
                 label = "tweakRoute",
             ) { route ->
+            val locked = !privilegeStatus.rootGranted
+            RootLockHost(locked) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -308,6 +304,24 @@ fun TweakScreen(
                         resetKey = dashboardRequest,
                     )
                     return@Column
+                }
+
+                if (locked && (route.needsRoot || route == TweakSubTab.TWEAK)) {
+                    if (route.isReadThroughRoot) {
+                        Column(
+                            if (!route.ownsScroll) Modifier
+                            else Modifier
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = Spacing.lg + contentPadding.calculateBottomPadding()),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        ) {
+                            RootLockBanner()
+                            LockedFeaturePage(route)
+                        }
+                        return@Column
+                    }
+                    RootLockBanner()
                 }
 
                 if (route == TweakSubTab.BOOT_AUTOMATION) {
@@ -424,11 +438,10 @@ fun TweakScreen(
 
                 TweakOverview(
                     rootGranted = privilegeStatus.rootGranted,
-                    activeCount = state.activeTweakCount,
-                    totalCount = if (privilegeStatus.rootGranted) TOTAL_TWEAKS else BASIC_TWEAKS,
+                    activeCount = if (locked) 0 else state.activeTweakCount,
+                    totalCount = TOTAL_TWEAKS,
                 )
                 TweakCategories(
-                    rootGranted = privilegeStatus.rootGranted,
                     state = state,
                     viewModel = viewModel,
                     activity = activity,
@@ -437,6 +450,7 @@ fun TweakScreen(
 
                 LiquidOutlinedButton(
                     onClick = { viewModel.resetTweaks(activity) },
+                    enabled = !locked,
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -452,6 +466,7 @@ fun TweakScreen(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+            }
             }
             }
         }
@@ -521,11 +536,7 @@ private val TweakUiState.systemActive: Int
 
 /** Satu kategori tampil dalam satu waktu: daftar lebih pendek, dan yang disusun saat masuk layar lebih sedikit. */
 @Composable
-private fun TweakCategories(rootGranted: Boolean, state: TweakUiState, viewModel: TweakViewModel, activity: Activity?) {
-    if (!rootGranted) {
-        DisplayTweaks(state, viewModel, activity, enterIndex = 1)
-        return
-    }
+private fun TweakCategories(state: TweakUiState, viewModel: TweakViewModel, activity: Activity?) {
     var categoryName by rememberSaveable { mutableStateOf(TweakCategory.DISPLAY.name) }
     val category = TweakCategory.valueOf(categoryName)
     val reduceMotion = LocalReduceMotionEnabled.current

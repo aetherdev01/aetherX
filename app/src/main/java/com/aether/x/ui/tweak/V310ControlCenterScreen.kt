@@ -183,7 +183,7 @@ fun V310ControlCenterScreen(
                     str(R.string.v310_control_center_status_interface_dibaca_dari_file),
                     color = palette.textSecondary, style = MaterialTheme.typography.bodySmall,
                 )
-                LiquidButton(onClick = onOpenMonitor, modifier = Modifier.fillMaxWidth(), enabled = privilege.rootGranted) {
+                LiquidButton(onClick = onOpenMonitor, modifier = Modifier.fillMaxWidth()) {
                     Icon(RemixIcons.MonitorHeart, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                     Text(
                         str(

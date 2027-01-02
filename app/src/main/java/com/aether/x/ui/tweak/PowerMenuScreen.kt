@@ -1,5 +1,10 @@
 package com.aether.x.ui.tweak
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import com.aether.x.ui.components.RootLockedOverlay
+import com.aether.x.ui.components.LockBadge
+import com.aether.x.ui.components.LocalRootLock
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -192,11 +197,13 @@ fun PowerMenuScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SlideToPowerOff(
-            modifier = Modifier.cardEnterAnimation(0),
-            onConfirmed = { execute(PowerAction.POWER_OFF) },
-            onAccessibilityClick = { pending = PowerAction.POWER_OFF },
-        )
+        RootLockedOverlay(str(PowerAction.POWER_OFF.confirmTitle), CircleShape, Modifier.cardEnterAnimation(0)) {
+            SlideToPowerOff(
+                modifier = Modifier,
+                onConfirmed = { execute(PowerAction.POWER_OFF) },
+                onAccessibilityClick = { pending = PowerAction.POWER_OFF },
+            )
+        }
         SectionHeading(str(R.string.power_menu_restart), Modifier.cardEnterAnimation(1))
         PowerTileRow(1, PowerAction.REBOOT, PowerAction.SOFT_REBOOT) { pending = it }
         PowerTileRow(2, PowerAction.SYSTEMUI, PowerAction.RECOVERY) { pending = it }
@@ -321,15 +328,25 @@ private fun PowerTileRow(enterIndex: Int, first: PowerAction, second: PowerActio
 private fun PowerTile(action: PowerAction, modifier: Modifier, onClick: (PowerAction) -> Unit) {
     val palette = LocalAetherPalette.current
     val source = rememberPressScaleInteractionSource()
+    val lock = LocalRootLock.current
+    val lockedState = str(R.string.root_lock_state)
     Column(
         modifier
             .pressScale(source)
             .aetherCardSurface(RoundedCornerShape(24.dp))
-            .clickable(source, LocalIndication.current, role = Role.Button) { onClick(action) }
+            .clickable(source, LocalIndication.current, role = Role.Button) { if (lock != null) lock() else onClick(action) }
+            .semantics { if (lock != null) stateDescription = lockedState }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ItemIcon(action.icon, palette.accent, palette.accentContainer)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            if (lock != null) {
+                ItemIcon(action.icon, palette.textMuted, palette.surfaceAlt)
+                LockBadge()
+            } else {
+                ItemIcon(action.icon, palette.accent, palette.accentContainer)
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(str(action.title), style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
             Text(str(action.description), style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)

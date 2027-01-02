@@ -139,7 +139,7 @@ fun KernelStyleDashboard(
             Group(title = stringResource(R.string.dashboard_quick_controls), enterIndex = 5) {
                 LinkItem(RemixIcons.SportsEsportsFill, stringResource(R.string.dashboard_game_profile), onOpenProfiles, description = stringResource(R.string.dashboard_game_profile_desc))
                 LinkItem(RemixIcons.MonitorHeart, stringResource(R.string.dashboard_monitor), onOpenMonitor, description = stringResource(if (rootGranted) R.string.dashboard_live_stats else R.string.dashboard_basic_stats))
-                LinkItem(RemixIcons.DeveloperBoard, stringResource(R.string.dashboard_kernel_manager), onOpenKernelManager, description = stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required), enabled = rootGranted)
+                LinkItem(RemixIcons.DeveloperBoard, stringResource(R.string.dashboard_kernel_manager), onOpenKernelManager, description = stringResource(if (rootGranted) R.string.dashboard_cpu_controls else R.string.dashboard_root_required))
                 LinkItem(RemixIcons.BatteryChargingFull, stringResource(R.string.health_title), onOpenHealth, description = stringResource(R.string.health_desc))
             }
         }

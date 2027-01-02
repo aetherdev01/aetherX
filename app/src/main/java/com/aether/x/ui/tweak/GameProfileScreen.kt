@@ -1,5 +1,9 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.RootLockedOverlay
+import com.aether.x.ui.components.RootLockBanner
+import com.aether.x.ui.components.LockedItem
+import com.aether.x.ui.components.LocalRootLock
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -71,13 +75,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aether.x.R
 import com.aether.x.core.apps.GameLaunchTracker
 import com.aether.x.core.apps.InstalledGameEntry
-import com.aether.x.core.permission.PrivilegeManager
 import com.aether.x.data.GameMode
 import com.aether.x.data.GameProfile
 import com.aether.x.ui.components.AetherToggle
 import com.aether.x.ui.components.GameIcon
 import com.aether.x.ui.components.IconBadge
-import com.aether.x.ui.components.LiquidButton
 import com.aether.x.ui.components.LiquidPillOption
 import com.aether.x.ui.components.LiquidPillTabs
 import com.aether.x.ui.components.LocalHapticEnabled
@@ -138,12 +140,6 @@ fun GameProfileScreen(
     bottomPadding: Dp = 0.dp,
     viewModel: GameProfileViewModel = viewModel(),
 ) {
-    val privilege by PrivilegeManager.status.collectAsStateWithLifecycle()
-    if (!privilege.rootGranted) {
-        RootRequired(modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, bottom = bottomPadding))
-        return
-    }
-
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reduceMotion = LocalReduceMotionEnabled.current
     BackHandler(enabled = state.selectedPackage != null, onBack = viewModel::clearSelection)
@@ -180,6 +176,7 @@ private fun GameListPane(
     onSearch: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
+    val locked = LocalRootLock.current != null
     val palette = LocalAetherPalette.current
     val (configured, others) = remember(state.filteredGames, state.profiles) {
         state.filteredGames.partition { (state.profiles[it.packageName]?.enabledCount() ?: 0) > 0 }
@@ -189,6 +186,7 @@ private fun GameListPane(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Edge, end = Edge, top = 8.dp, bottom = bottomPadding + 24.dp),
     ) {
+        if (locked) item(key = "root_lock") { RootLockBanner(Modifier.padding(bottom = 12.dp)) }
         item(key = "search") {
             TextField(
                 value = state.searchQuery,
@@ -388,15 +386,19 @@ private fun GameDetailPane(
             }
         }
 
+        if (LocalRootLock.current != null) RootLockBanner(Modifier.padding(top = 16.dp))
+
         GroupTitle(
             stringResource(R.string.game_profile_mode_label),
             stringResource(R.string.game_profile_summary_active_count, profile.enabledCount(), AllTweaks.size),
         )
-        LiquidPillTabs(
-            options = Modes.map { LiquidPillOption(stringResource(it.label)) },
-            selectedIndex = Modes.indexOf(matching ?: profile.gameMode),
-            onSelect = { viewModel.onGameModeChange(Modes[it], activity) },
-        )
+        RootLockedOverlay(stringResource(R.string.game_profile_mode_label), CircleShape) {
+            LiquidPillTabs(
+                options = Modes.map { LiquidPillOption(stringResource(it.label)) },
+                selectedIndex = Modes.indexOf(matching ?: profile.gameMode),
+                onSelect = { viewModel.onGameModeChange(Modes[it], activity) },
+            )
+        }
         Text(
             stringResource(
                 when (matching) {
@@ -417,7 +419,7 @@ private fun GameDetailPane(
 
         TextButton(
             onClick = { viewModel.resetSelectedProfile(activity) },
-            enabled = packageName in state.profiles,
+            enabled = packageName in state.profiles && LocalRootLock.current == null,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).pressBounce().height(48.dp),
         ) { Text(stringResource(R.string.game_profile_reset_button)) }
     }
@@ -447,6 +449,10 @@ private fun TweakGroup(
 /** Seluruh baris bisa diketuk, bukan hanya switch-nya. */
 @Composable
 private fun TweakRow(tweak: ProfileTweak, checked: Boolean, shape: Shape, onChange: (Boolean) -> Unit) {
+    if (LocalRootLock.current != null) {
+        LockedItem(stringResource(tweak.label), stringResource(tweak.description), icon = tweak.icon, shape = shape)
+        return
+    }
     val palette = LocalAetherPalette.current
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
@@ -506,32 +512,5 @@ private fun GroupTitle(title: String, trailing: String, modifier: Modifier = Mod
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.textPrimary)
         Text(trailing, style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
-    }
-}
-
-@Composable
-private fun RootRequired(modifier: Modifier = Modifier) {
-    val palette = LocalAetherPalette.current
-    Column(
-        modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        IconBadge(RemixIcons.Lock, size = 72.dp)
-        Text(
-            stringResource(R.string.game_profile_root_required_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = palette.textPrimary,
-        )
-        Text(
-            stringResource(R.string.game_profile_root_required_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        LiquidButton(onClick = { PrivilegeManager.requestRoot() }) {
-            Text(stringResource(R.string.game_profile_request_root))
-        }
     }
 }

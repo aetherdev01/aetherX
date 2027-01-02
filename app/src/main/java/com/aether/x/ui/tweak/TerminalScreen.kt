@@ -1,5 +1,7 @@
 package com.aether.x.ui.tweak
 
+import com.aether.x.ui.components.LockedItem
+import com.aether.x.ui.components.LocalRootLock
 import com.aether.x.ui.icons.RemixIcons
 import androidx.compose.ui.draw.clip
 
@@ -64,6 +66,7 @@ private data class TerminalEntry(val command: String, val output: String, val su
 
 @Composable
 fun TerminalScreen(modifier: Modifier = Modifier) {
+    val lock = LocalRootLock.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
@@ -71,6 +74,7 @@ fun TerminalScreen(modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
 
     fun run(command: String) {
+        if (lock != null) return
         val cmd = command.trim()
         if (cmd.isEmpty() || running) return
         running = true
@@ -142,7 +146,7 @@ fun TerminalScreen(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                        .clickable { input = cmd }
+                        .clickable { if (lock != null) lock() else input = cmd }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
@@ -184,7 +188,14 @@ fun TerminalScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        OutlinedTextField(
+        if (lock != null) {
+            LockedItem(
+                str(R.string.terminal_perintah),
+                str(R.string.terminal_perintah_dijalankan_sebagai_root),
+                icon = RemixIcons.Terminal,
+                shape = MaterialTheme.shapes.large,
+            )
+        } else OutlinedTextField(
             value = input,
             onValueChange = { input = it },
             modifier = Modifier.fillMaxWidth(),

@@ -28,6 +28,10 @@ fun TweakSlider(
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
+    if (LocalRootLock.current != null) {
+        LockedItem(label, description, modifier, plain = true)
+        return
+    }
     val haptic = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticEnabled.current
     val activeColor = MaterialTheme.colorScheme.primary
