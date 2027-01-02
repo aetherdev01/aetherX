@@ -75,6 +75,7 @@ fun GameMonitorScreen(
     var expandedGame by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedSession by rememberSaveable { mutableStateOf<String?>(null) }
     var sessionToDelete by remember { mutableStateOf<GameSession?>(null) }
+    var sessionToShare by remember { mutableStateOf<GameSession?>(null) }
     val active = sessions.firstOrNull { it.endedAtMs == null }
     val grouped = sessions.groupBy { it.packageName }
 
@@ -106,6 +107,7 @@ fun GameMonitorScreen(
                                     expanded = expandedSession == session.id,
                                     onToggle = { expandedSession = if (expandedSession == session.id) null else session.id },
                                     onDelete = { sessionToDelete = session },
+                                    onShare = { sessionToShare = session },
                                 )
                             }
                         }
@@ -114,6 +116,8 @@ fun GameMonitorScreen(
             }
         }
     }
+
+    sessionToShare?.let { session -> SessionCardDialog(session) { sessionToShare = null } }
 
     sessionToDelete?.let { session ->
         PopupDialog(
@@ -255,7 +259,13 @@ private fun GameRow(packageName: String, sessions: List<GameSession>, open: Bool
 }
 
 @Composable
-private fun SessionRow(session: GameSession, expanded: Boolean, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun SessionRow(
+    session: GameSession,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    onShare: () -> Unit,
+) {
     val palette = LocalAetherPalette.current
     GroupItem(onClick = onToggle) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -284,6 +294,11 @@ private fun SessionRow(session: GameSession, expanded: Boolean, onToggle: () -> 
                         style = MaterialTheme.typography.labelSmall, color = palette.textMuted, modifier = Modifier.weight(1f),
                     )
                     if (session.endedAtMs != null) {
+                        if (session.averageFps != null) {
+                            IconButton(onClick = onShare, modifier = Modifier.pressBounce()) {
+                                Icon(RemixIcons.Share, str(R.string.session_card_share_cd, session.gameName), tint = palette.accent)
+                            }
+                        }
                         IconButton(onClick = onDelete, modifier = Modifier.pressBounce()) {
                             Icon(RemixIcons.Delete, str(R.string.game_monitor_hapus_rekaman, session.gameName), tint = palette.danger)
                         }
@@ -364,10 +379,9 @@ private fun SessionStats(session: GameSession) {
 }
 
 private fun valueOrDash(value: Int?, suffix: String): String = value?.let { "$it$suffix" } ?: "—"
-private fun formatDate(time: Long): String = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(time))
+internal fun formatDate(time: Long): String = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(time))
 
-@Composable
-private fun formatDuration(millis: Long): String {
+internal fun formatDuration(millis: Long): String {
     val total = (millis.coerceAtLeast(0L) / 1000L).toInt()
     return when {
         total >= 3600 -> str(R.string.game_monitor_durasi_jam, total / 3600, total % 3600 / 60)

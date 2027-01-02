@@ -74,6 +74,7 @@ object RemixIcons {
     val Settings: ImageVector get() = Icons.Outlined.Settings
     val SettingsBackupRestore: ImageVector get() = Icons.TwoTone.SettingsBackupRestore
     val SettingsFill: ImageVector get() = Icons.Rounded.Settings
+    val Share: ImageVector get() = Icons.TwoTone.Share
     val Shield: ImageVector get() = Icons.TwoTone.Shield
     val SpaceDashboard: ImageVector get() = Icons.Outlined.SpaceDashboard
     val SpaceDashboardFill: ImageVector get() = Icons.Rounded.SpaceDashboard

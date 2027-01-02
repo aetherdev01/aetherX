@@ -880,4 +880,19 @@
     <string name="tweak_network_desc">Idle connections return to full speed right away, and new ones open faster.</string>
     <string name="tweak_wifi_scan">Stop background scanning</string>
     <string name="tweak_wifi_scan_desc">Wi-Fi and Bluetooth no longer scan while turned off. Indoor location may be less accurate.</string>
+
+    <!-- Kartu Hasil Main -->
+    <string name="session_card_title">Session Card</string>
+    <string name="session_card_share">Share</string>
+    <string name="session_card_share_cd">Share %1$s results</string>
+    <string name="session_card_preview">Preview of the %1$s session card</string>
+    <string name="session_card_duration">Played for %1$s</string>
+    <string name="session_card_chart">FPS chart</string>
+    <string name="session_card_chart_recent">FPS chart · last %1$d min</string>
+    <string name="session_card_max_temp">Max temp</string>
+    <string name="session_card_avg_ram">Average RAM</string>
+    <string name="session_card_footer">Recorded with AetherX</string>
+    <string name="session_card_share_text">%1$s · %2$d FPS average, recorded with AetherX</string>
+    <string name="session_card_render_failed">The card could not be created. Close this and try again.</string>
+    <string name="session_card_share_failed">The card could not be shared. Try again.</string>
 </resources>

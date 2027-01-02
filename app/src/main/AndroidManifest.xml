@@ -176,6 +176,17 @@
             </intent-filter>
         </service>
 
+        <!-- Berbagi Kartu Hasil Main: hanya folder cache/shared, lewat izin baca sementara. -->
+        <provider
+            android:name=".core.share.ShareFileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <!-- Default notification channel FCM untuk kasus TEPI (edge case)
              SDK menampilkan notifikasi bawaan sistem sebelum sempat
              memanggil AetherXFirebaseMessagingService.onMessageReceived

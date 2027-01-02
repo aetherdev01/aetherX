@@ -880,4 +880,19 @@
     <string name="tweak_network_desc">Koneksi yang sempat diam langsung kembali ke kecepatan penuh, dan koneksi baru dibuka lebih cepat.</string>
     <string name="tweak_wifi_scan">Hentikan pemindaian latar</string>
     <string name="tweak_wifi_scan_desc">Wi-Fi dan Bluetooth tidak lagi memindai saat dimatikan. Lokasi di dalam ruangan bisa kurang akurat.</string>
+
+    <!-- Kartu Hasil Main -->
+    <string name="session_card_title">Kartu Hasil Main</string>
+    <string name="session_card_share">Bagikan</string>
+    <string name="session_card_share_cd">Bagikan hasil main %1$s</string>
+    <string name="session_card_preview">Pratinjau kartu hasil main %1$s</string>
+    <string name="session_card_duration">Main selama %1$s</string>
+    <string name="session_card_chart">Grafik FPS</string>
+    <string name="session_card_chart_recent">Grafik FPS · %1$d menit terakhir</string>
+    <string name="session_card_max_temp">Suhu maks</string>
+    <string name="session_card_avg_ram">RAM rata-rata</string>
+    <string name="session_card_footer">Direkam dengan AetherX</string>
+    <string name="session_card_share_text">%1$s · rata-rata %2$d FPS, direkam dengan AetherX</string>
+    <string name="session_card_render_failed">Kartu gagal dibuat. Tutup lalu coba lagi.</string>
+    <string name="session_card_share_failed">Kartu gagal dibagikan. Coba lagi.</string>
 </resources>
