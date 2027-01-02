@@ -85,3 +85,6 @@ mapping.txt
 
 # dataconnect generated files
 .dataconnect
+
+# Setelan lokal Claude Code
+.claude/settings.local.json
