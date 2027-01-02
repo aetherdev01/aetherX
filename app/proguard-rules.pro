@@ -62,3 +62,20 @@
 # Satukan class yang diacak ke satu package dan sembunyikan nama file sumber.
 -repackageclasses ''
 -renamesourcefileattribute x
+-allowaccessmodification
+
+# Kamus nama rancu (huruf/angka mirip seperti l, I, O, 0) supaya nama class,
+# method, field, dan package TIDAK lagi berurutan a, b, c dan jauh lebih sulit
+# dibaca saat APK dibongkar. File dict relatif terhadap folder :app.
+-classobfuscationdictionary   proguard-dict.txt
+-packageobfuscationdictionary proguard-dict.txt
+-obfuscationdictionary        proguard-dict.txt
+
+# Buang panggilan log debug/verbose/info di rilis. Selain mempercepat, ini ikut
+# menghapus teks pesan log dari dex sehingga tidak bisa dibaca dari APK. Log
+# peringatan (w) dan error (e) sengaja dibiarkan untuk diagnosa crash.
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+    public static int i(...);
+}
