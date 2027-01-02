@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.components.screenEnter
 import com.aether.x.ui.components.screenExit
+import com.aether.x.ui.components.UnlockTransition
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -201,14 +205,28 @@ private fun AetherXRoot(
     ) {
         composable(AetherXRoutes.SPLASH_MAIN) {
             // Splash memakai tema aplikasi yang sudah dipilih user (terang/gelap + aksen).
-            SplashScreen(
-                onSplashFinished = {
-                    val destination = if (onboardingCompleted) AetherXRoutes.MAIN else AetherXRoutes.PERMISSION_ONBOARDING
-                    navController.navigate(destination) {
-                        popUpTo(AetherXRoutes.SPLASH_MAIN) { inclusive = true }
-                    }
-                },
-            )
+            if (onboardingCompleted) {
+                // Setiap aplikasi dibuka, splash terangkat seperti layar kunci dan membuka Dashboard.
+                var unlocked by rememberSaveable { mutableStateOf(false) }
+                UnlockTransition(
+                    unlocked = unlocked,
+                    dashboard = {
+                        MainScreen(
+                            onManageAccess = { navController.navigate(AetherXRoutes.MANAGE_ACCESS) },
+                        )
+                    },
+                ) {
+                    SplashScreen(onSplashFinished = { unlocked = true }, fadeOutAtEnd = false)
+                }
+            } else {
+                SplashScreen(
+                    onSplashFinished = {
+                        navController.navigate(AetherXRoutes.PERMISSION_ONBOARDING) {
+                            popUpTo(AetherXRoutes.SPLASH_MAIN) { inclusive = true }
+                        }
+                    },
+                )
+            }
         }
         composable(AetherXRoutes.PERMISSION_ONBOARDING) {
             // Dashboard dikomposisi di dalam alur ini supaya tidak ada kedipan saat layar
@@ -235,11 +253,6 @@ private fun AetherXRoot(
                         onManageAccess = { navController.navigate(AetherXRoutes.MANAGE_ACCESS) },
                     )
                 },
-            )
-        }
-        composable(AetherXRoutes.MAIN) {
-            MainScreen(
-                onManageAccess = { navController.navigate(AetherXRoutes.MANAGE_ACCESS) },
             )
         }
         composable(AetherXRoutes.MANAGE_ACCESS) {

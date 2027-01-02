@@ -59,6 +59,8 @@ private const val SLASH = 0.8f
 fun SplashScreen(
     onSplashFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    /** false bila layar ini akan terangkat utuh: logo tetap tampil, tidak memudar lebih dulu. */
+    fadeOutAtEnd: Boolean = true,
     viewModel: SplashViewModel = viewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -78,7 +80,7 @@ fun SplashScreen(
         }
         if (!reduceMotion) {
             fill.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
-            exit.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+            if (fadeOutAtEnd) exit.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
         }
         onSplashFinished()
     }
