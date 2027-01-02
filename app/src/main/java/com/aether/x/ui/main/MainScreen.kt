@@ -84,10 +84,11 @@ private enum class SettingsPage { ROOT, MEMBERSHIP, ABOUT }
 fun MainScreen(
     onManageAccess: () -> Unit,
 ) {
-    var selectedTab by remember { mutableStateOf(MainTab.HOME) }
-    var gameAdvanced by remember { mutableStateOf(false) }
+    // Disimpan lewat rememberSaveable: ganti bahasa memuat ulang Activity, halaman harus tetap sama.
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var gameAdvanced by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = gameAdvanced && selectedTab == MainTab.GAME) { gameAdvanced = false }
-    var settingsPage by remember { mutableStateOf(SettingsPage.ROOT) }
+    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
     var guideOpen by rememberSaveable { mutableStateOf(false) }
 
     // Counter event, bukan Boolean, supaya setiap tap Dashboard dianggap
