@@ -31,6 +31,13 @@ fun Modifier.cardEnterAnimation(
 ): Modifier {
     if (LocalReduceMotionEnabled.current) return this
     var shown by rememberSaveable { mutableStateOf(false) }
+    // Saat Dashboard baru dibuka dari onboarding, kartu ikut gerakan buka kunci, bukan animasi biasa.
+    val reveal = LocalUnlockReveal.current
+    val unlocking = remember { reveal != null && !reveal.finished && !shown }
+    if (unlocking) {
+        LaunchedEffect(Unit) { shown = true }
+        return unlockItem(index + 1)
+    }
     val progress = remember { Animatable(if (shown) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (shown) {

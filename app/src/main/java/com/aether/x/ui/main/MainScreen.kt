@@ -65,6 +65,7 @@ import com.aether.x.ui.components.AetherBackground
 import com.aether.x.ui.components.LocalReduceMotionEnabled
 import com.aether.x.ui.components.screenEnter
 import com.aether.x.ui.components.screenExit
+import com.aether.x.ui.components.unlockItem
 import com.aether.x.ui.membership.MembershipScreen
 import com.aether.x.ui.onboarding.GuideScreen
 import androidx.compose.animation.AnimatedVisibility
@@ -220,6 +221,7 @@ fun MainScreen(
                 items = navBarItems,
                 contentBackdrop = contentBackdrop,
                 modifier = Modifier
+                    .unlockItem(6)
                     // Navbar yang sudah tersembunyi tidak digambar, jadi blur kacanya tidak ikut dihitung saat scroll.
                     .drawWithContent { if (barHidden < 0.999f) drawContent() }
                     .graphicsLayer { translationY = barHidden * (size.height + 48.dp.toPx()) },

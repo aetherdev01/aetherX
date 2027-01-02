@@ -88,6 +88,7 @@ import com.aether.x.ui.components.PageEdge
 import com.aether.x.ui.components.RollingText
 import com.aether.x.ui.components.StatusPill
 import com.aether.x.ui.components.SwitchItem
+import com.aether.x.ui.components.unlockItem
 import com.aether.x.ui.components.cardEnterAnimation
 import com.aether.x.ui.components.pressScale
 import com.aether.x.ui.components.rememberPressScaleInteractionSource
@@ -722,7 +723,7 @@ private fun TweakHeader(
     onPowerClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.md),
+        modifier = Modifier.unlockItem(0).fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
