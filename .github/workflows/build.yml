@@ -310,3 +310,36 @@ jobs:
           rm -f app/aetherx.jks
           rm -f local.properties
           echo "Temporary signing files removed."
+
+  # Delete old workflow runs so the Actions tab stays short. Keeps the newest
+  # finished runs; runs still in progress are never touched.
+  cleanup:
+    name: Delete Old Workflow Runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+    concurrency:
+      group: cleanup-runs
+    steps:
+      - name: Delete Old Runs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEEP: 5
+        run: |
+          set -euo pipefail
+          IDS=$(gh run list --limit 1000 --json databaseId,status \
+            --jq '[.[] | select(.status == "completed")] | sort_by(-.databaseId) | .[].databaseId')
+          DELETED=0
+          FAILED=0
+          for ID in $(printf '%s\n' "$IDS" | tail -n "+$((KEEP + 1))"); do
+            if gh api -X DELETE "repos/$GH_REPO/actions/runs/$ID" --silent; then
+              DELETED=$((DELETED + 1))
+            else
+              FAILED=$((FAILED + 1))
+            fi
+            sleep 0.5
+          done
+          echo "Deleted: $DELETED, failed: $FAILED, kept: up to $KEEP finished runs."
