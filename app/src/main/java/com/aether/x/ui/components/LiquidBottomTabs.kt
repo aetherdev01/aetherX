@@ -36,8 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,12 +59,12 @@ import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.LocalAetherStyle
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
@@ -84,6 +85,14 @@ internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 /** Progress seleksi mengikuti posisi kapsul; dipakai untuk tint ikon/label di fase draw. */
 internal val LocalLiquidBottomTabSelectionProgress =
     staticCompositionLocalOf<(Int) -> Float> { { 0f } }
+
+/** true di dalam lensa kapsul yang sedang ditahan; dipakai untuk menampilkan ikon versi terisi. */
+internal val LocalLiquidBottomTabInLens = staticCompositionLocalOf { false }
+
+// Tint kaca cukup pekat supaya warna apa pun di belakang bar hanya membayang, tidak mewarnai bar.
+private const val BAR_TINT_MIN = 0.70f
+private const val BAR_TINT_RANGE = 0.22f
+private const val BAR_BLUR_DP = 5f
 
 // Ukuran konten dibuat sedikit lebih besar daripada ukuran dasar, tetapi tetap proporsional.
 private const val NAV_TAB_CONTENT_SCALE = 1.10f
@@ -151,7 +160,7 @@ private class CapsuleTravel(private val scope: CoroutineScope) {
 
 /**
  * Liquid Glass bottom tabs. Struktur visual mengikuti referensi Kyant0:
- * 1. kaca utama dengan vibrancy, blur, lens dan highlight interaktif;
+ * 1. kaca utama bertint netral dengan blur tipis, lens dan highlight interaktif;
  * 2. salinan konten transparan untuk refraksi/lensa kapsul;
  * 3. kapsul pilihan dengan chromatic aberration, highlight, shadow dan inner shadow.
  *
@@ -178,14 +187,17 @@ fun LiquidBottomTabs(
     val palette = LocalAetherPalette.current
     val glass = style.glassLevel.coerceIn(0f, 1f)
     val capsuleHeight = (barHeight - 8.dp).coerceAtLeast(1.dp)
-    // Navbar memakai refraksi optik (lens), bukan blur. Slider blur tidak diterapkan ke panel ini.
-    val containerColor = palette.surface.copy(alpha = liquidGlassTintAlpha(glass))
-    val containerBrush = Brush.verticalGradient(
-        colors = listOf(
-            containerColor.copy(alpha = (containerColor.alpha * 0.70f).coerceIn(0f, 1f)),
-            containerColor.copy(alpha = (containerColor.alpha * 1.15f).coerceIn(0f, 1f)),
-        ),
-    )
+    // Slider kaca tetap berpengaruh, tetapi bar tidak pernah sebening latarnya.
+    val containerColor = palette.surface.copy(alpha = BAR_TINT_MIN + BAR_TINT_RANGE * glass)
+    // Tint yang sama ditaruh di belakang lensa kapsul: saat ditahan, latarnya tidak tampil mentah.
+    val tintBackdrop = rememberCanvasBackdrop {
+        // Lebih besar dari kapsul karena lensa juga mengambil gambar dari luar tepinya.
+        drawRect(
+            containerColor,
+            topLeft = Offset(-size.width, -size.height),
+            size = Size(size.width * 3f, size.height * 3f),
+        )
+    }
 
     val tabsBackdrop = rememberLayerBackdrop()
     val selectedTabReaderState = rememberUpdatedState(selectedTabIndex)
@@ -304,7 +316,7 @@ fun LiquidBottomTabs(
         // panelOffset hanya boleh dibaca di dalam graphicsLayer: membacanya di sini membuat seluruh
         // navbar recompose di tiap frame selama digeser.
 
-        // 1) Base glass: panel penuh memakai refraksi lens secara permanen; tanpa blur.
+        // 1) Kaca dasar: blur tipis dan lensa. Tanpa vibrancy, yang membuat warna latar makin mencolok.
         CompositionLocalProvider(
             LocalLiquidBottomTabScale provides { 1f },
             LocalLiquidBottomTabSelectionProgress provides baseSelectionProgress,
@@ -316,8 +328,7 @@ fun LiquidBottomTabs(
                         backdrop = backdrop,
                         shape = { Capsule() },
                         effects = {
-                            vibrancy()
-                            blur(14.dp.toPx())
+                            blur(BAR_BLUR_DP.dp.toPx())
                             lens(20.dp.toPx(), 24.dp.toPx())
                         },
                         highlight = { Highlight.Default.copy(alpha = 0.7f) },
@@ -328,8 +339,7 @@ fun LiquidBottomTabs(
                             scaleY = scale
                         },
                         onDrawSurface = {
-                            drawRect(containerBrush)
-                            drawRect(palette.accent.copy(alpha = 0.012f))
+                            drawRect(containerColor)
                         },
                     )
                     .height(barHeight)
@@ -347,6 +357,7 @@ fun LiquidBottomTabs(
                 lerp(1f, CAPSULE_MAGNIFY, dampedDragAnimation.pressProgress)
             },
             LocalLiquidBottomTabSelectionProgress provides { 1f },
+            LocalLiquidBottomTabInLens provides true,
         ) {
             Row(
                 Modifier
@@ -361,7 +372,6 @@ fun LiquidBottomTabs(
                         backdrop = backdrop,
                         shape = { Capsule() },
                         effects = {
-                            vibrancy()
                             lens(
                                 34.dp.toPx(),
                                 34.dp.toPx(),
@@ -371,8 +381,7 @@ fun LiquidBottomTabs(
                             Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
                         },
                         onDrawSurface = {
-                            // Tipis saja supaya isi di dalam kapsul tetap bening.
-                            drawRect(containerBrush, alpha = 0.2f)
+                            drawRect(containerColor)
                         },
                     )
                     .height(capsuleHeight)
@@ -396,16 +405,13 @@ fun LiquidBottomTabs(
                     }
                 }
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    backdrop = rememberCombinedBackdrop(backdrop, tintBackdrop, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
                         // Idle: kaca buram, isi di belakang diblur. Ikon & label ada di layer
                         // foreground di atas kapsul, jadi tetap tajam.
-                        if (progress < 1f) {
-                            vibrancy()
-                            blur(24.dp.toPx() * (1f - progress))
-                        }
+                        if (progress < 1f) blur(24.dp.toPx() * (1f - progress))
                         lens(
                             12.dp.toPx() * progress,
                             20.dp.toPx() * progress,
@@ -438,9 +444,8 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress.fastCoerceIn(0f, 1f)
                         val idle = 1f - progress
-                        // Lapisan "frost" + rona aksen; memudar saat ditekan agar lensa bening.
-                        drawRect(Color.White.copy(alpha = if (palette.isDark) 0.08f else 0.35f), alpha = idle)
-                        drawRect(palette.accent.copy(alpha = 0.14f), alpha = idle)
+                        // Lapisan netral penanda tab aktif; memudar saat ditekan agar lensa bening.
+                        drawRect(palette.textPrimary.copy(alpha = if (palette.isDark) 0.12f else 0.09f), alpha = idle)
                     },
                 )
                 .height(capsuleHeight)

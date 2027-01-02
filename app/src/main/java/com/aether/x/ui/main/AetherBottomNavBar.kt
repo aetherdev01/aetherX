@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -26,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aether.x.ui.components.LiquidBottomTab
 import com.aether.x.ui.components.LiquidBottomTabs
-import com.aether.x.ui.components.liquidTabTint
+import com.aether.x.ui.components.LocalLiquidBottomTabInLens
 import com.aether.x.ui.components.rememberAetherLiquidBackdrop
 import com.aether.x.ui.theme.LocalAetherPalette
 import com.aether.x.ui.theme.Spacing
@@ -97,23 +98,24 @@ fun AetherBottomNavBar(
                 ) {
                     items.forEachIndexed { index, item ->
                         LiquidBottomTab(onClick = { onSelect(index) }) {
-                            // Warna dasar textSecondary; crossfade ke accent mengikuti kapsul (fase draw).
+                            // Warna teks utama, bukan aksen: tetap terbaca di atas latar sewarna aksen.
+                            val filled = index == selectedIndex || LocalLiquidBottomTabInLens.current
                             Column(
-                                modifier = Modifier.liquidTabTint(index, palette.accent.copy(alpha = 1f)),
                                 verticalArrangement = Arrangement.spacedBy(1.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(
-                                    imageVector = if (index == selectedIndex) item.selectedIcon else item.icon,
+                                    imageVector = if (filled) item.selectedIcon else item.icon,
                                     contentDescription = item.label,
-                                    tint = palette.textSecondary.copy(alpha = 1f),
-                                    modifier = Modifier.size(21.dp),
+                                    tint = palette.textPrimary.copy(alpha = 1f),
+                                    modifier = Modifier.size(22.dp),
                                 )
                                 Text(
                                     text = item.label,
-                                    color = palette.textSecondary.copy(alpha = 1f),
+                                    color = palette.textPrimary.copy(alpha = 1f),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
